@@ -114,3 +114,16 @@
 "eqQ" = "Q 值";
 "eqWidthHint" = "Q 值越高，峰值滤波器越窄，架式滤波器的过渡越陡。";
 "eqDone" = "完成";
+"ampTitle" = "电子管放大器";
+"ampOpen" = "打开电子管放大器设置";
+"ampInChain" = "已接入";
+"ampBypassed" = "旁路";
+"ampBypassAction" = "旁路电子管放大器";
+"ampInsertAction" = "接入电子管放大器";
+"ampDrive" = "饱和度";
+"ampSignalChain" = "音源 → 黑胶效果与均衡器 → 电子管放大器 → 输出";
+"amp300BDetail" = "单端三极管风格，带有非对称饱和、偶次谐波和较柔和的高频。";
+"ampKT88Detail" = "推挽风格，频响宽广，削波较对称，压缩较轻。";
+"ampEL84Detail" = "中高频更明亮，低频较轻，响亮段落的压缩更明显。";
+"helpAmp" = "电子管放大器";
+"helpAmpText" = "打开唱片下方的模块可选择型号和调节饱和度。使用旁路按钮比较声音。放大器位于黑胶效果和均衡器之后。音色模型以经典电路为灵感。";

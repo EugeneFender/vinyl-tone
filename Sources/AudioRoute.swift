@@ -215,7 +215,8 @@ final class AudioEngine: @unchecked Sendable {
         guard let dsp else { return }
         let bands = settings.bands.map(\.parameters)
         bands.withUnsafeBufferPointer {
-            vinyl_configure(dsp, settings.profile, Float(settings.amount), Float(settings.noise), $0.baseAddress, $0.count)
+            vinyl_configure(dsp, settings.profile, Float(settings.amount), Float(settings.noise),
+                            $0.baseAddress, $0.count, settings.tube.signalPath, Float(settings.tube.drive))
         }
     }
 

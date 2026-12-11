@@ -72,6 +72,7 @@ struct HelpView: View {
                     }
                 }
                 topic(.helpEffects, .helpEffectsText)
+                topic(.helpAmp, .helpAmpText)
                 topic(.helpMedia, .helpMediaText)
                 VStack(alignment: .leading, spacing: 9) {
                     topic(.helpTroubleshoot, .helpTroubleshootText)

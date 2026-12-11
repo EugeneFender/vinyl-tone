@@ -1,4 +1,5 @@
 #include "VinylDSP.h"
+#include "TubeStage.h"
 
 #include <math.h>
 #include <stdatomic.h>
@@ -38,6 +39,7 @@ struct VinylDSP {
     Coefficients filters[4];
     FilterState history[2][4];
     Equalizer equalizers[2];
+    TubeStage tube;
     unsigned active_eq, fade_left, fade_length;
     bool initialized_eq;
     float delay[2][DELAY_LENGTH];
@@ -71,10 +73,12 @@ static VinylEQBand decode_band(uint64_t word) {
 }
 
 void vinyl_configure(VinylDSP *dsp, int profile, float amount, float noise,
-                     const VinylEQBand *bands, size_t count) {
+                     const VinylEQBand *bands, size_t count, unsigned tube_model, float tube_drive) {
     uint64_t settings = (uint64_t)(profile >= 0 && profile < 3 ? profile : 0)
         | (uint64_t)lroundf(clamp(amount, 0, 1) * 100) << 2
-        | (uint64_t)lroundf(clamp(noise, 0, 1) * 100) << 9;
+        | (uint64_t)lroundf(clamp(noise, 0, 1) * 100) << 9
+        | (uint64_t)(tube_model <= 3 ? tube_model : 0) << 16
+        | (uint64_t)lroundf(clamp(tube_drive, 0, 1) * 100) << 18;
 
     // Configuration has a single writer on the control queue. The render callback
     // keeps the previous complete snapshot if the writer is in the middle of an update.
@@ -91,6 +95,7 @@ VinylDSP *vinyl_create(double rate) {
     VinylDSP *dsp = calloc(1, sizeof(*dsp));
     if (!dsp) return NULL;
     dsp->rate = rate;
+    tube_initialize(&dsp->tube, rate);
     dsp->random = 0x93ad621c;
     dsp->applied_revision = UINT64_MAX;
     dsp->applied_settings = UINT64_MAX;
@@ -169,6 +174,8 @@ static void apply_settings(VinylDSP *dsp) {
         dsp->target_noise = (float)((settings >> 9) & 127) / 100 * p.noise;
         dsp->wow = p.wow * (float)dsp->rate;
         dsp->drive = p.drive;
+        tube_configure(&dsp->tube, (unsigned)((settings >> 16) & 3),
+                       (float)((settings >> 18) & 127) / 100);
         dsp->filters[0] = coefficients(HIGH_PASS, p.low_cut, 0, DEFAULT_Q, dsp->rate);
         dsp->filters[1] = coefficients(LOW_PASS, p.high_cut, 0, DEFAULT_Q, dsp->rate);
         dsp->filters[2] = coefficients(LOW_SHELF, 170, p.bass * amount, DEFAULT_Q, dsp->rate);
@@ -252,7 +259,7 @@ static float render(VinylDSP *dsp, float input, unsigned ch, float delay, float 
         output += (next - output) * mix;
     }
     output /= 1 + dsp->drive * dsp->amount * fabs(output);
-    return (float)fmin(1, fmax(-1, output + grit));
+    return (float)(output + grit);
 }
 
 typedef struct {
@@ -318,6 +325,9 @@ OSStatus vinyl_io(AudioObjectID device, const AudioTimeStamp *now,
         float grit = dsp->noise * fminf(1, dsp->envelope * 7);
         l = render(dsp, l, 0, delay, grit * (0.010f * white + 0.016f * dsp->rumble + dsp->click));
         r = render(dsp, r, 1, delay, grit * (0.009f * white + 0.020f * dsp->rumble + 0.68f * dsp->click));
+        tube_process(&dsp->tube, &l, &r);
+        l = clamp(l, -1, 1);
+        r = clamp(r, -1, 1);
         out_l.samples[i * out_l.stride] = out_r.count ? l : 0.5f * (l + r);
         if (i < out_r.count) out_r.samples[i * out_r.stride] = r;
         dsp->cursor = (dsp->cursor + 1) & (DELAY_LENGTH - 1);

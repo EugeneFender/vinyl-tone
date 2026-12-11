@@ -8,6 +8,7 @@ Vinyl Tone is a native macOS app that gives system audio or a single app the sou
 - A turntable that starts and stops with audio processing and respects Reduce Motion.
 - A Now Playing panel for the active macOS media session, independent of the selected audio source. Cover art appears in the panel and on the spinning record when the player supplies it.
 - A live language switcher for English, Russian, Spanish and Simplified Chinese, plus built-in help.
+- Three optional tube amplifier voicings with saturation control and bypass.
 - Five interface skins with distinct controls, finishes and tonearms.
 
 ## Install and use
@@ -24,6 +25,18 @@ Audio is processed in memory. Some protected content may be unavailable for capt
 ## Parametric equalizer
 
 Open the equalizer by clicking its graph or the adjustment button. Each of the five bands has its own filter type, on/off switch, frequency (20 Hz–20 kHz), gain (±12 dB) and Q (0.25–8). Choose a bell, low shelf or high shelf. The plot shows the combined EQ response independently of the vinyl coloration. Drag the controls or enter exact values. Six presets cover Flat, Deep Bass, Vocal Clarity, Warm Tone, Air and Rock.
+
+## Tube Amplifier
+
+Click the tube amplifier strip below the record to open its controls. Select a model, adjust **Saturation**, and use the strip’s plug button to insert or bypass the stage. The stage runs after Vinyl and EQ. If audio processing is off, the selected stage takes effect when processing is enabled again.
+
+| Profile | Voicing |
+| --- | --- |
+| 300B SET | Asymmetric saturation, stronger even harmonics, and softer highs |
+| KT88 Push-Pull | Balanced saturation, broad response, and light compression |
+| EL84 Chime | Leaner bass, presence in the upper mids, and more compression at high input levels |
+
+These voicings are modeled after selected circuit characteristics. The DSP includes 2× oversampling of the nonlinear stage, DC removal, and short crossfades when switching or bypassing models.
 
 ## Interface skins
 

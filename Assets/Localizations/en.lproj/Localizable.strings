@@ -114,3 +114,16 @@
 "eqQ" = "Q";
 "eqWidthHint" = "Higher Q narrows bell filters and sharpens shelf transitions.";
 "eqDone" = "Done";
+"ampTitle" = "Tube Amplifier";
+"ampOpen" = "Open tube amplifier settings";
+"ampInChain" = "In Chain";
+"ampBypassed" = "Bypass";
+"ampBypassAction" = "Bypass the tube amplifier";
+"ampInsertAction" = "Insert the tube amplifier";
+"ampDrive" = "Saturation";
+"ampSignalChain" = "Source → Vinyl and EQ → Tube Amplifier → Output";
+"amp300BDetail" = "Single-ended triode voice with asymmetric saturation, even harmonics and softer highs.";
+"ampKT88Detail" = "Push-pull voice with a broad frequency range, balanced clipping and restrained compression.";
+"ampEL84Detail" = "Brighter upper mids, leaner bass and more compression as the input grows louder.";
+"helpAmp" = "Tube Amplifier";
+"helpAmpText" = "Open the amplifier beneath the record to select a model and set saturation. Use the bypass key to compare its effect. This stage sits after the vinyl effect and equalizer. The amplifier sounds are inspired by classic circuits.";

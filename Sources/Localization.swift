@@ -117,6 +117,19 @@ enum TextKey: String, CaseIterable {
     case eqQ
     case eqWidthHint
     case eqDone
+    case ampTitle
+    case ampOpen
+    case ampInChain
+    case ampBypassed
+    case ampBypassAction
+    case ampInsertAction
+    case ampDrive
+    case ampSignalChain
+    case amp300BDetail
+    case ampKT88Detail
+    case ampEL84Detail
+    case helpAmp
+    case helpAmpText
 }
 
 enum AppLanguage: String, CaseIterable, Identifiable {

@@ -55,6 +55,7 @@ private struct StudioView: View {
     @Binding var skin: StudioSkin
     let strings: AppStrings
     @StateObject private var equalizer = EqualizerPresentation()
+    @StateObject private var amplifier = AmplifierPresentation()
     @Environment(\.openWindow) private var openWindow
     private var palette: StudioPalette { skin.palette }
 
@@ -79,6 +80,12 @@ private struct StudioView: View {
         .sheet(isPresented: $equalizer.presented) {
             EqualizerEditor(player: player, presentation: equalizer, skin: skin, strings: strings)
                 .environment(\.locale, strings.locale)
+        }
+        .sheet(isPresented: $amplifier.presented) {
+            AmplifierEditor(settings: $player.settings.tube, skin: skin, strings: strings) {
+                amplifier.presented = false
+            }
+            .environment(\.locale, strings.locale)
         }
         .padding(.horizontal, 30)
         .padding(.top, 34)
@@ -166,7 +173,7 @@ private struct StudioView: View {
     }
 
     private var turntable: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 11) {
             HStack(spacing: 6) {
                 Circle().fill(player.state == .active ? palette.accent : palette.secondary.opacity(0.50))
                     .frame(width: 6, height: 6)
@@ -186,6 +193,10 @@ private struct StudioView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityHidden(true)
+
+            AmplifierStrip(settings: $player.settings.tube, skin: skin, strings: strings) {
+                amplifier.presented = true
+            }
 
             Rectangle().fill(palette.border).frame(height: 1)
             VStack(alignment: .leading, spacing: 8) {

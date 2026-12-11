@@ -118,11 +118,23 @@ struct VinylSettings: Codable {
     var amount: Double = 0.65
     var noise: Double = 0.28
     var bands = EQPreset.flat.bands
+    private var storedTube: TubeSettings?
+
+    var tube: TubeSettings {
+        get { storedTube ?? TubeSettings() }
+        set { storedTube = newValue }
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case profile, amount, noise, bands
+        case storedTube = "tube"
+    }
 
     static func load(from defaults: UserDefaults) -> VinylSettings {
         if let data = defaults.data(forKey: "vinylSettingsV2"),
            let settings = try? JSONDecoder().decode(VinylSettings.self, from: data) {
             var result = settings
+            result.tube.drive = EQBand.clamp(settings.tube.drive, to: 0...1, fallback: 0.45)
             result.bands = settings.bands.count == Int(VINYL_EQ_BANDS) ? settings.bands.map(\.normalized) : EQPreset.flat.bands
             return result
         }

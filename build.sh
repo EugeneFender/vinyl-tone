@@ -45,11 +45,16 @@ xcrun swift -module-cache-path "$build_dir/module-cache" "$project_dir/Assets/Dr
 
 for arch in arm64 x86_64; do
     target="$arch-apple-macosx14.2"
-    xcrun clang -target "$target" -isysroot "$sdk" -std=c11 -O3 -Wall -Wextra -Werror \
-      -c "$project_dir/Sources/VinylDSP.c" -o "$build_dir/dsp-$arch.o"
+    dsp_objects=()
+    for module in VinylDSP TubeStage; do
+        object="$build_dir/$module-$arch.o"
+        xcrun clang -target "$target" -isysroot "$sdk" -std=c11 -O3 -Wall -Wextra -Werror \
+          -c "$project_dir/Sources/$module.c" -o "$object"
+        dsp_objects+=("$object")
+    done
     xcrun swiftc -target "$target" -sdk "$sdk" -module-cache-path "$build_dir/module-cache" \
       -O -whole-module-optimization -import-objc-header "$project_dir/Sources/VinylDSP.h" \
-      "${sources[@]}" "$build_dir/dsp-$arch.o" -o "$build_dir/VinylTone-$arch"
+      "${sources[@]}" "${dsp_objects[@]}" -o "$build_dir/VinylTone-$arch"
 done
 xcrun lipo -create "$build_dir/VinylTone-arm64" "$build_dir/VinylTone-x86_64" -output "$app/Contents/MacOS/VinylTone"
 signer="${VINYL_SIGN_IDENTITY:--}"

@@ -114,3 +114,16 @@
 "eqQ" = "Q";
 "eqWidthHint" = "Un Q más alto estrecha los filtros de campana y acentúa la transición de los estantes.";
 "eqDone" = "Listo";
+"ampTitle" = "Amplificador a válvulas";
+"ampOpen" = "Abrir los ajustes del amplificador a válvulas";
+"ampInChain" = "En cadena";
+"ampBypassed" = "En bypass";
+"ampBypassAction" = "Puentear el amplificador a válvulas";
+"ampInsertAction" = "Insertar el amplificador a válvulas";
+"ampDrive" = "Saturación";
+"ampSignalChain" = "Fuente → Vinilo y ecualizador → Amplificador a válvulas → Salida";
+"amp300BDetail" = "Carácter de triodo de una sola etapa, con saturación asimétrica, armónicos pares y agudos suaves.";
+"ampKT88Detail" = "Carácter push-pull con respuesta amplia, recorte equilibrado y compresión moderada.";
+"ampEL84Detail" = "Medios altos más brillantes, graves más ligeros y mayor compresión en los pasajes fuertes.";
+"helpAmp" = "Amplificador a válvulas";
+"helpAmpText" = "Abre el bloque bajo el disco para elegir un modelo y ajustar la saturación. Usa el bypass para comparar el sonido. El amplificador se inserta después del efecto de vinilo y del ecualizador. Los modelos se inspiran en circuitos clásicos.";
