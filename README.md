@@ -1,6 +1,6 @@
 # Vinyl Tone
 
-[Русский](README.ru.md)
+[Website](https://eugenefender.github.io/vinyl-tone/) · [Русский](README.ru.md)
 
 Vinyl Tone is a native macOS app that gives system audio or a single app the sound of a record. It applies the effect in real time through the current audio output.
 

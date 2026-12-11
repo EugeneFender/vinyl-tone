@@ -1,6 +1,6 @@
 # Vinyl Tone
 
-[English](README.md)
+[Сайт](https://eugenefender.github.io/vinyl-tone/) · [English](README.md)
 
 Vinyl Tone накладывает виниловый эффект на системный звук или звук одного приложения. Обработка идёт в реальном времени через текущий аудиовыход macOS.
 
