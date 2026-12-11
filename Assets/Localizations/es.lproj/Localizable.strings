@@ -127,3 +127,6 @@
 "ampEL84Detail" = "Medios altos más brillantes, graves más ligeros y mayor compresión en los pasajes fuertes.";
 "helpAmp" = "Amplificador a válvulas";
 "helpAmpText" = "Abre el bloque bajo el disco para elegir un modelo y ajustar la saturación. Usa el bypass para comparar el sonido. El amplificador se inserta después del efecto de vinilo y del ecualizador. Los modelos se inspiran en circuitos clásicos. La ilustración muestra cómo se encienden las válvulas cuando el amplificador está activo y se apagan al pasar a bypass.";
+"toggleFullScreen" = "Alternar pantalla completa";
+"helpFullScreen" = "Pantalla completa";
+"helpFullScreenText" = "Pulsa el botón verde de la ventana de macOS o el botón de pantalla completa de la cabecera. En una ventana ancha, el tocadiscos, el ecualizador paramétrico y el amplificador de válvulas aparecen juntos. En una ventana pequeña, abre el ecualizador y el amplificador desde sus controles compactos.";

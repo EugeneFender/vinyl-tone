@@ -3,6 +3,7 @@ import SwiftUI
 struct DeckSurface: View, Equatable {
     let skin: StudioSkin
     var miniature = false
+    var showsHardware = true
 
     var body: some View {
         Canvas { context, size in
@@ -22,7 +23,7 @@ struct DeckSurface: View, Equatable {
             context.stroke(plate, with: .color(.white.opacity(skin == .chrome ? 0.65 : 0.24)), lineWidth: 0.8)
             context.stroke(outline, with: .color(.black.opacity(0.45)), lineWidth: 0.7)
 
-            if !miniature { drawHardware(in: context, bounds: face) }
+            if !miniature && showsHardware { drawHardware(in: context, bounds: face) }
         }
         .accessibilityHidden(true)
     }

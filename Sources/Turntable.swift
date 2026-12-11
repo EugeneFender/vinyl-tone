@@ -51,7 +51,7 @@ struct TurntableMotion {
 }
 
 @MainActor
-private final class TurntableAnimation: ObservableObject {
+final class TurntableAnimation: ObservableObject {
     @Published private(set) var parked = true
     private var motion = TurntableMotion()
 
@@ -74,8 +74,9 @@ struct TurntableView<Record: View>: View {
     let engaged: Bool
     let skin: StudioSkin
     let record: Record
+    @ObservedObject var animation: TurntableAnimation
+    let showsDeck: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @StateObject private var animation = TurntableAnimation()
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || animation.parked)) { _ in
@@ -83,7 +84,7 @@ struct TurntableView<Record: View>: View {
                 ? TurntableMotion.Frame(progress: engaged ? 1 : 0, angle: 0)
                 : animation.frame()
             ZStack(alignment: .topLeading) {
-                if skin != .studio {
+                if showsDeck {
                     DeckSurface(skin: skin)
                         .equatable()
                         .shadow(color: .black.opacity(0.27), radius: 7, y: 5)
@@ -101,7 +102,6 @@ struct TurntableView<Record: View>: View {
             }
             .frame(width: 305, height: 286)
         }
-        .task(id: engaged) { await animation.update(engaged: engaged) }
         .accessibilityHidden(true)
     }
 }

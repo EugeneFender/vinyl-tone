@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 @main
@@ -20,7 +21,8 @@ struct VinylToneApp: App {
                     }
             }
             .windowStyle(.hiddenTitleBar)
-            .windowResizability(.contentSize)
+            .windowResizability(.contentMinSize)
+            .defaultSize(width: 888, height: 690)
 
             Window(strings[.helpTitle], id: "help") {
                 HelpView(strings: strings, palette: skin.palette, openAudioPrivacy: player.openAudioPrivacy)
@@ -56,6 +58,7 @@ private struct StudioView: View {
     let strings: AppStrings
     @StateObject private var equalizer = EqualizerPresentation()
     @StateObject private var amplifier = AmplifierPresentation()
+    @StateObject private var turntableAnimation = TurntableAnimation()
     @Environment(\.openWindow) private var openWindow
     private var palette: StudioPalette { skin.palette }
     private var tubePower: TubePower {
@@ -63,22 +66,32 @@ private struct StudioView: View {
     }
 
     var body: some View {
-        VStack(spacing: 20) {
-            header
-            mediaPanel
-            HStack(alignment: .top, spacing: 16) {
-                turntable
-                    .frame(width: 342)
-                VStack(spacing: 12) {
-                    sourcePanel
-                    effectPanel
-                    eqPanel
+        GeometryReader { geometry in
+            let expanded = geometry.size.width >= 1120 && geometry.size.height >= 795
+            VStack(spacing: 12) {
+                header(expanded: expanded)
+                    .fixedSize(horizontal: false, vertical: true)
+                if expanded {
+                    GeometryReader { area in
+                        expandedStudio(size: area.size)
+                    }
+                } else {
+                    mediaPanel
+                        .fixedSize(horizontal: false, vertical: true)
+                    GeometryReader { area in
+                        compactStudio(height: area.size.height)
+                    }
                 }
-                .frame(maxWidth: .infinity)
+                footer.fixedSize(horizontal: false, vertical: true)
             }
-            .fixedSize(horizontal: false, vertical: true)
-            footer
+            .padding(.horizontal, expanded ? 32 : 26)
+            .padding(.top, 28)
+            .padding(.bottom, 12)
+            .frame(maxWidth: expanded ? 1740 : 940)
+            .frame(maxWidth: .infinity)
         }
+        .frame(minWidth: 800, minHeight: 635)
+        .task(id: player.enabled) { await turntableAnimation.update(engaged: player.enabled) }
         .task { await media.observe() }
         .onChange(of: tubePower, initial: true) { _, power in amplifier.follow(power) }
         .sheet(isPresented: $equalizer.presented) {
@@ -91,10 +104,6 @@ private struct StudioView: View {
             }
             .environment(\.locale, strings.locale)
         }
-        .padding(.horizontal, 30)
-        .padding(.top, 34)
-        .padding(.bottom, 18)
-        .frame(width: 888)
         .background {
             ZStack(alignment: .topLeading) {
                 palette.background
@@ -107,7 +116,72 @@ private struct StudioView: View {
         .tint(palette.accent)
     }
 
-    private var header: some View {
+    private func compactStudio(height: CGFloat) -> some View {
+        HStack(alignment: .top, spacing: 16) {
+            compactTurntable.frame(width: 342)
+            VStack(spacing: 10) {
+                sourcePanel
+                effectPanel
+                eqPanel(plotHeight: height < 435 ? 62 : 83)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+        .frame(height: min(height, 455))
+        .frame(maxHeight: .infinity, alignment: .center)
+    }
+
+    private func expandedStudio(size: CGSize) -> some View {
+        let deckWidth = (size.width - 18) * 0.46
+        let shortRack = size.height < 775
+
+        return HStack(alignment: .top, spacing: 18) {
+            VStack(spacing: 9) {
+                HStack(spacing: 12) {
+                    processingStatus
+                    powerButton
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(palette.panel, in: RoundedRectangle(cornerRadius: 10))
+                .fixedSize(horizontal: false, vertical: true)
+
+                sourcePanel.fixedSize(horizontal: false, vertical: true)
+                platter(expanded: true)
+                    .frame(maxHeight: 500)
+                    .padding(.horizontal, 6)
+                    .layoutPriority(-1)
+                effectPanel.fixedSize(horizontal: false, vertical: true)
+                mediaPanel.fixedSize(horizontal: false, vertical: true)
+                inputMeter
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .modifier(Panel(palette: palette))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(13)
+            .frame(maxHeight: .infinity)
+            .background {
+                DeckSurface(skin: skin, showsHardware: false)
+                    .equatable()
+                    .shadow(color: .black.opacity(0.22), radius: 9, y: 5)
+            }
+            .frame(width: deckWidth)
+
+            VStack(spacing: 12) {
+                EqualizerEditor(player: player, presentation: equalizer, skin: skin, strings: strings,
+                                embeddedPlotHeight: shortRack ? 90 : 120)
+                    .modifier(Panel(palette: palette))
+                AmplifierEditor(settings: $player.settings.tube, presentation: amplifier, skin: skin, strings: strings,
+                                embeddedChassisHeight: shortRack ? 94 : 118)
+                    .modifier(Panel(palette: palette))
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+        }
+        .frame(height: size.height, alignment: .top)
+    }
+
+    private func header(expanded: Bool) -> some View {
         HStack(spacing: 12) {
             Image(systemName: "record.circle")
                 .font(.system(size: 23, weight: .light))
@@ -129,14 +203,24 @@ private struct StudioView: View {
             .buttonStyle(.plain)
             .help(strings[.helpTitle])
             .accessibilityLabel(strings[.help])
-            Button { player.toggle() } label: {
-                DeckPowerLabel(skin: skin, enabled: player.enabled,
-                               title: strings[player.enabled ? .disable : .enable])
+            Button { (NSApp.keyWindow ?? NSApp.mainWindow)?.toggleFullScreen(nil) } label: {
+                headerIcon("arrow.up.left.and.arrow.down.right")
             }
-            .buttonStyle(DeckKeyStyle(skin: skin, active: player.enabled, prominent: !player.enabled))
-            .keyboardShortcut("p", modifiers: .command)
-            .help(player.enabled ? strings[.disableProcessing] : strings[.enableProcessing])
+            .buttonStyle(.plain)
+            .help(strings[.toggleFullScreen])
+            .accessibilityLabel(strings[.toggleFullScreen])
+            if !expanded { powerButton }
         }
+    }
+
+    private var powerButton: some View {
+        Button { player.toggle() } label: {
+            DeckPowerLabel(skin: skin, enabled: player.enabled,
+                           title: strings[player.enabled ? .disable : .enable])
+        }
+        .buttonStyle(DeckKeyStyle(skin: skin, active: player.enabled, prominent: !player.enabled))
+        .keyboardShortcut("p", modifiers: .command)
+        .help(player.enabled ? strings[.disableProcessing] : strings[.enableProcessing])
     }
 
     private var languageMenu: some View {
@@ -176,55 +260,72 @@ private struct StudioView: View {
         return source.name.isEmpty ? strings[.application] : source.name
     }
 
-    private var turntable: some View {
+    private var compactTurntable: some View {
         VStack(alignment: .leading, spacing: 11) {
-            HStack(spacing: 6) {
-                Circle().fill(player.state == .active ? palette.accent : palette.secondary.opacity(0.50))
-                    .frame(width: 6, height: 6)
-                    .accessibilityHidden(true)
-                Text(statusTitle)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(player.state == .active ? palette.accent : palette.secondary)
-                Spacer()
-            }
-
-            ZStack {
-                Circle()
-                    .fill(palette.accent.opacity(player.state == .active ? 0.16 : 0.09))
-                    .frame(width: 223, height: 223)
-                    .blur(radius: 34)
-                TurntableView(engaged: player.enabled, skin: skin, record: RecordView(skin: skin, artwork: media.artwork))
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .accessibilityHidden(true)
+            processingStatus
+            platter(expanded: false)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             AmplifierStrip(settings: $player.settings.tube, presentation: amplifier, skin: skin, strings: strings) {
                 amplifier.presented = true
             }
 
             Rectangle().fill(palette.border).frame(height: 1)
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text(strings[.inputLevel])
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(palette.secondary)
-                    Spacer()
-                    Text(strings.format(.decibel, player.level > 0.001 ? strings.number(Double(Int(20 * log10(player.level)))) : "—"))
-                        .font(.system(size: 11, weight: .medium, design: .monospaced))
-                        .foregroundStyle(player.level > 0.001 ? palette.accent : palette.secondary)
-                }
-                Meter(level: player.level, palette: palette)
-            }
-            .accessibilityElement(children: .combine)
+            inputMeter
         }
         .padding(18)
-        .frame(height: 455)
+        .frame(maxHeight: .infinity)
         .background {
             RoundedRectangle(cornerRadius: 19)
                 .fill(LinearGradient(colors: [palette.panel, palette.panel, palette.inset],
                                      startPoint: .topLeading, endPoint: .bottomTrailing))
         }
         .overlay(RoundedRectangle(cornerRadius: 19).strokeBorder(palette.border))
+    }
+
+    private var processingStatus: some View {
+        HStack(spacing: 6) {
+            Circle().fill(player.state == .active ? palette.accent : palette.secondary.opacity(0.50))
+                .frame(width: 6, height: 6)
+                .accessibilityHidden(true)
+            Text(statusTitle)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(player.state == .active ? palette.accent : palette.secondary)
+            Spacer()
+        }
+    }
+
+    private func platter(expanded: Bool) -> some View {
+        GeometryReader { geometry in
+            let scale = min(geometry.size.width / 305, geometry.size.height / 286, expanded ? 1.8 : 1)
+            ZStack {
+                Circle()
+                    .fill(palette.accent.opacity(player.state == .active ? 0.16 : 0.09))
+                    .frame(width: 223, height: 223)
+                    .blur(radius: 34)
+                TurntableView(engaged: player.enabled, skin: skin, record: RecordView(skin: skin, artwork: media.artwork),
+                              animation: turntableAnimation, showsDeck: expanded || skin != .studio)
+            }
+            .scaleEffect(scale)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var inputMeter: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(strings[.inputLevel])
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(palette.secondary)
+                Spacer()
+                Text(strings.format(.decibel, player.level > 0.001 ? strings.number(Double(Int(20 * log10(player.level)))) : "—"))
+                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                    .foregroundStyle(player.level > 0.001 ? palette.accent : palette.secondary)
+            }
+            Meter(level: player.level, palette: palette)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private var sourcePanel: some View {
@@ -302,7 +403,7 @@ private struct StudioView: View {
         .modifier(Panel(palette: palette))
     }
 
-    private var eqPanel: some View {
+    private func eqPanel(plotHeight: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 section(strings[.equalizer], symbol: "slider.horizontal.3")
@@ -321,7 +422,7 @@ private struct StudioView: View {
             Button { equalizer.presented = true } label: {
                 EqualizerPlot(bands: player.settings.bands, sampleRate: player.sampleRate, skin: skin, strings: strings)
                     .equatable()
-                    .frame(height: 83)
+                    .frame(height: plotHeight)
                     .padding(6)
                     .background(palette.inset, in: RoundedRectangle(cornerRadius: 8))
                     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(palette.border))

@@ -71,6 +71,7 @@ struct HelpView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                topic(.helpFullScreen, .helpFullScreenText)
                 topic(.helpEffects, .helpEffectsText)
                 topic(.helpAmp, .helpAmpText)
                 topic(.helpMedia, .helpMediaText)

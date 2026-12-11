@@ -5,6 +5,9 @@ enum TextKey: String, CaseIterable {
     case languageMenu
     case help
     case helpTitle
+    case toggleFullScreen
+    case helpFullScreen
+    case helpFullScreenText
     case sound
     case enable
     case disable

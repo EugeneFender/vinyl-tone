@@ -127,3 +127,6 @@
 "ampEL84Detail" = "Brighter upper mids, leaner bass and more compression as the input grows louder.";
 "helpAmp" = "Tube Amplifier";
 "helpAmpText" = "Open the amplifier beneath the record to select a model and set saturation. Use the bypass key to compare its effect. This stage sits after the vinyl effect and equalizer. The amplifier sounds are inspired by classic circuits. The illustration shows the tubes warming while the stage is active and cooling after bypass.";
+"toggleFullScreen" = "Toggle Full Screen";
+"helpFullScreen" = "Full Screen";
+"helpFullScreenText" = "Use the green macOS window button or the full-screen button in the header. In a wide window, the turntable, parametric equalizer and tube amplifier appear together. In a smaller window, open the equalizer and amplifier from their compact controls.";

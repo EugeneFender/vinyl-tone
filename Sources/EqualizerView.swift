@@ -38,14 +38,16 @@ struct EqualizerEditor: View {
     @ObservedObject var presentation: EqualizerPresentation
     let skin: StudioSkin
     let strings: AppStrings
+    var embeddedPlotHeight: CGFloat? = nil
 
+    private var embedded: Bool { embeddedPlotHeight != nil }
     private var palette: StudioPalette { skin.palette }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: embedded ? 10 : 16) {
             HStack(spacing: 10) {
                 Text(strings[.eqParametric])
-                    .font(.system(size: 23, weight: .semibold))
+                    .font(.system(size: embedded ? 17 : 23, weight: .semibold))
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 EqualizerPresetMenu(player: player, strings: strings)
@@ -58,7 +60,7 @@ struct EqualizerEditor: View {
             EqualizerPlot(bands: player.settings.bands, sampleRate: player.sampleRate, skin: skin, strings: strings,
                           selectedBand: presentation.selectedBand)
                 .equatable()
-                .frame(height: 218)
+                .frame(height: embeddedPlotHeight ?? 218)
                 .padding(10)
                 .background(palette.inset, in: RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(palette.border))
@@ -91,14 +93,17 @@ struct EqualizerEditor: View {
                     .font(.system(size: 11))
                     .foregroundStyle(palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Spacer()
-                Button(strings[.eqDone]) { presentation.presented = false }
-                    .keyboardShortcut(.defaultAction)
+                if !embedded {
+                    Spacer()
+                    Button(strings[.eqDone]) { presentation.presented = false }
+                        .keyboardShortcut(.defaultAction)
+                }
             }
         }
-        .padding(24)
-        .frame(width: 660)
-        .background(palette.background)
+        .padding(embedded ? 15 : 24)
+        .frame(width: embedded ? nil : 660)
+        .frame(maxWidth: embedded ? .infinity : nil, alignment: .leading)
+        .background(embedded ? Color.clear : palette.background)
         .foregroundStyle(palette.text)
         .tint(palette.accent)
     }
