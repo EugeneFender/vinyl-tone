@@ -37,6 +37,9 @@ xcrun clang -isysroot "$sdk" -arch arm64 -arch x86_64 -mmacosx-version-min=14.2 
   -install_name '@rpath/MediaRemoteAdapter.framework/Versions/A/MediaRemoteAdapter' \
   -o "$framework_version/MediaRemoteAdapter"
 cp "$project_dir/Assets/Info.plist" "$app/Contents/Info.plist"
+for graphics in Materials Chassis; do
+    /usr/bin/ditto "$project_dir/Assets/$graphics" "$app/Contents/Resources/$graphics"
+done
 for localization in "$project_dir"/Assets/Localizations/*.lproj; do
     /usr/bin/ditto "$localization" "$app/Contents/Resources/${localization##*/}"
 done

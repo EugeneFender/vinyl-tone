@@ -1,27 +1,32 @@
 import SwiftUI
 
 struct TurntableMotion {
-    static let transitionDuration = 0.95
-    private static let turnStart = 0.63
+    static let transitionDuration = 1.30
+    private static let turnStart = 0.06
+    private static let turnCruise = 0.62
+    private static let sideDuration = 180.0
     private static let degreesPerSecond = 200.0
 
     private var progress = 0.0
     private var angle = 0.0
+    private var tracking = 0.0
     private var anchor = 0.0
     private var engaged = false
 
     struct Frame {
         var progress: Double
         var angle: Double
+        var tracking: Double = 0
 
-        var swing: Double { TurntableMotion.smooth((progress - 0.05) / 0.38) }
-        var lowering: Double { TurntableMotion.smooth((progress - 0.43) / 0.20) }
+        var swing: Double { TurntableMotion.smooth((progress - 0.10) / 0.47) }
+        var lowering: Double { TurntableMotion.smooth((progress - 0.59) / 0.29) }
     }
 
     mutating func setEngaged(_ value: Bool, at time: Double) {
         let current = frame(at: time)
         progress = current.progress
         angle = current.angle
+        tracking = current.progress == 0 ? 0 : current.tracking
         anchor = time
         engaged = value
     }
@@ -35,7 +40,8 @@ struct TurntableMotion {
         let ramp = direction * duration * (Self.integral(clamped) - Self.integral(progress))
         let fullSpeed = engaged ? max(0, position - 1) * duration : 0
         let rotation = (angle + (ramp + fullSpeed) * Self.degreesPerSecond).truncatingRemainder(dividingBy: 360)
-        return Frame(progress: clamped, angle: rotation)
+        let stylus = clamped == 0 ? 0 : min(1, tracking + fullSpeed / Self.sideDuration)
+        return Frame(progress: clamped, angle: rotation, tracking: stylus)
     }
 
     private static func smooth(_ value: Double) -> Double {
@@ -44,9 +50,9 @@ struct TurntableMotion {
     }
 
     private static func integral(_ progress: Double) -> Double {
-        let span = 1 - turnStart
-        let t = max(0, (progress - turnStart) / span)
-        return span * t * t * t * (1 - t / 2)
+        let span = turnCruise - turnStart
+        let t = min(1, max(0, (progress - turnStart) / span))
+        return span * t * t * t * (1 - t / 2) + max(0, progress - turnCruise)
     }
 }
 
@@ -79,7 +85,7 @@ struct TurntableView<Record: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || animation.parked)) { _ in
+        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: reduceMotion || animation.parked)) { _ in
             let frame = reduceMotion
                 ? TurntableMotion.Frame(progress: engaged ? 1 : 0, angle: 0)
                 : animation.frame()
@@ -89,15 +95,20 @@ struct TurntableView<Record: View>: View {
                         .equatable()
                         .shadow(color: .black.opacity(0.27), radius: 7, y: 5)
                 }
+                let diameter: CGFloat = skin == .studio ? 261 : 252
                 record
-                    .frame(width: skin == .studio ? 261 : 252, height: skin == .studio ? 261 : 252)
+                    .frame(width: diameter, height: diameter)
                     .rotationEffect(.degrees(frame.angle))
-                    .shadow(color: .black.opacity(0.58), radius: 15, y: 10)
+                    .shadow(color: .black.opacity(0.82), radius: 3.5, x: 1, y: 4)
+                    .shadow(color: .black.opacity(0.55), radius: 12, x: 3, y: 9)
+                    .position(x: 135, y: 145)
+                RecordLight(skin: skin)
+                    .frame(width: diameter, height: diameter)
                     .position(x: 135, y: 145)
                 if skin == .chrome {
-                    LinearTonearm(swing: frame.swing, lowering: frame.lowering)
+                    LinearTonearm(swing: frame.swing, lowering: frame.lowering, tracking: frame.tracking)
                 } else {
-                    Tonearm(skin: skin, swing: frame.swing, lowering: frame.lowering)
+                    Tonearm(skin: skin, swing: frame.swing, lowering: frame.lowering, tracking: frame.tracking)
                 }
             }
             .frame(width: 305, height: 286)
@@ -110,6 +121,7 @@ private struct Tonearm: View {
     let skin: StudioSkin
     let swing: Double
     let lowering: Double
+    let tracking: Double
 
     var body: some View {
         Canvas { context, _ in
@@ -120,20 +132,29 @@ private struct Tonearm: View {
                                        width: 2 * radius, height: 2 * radius))
             }
 
-            context.fill(circle(center: rest, radius: 9), with: .color(.black.opacity(0.65)))
-            context.stroke(circle(center: rest, radius: 9), with: .color(.white.opacity(0.12)), lineWidth: 1)
-            context.fill(circle(center: pivot, radius: 24).offsetBy(dx: 0, dy: 5), with: .color(.black.opacity(0.55)))
-            context.fill(circle(center: pivot, radius: 22), with: .linearGradient(
-                Gradient(colors: [Color(white: 0.29), Color(white: 0.10)]),
-                startPoint: CGPoint(x: 251, y: 29), endPoint: CGPoint(x: 275, y: 71)
-            ))
-            context.stroke(circle(center: pivot, radius: 22), with: .color(.white.opacity(0.19)), lineWidth: 1)
-            context.fill(circle(center: pivot, radius: 14), with: .color(Color(white: 0.11)))
-            context.stroke(circle(center: pivot, radius: 14), with: .color(.white.opacity(0.08)), lineWidth: 1)
+            let restSocket = circle(center: rest, radius: 8)
+            context.fill(restSocket.offsetBy(dx: 1, dy: 2), with: .color(.black.opacity(0.62)))
+            context.fill(restSocket, with: .linearGradient(Gradient(colors: [Color(rgb: 0x646969), Color(rgb: 0x222625), .black]),
+                startPoint: CGPoint(x: rest.x - 4, y: rest.y - 8), endPoint: CGPoint(x: rest.x + 4, y: rest.y + 8)))
+            context.stroke(restSocket, with: .color(.white.opacity(0.22)), lineWidth: 0.6)
+            context.fill(circle(center: rest, radius: 4.1), with: .color(.black.opacity(0.79)))
+
+            let base = circle(center: pivot, radius: 23)
+            context.fill(base.offsetBy(dx: 2, dy: 5), with: .color(.black.opacity(0.69)))
+            context.fill(base, with: .conicGradient(Gradient(colors: [
+                Color(rgb: 0x1c201f), Color(rgb: 0x69716c), Color(rgb: 0x303837), Color(rgb: 0x525955), Color(rgb: 0x1c201f)
+            ]), center: pivot, angle: .degrees(32)))
+            context.stroke(base, with: .color(.white.opacity(0.33)), lineWidth: 0.7)
+            context.fill(circle(center: pivot, radius: 16.2), with: .color(Color(rgb: 0x101312)))
+            for radius in [14.7, 17.0, 18.2, 20.4, 21.1] {
+                context.stroke(circle(center: pivot, radius: radius), with: .color(.white.opacity(0.16)), lineWidth: 0.42)
+            }
+            machinedScrew(in: context, at: CGPoint(x: pivot.x - 16.5, y: pivot.y + 9.0), radius: 2.2)
+            machinedScrew(in: context, at: CGPoint(x: pivot.x + 17.0, y: pivot.y + 8.5), radius: 2.2, angle: .degrees(32))
 
             var arm = context
             arm.translateBy(x: pivot.x, y: pivot.y)
-            arm.rotate(by: .degrees(20.8 * swing))
+            arm.rotate(by: .degrees((20.8 + 16 * tracking) * swing))
             let lift = lowering * 3
             let bend = skin == .porcelain ? 5.0 : 18.0
             var tube = Path()
@@ -144,27 +165,58 @@ private struct Tonearm: View {
             let shadow = StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round)
             arm.stroke(tube.offsetBy(dx: 3 - 2 * lowering, dy: 5 - 3 * lowering),
                        with: .color(.black.opacity(0.55)), style: shadow)
+            arm.stroke(tube, with: .color(.black.opacity(0.82)),
+                       style: StrokeStyle(lineWidth: 7.5, lineCap: .round, lineJoin: .round))
             arm.stroke(tube, with: .linearGradient(
-                Gradient(colors: skin.armColors),
-                startPoint: CGPoint(x: -6, y: 0), endPoint: CGPoint(x: 18, y: 139)
-            ), style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
-            arm.stroke(tube.offsetBy(dx: -1.1, dy: 0), with: .color(.white.opacity(0.36)),
-                       style: StrokeStyle(lineWidth: 0.9, lineCap: .round))
-            arm.fill(Path(roundedRect: CGRect(x: -9, y: -27, width: 18, height: 29), cornerRadius: 5),
-                     with: .linearGradient(Gradient(colors: [Color(white: 0.39), Color(white: 0.13)]),
-                                           startPoint: CGPoint(x: -9, y: -23), endPoint: CGPoint(x: 9, y: -1)))
-            arm.fill(circle(center: .zero, radius: 6), with: .color(Color(white: 0.52)))
-            arm.stroke(circle(center: .zero, radius: 6), with: .color(.white.opacity(0.3)), lineWidth: 1)
+                Gradient(stops: [
+                    .init(color: skin.armColors[0], location: 0),
+                    .init(color: .white.opacity(0.93), location: 0.27),
+                    .init(color: skin.armColors[1], location: 0.51),
+                    .init(color: skin.armColors.last ?? .gray, location: 0.76),
+                    .init(color: Color(rgb: 0x303736), location: 1)
+                ]), startPoint: CGPoint(x: -4, y: 52), endPoint: CGPoint(x: 7, y: 58)
+            ), style: StrokeStyle(lineWidth: 6.2, lineCap: .round, lineJoin: .round))
+            arm.stroke(tube.offsetBy(dx: -1.8, dy: -0.25), with: .color(.white.opacity(0.56)),
+                       style: StrokeStyle(lineWidth: 0.72, lineCap: .round))
+            let weight = CGRect(x: -10, y: -30, width: 20, height: 28)
+            let shell = Path(roundedRect: weight, cornerRadius: 5)
+            arm.fill(shell.offsetBy(dx: 1, dy: 2), with: .color(.black.opacity(0.56)))
+            arm.fill(shell, with: .linearGradient(Gradient(colors: [
+                Color(rgb: 0x393d39), Color(rgb: 0x9ba09a), Color(rgb: 0x484c47), Color(rgb: 0x171a18)
+            ]), startPoint: CGPoint(x: -10, y: -14), endPoint: CGPoint(x: 10, y: -14)))
+            SurfaceMaterial.brushed.draw(in: arm, bounds: weight, clip: shell, opacity: 0.43, blend: .overlay)
+            for y in [-25.0, -21, -17, -13, -9] {
+                arm.fill(Path(CGRect(x: -8.5, y: y, width: 17, height: 0.55)), with: .color(.black.opacity(0.62)))
+            }
+            arm.stroke(shell, with: .color(.white.opacity(0.29)), lineWidth: 0.65)
+            arm.fill(circle(center: .zero, radius: 7.0), with: .color(Color(rgb: 0x262c29)))
+            arm.fill(circle(center: CGPoint(x: -0.3, y: -0.4), radius: 5.4), with: .linearGradient(
+                Gradient(colors: [Color(rgb: 0xe1e5db), Color(rgb: 0x525953)]),
+                startPoint: CGPoint(x: -4, y: -4), endPoint: CGPoint(x: 5, y: 6)))
+            arm.stroke(circle(center: .zero, radius: 5), with: .color(.white.opacity(0.36)), lineWidth: 0.45)
 
             arm.translateBy(x: bend, y: 161 + lift)
             arm.rotate(by: .degrees(skin == .porcelain ? -5 : -16))
-            arm.fill(Path(roundedRect: CGRect(x: -10, y: 0, width: 20, height: 24), cornerRadius: 4),
-                     with: .color(Color(red: 0.12, green: 0.13, blue: 0.14)))
-            arm.stroke(Path(roundedRect: CGRect(x: -10, y: 0, width: 20, height: 24), cornerRadius: 4),
-                       with: .color(.white.opacity(0.25)), lineWidth: 1)
-            arm.fill(Path(roundedRect: CGRect(x: -7, y: 16, width: 14, height: 7), cornerRadius: 2),
-                     with: .color(skin.labelColors[1]))
-            arm.fill(circle(center: CGPoint(x: 0, y: 6), radius: 1.6), with: .color(Color(white: 0.58)))
+            let cartridge = CGRect(x: -10, y: 0, width: 20, height: 23)
+            let pickup = Path(roundedRect: cartridge, cornerRadius: 3)
+            arm.fill(pickup.offsetBy(dx: 1.3, dy: 4.4 - lowering * 3), with: .color(.black.opacity(0.65)))
+            arm.fill(pickup, with: .linearGradient(Gradient(colors: [
+                Color(rgb: 0x474d4d), Color(rgb: 0x161b1e), Color(rgb: 0x2d3635)
+            ]), startPoint: CGPoint(x: -10, y: 0), endPoint: CGPoint(x: 8, y: 23)))
+            SurfaceMaterial.powder.draw(in: arm, bounds: cartridge, clip: pickup, opacity: 0.29, blend: .overlay)
+            arm.stroke(pickup, with: .color(.white.opacity(0.33)), lineWidth: 0.65)
+            machinedScrew(in: arm, at: CGPoint(x: -3.5, y: 6), radius: 1.35)
+            machinedScrew(in: arm, at: CGPoint(x: 3.5, y: 6), radius: 1.35, angle: .degrees(19))
+            let stylusCase = Path(roundedRect: CGRect(x: -7.6, y: 15, width: 15.2, height: 7), cornerRadius: 1.6)
+            arm.fill(stylusCase, with: .linearGradient(Gradient(colors: skin.labelColors),
+                startPoint: CGPoint(x: -7.5, y: 15), endPoint: CGPoint(x: 6, y: 23)))
+            arm.stroke(stylusCase, with: .color(.white.opacity(0.32)), lineWidth: 0.45)
+            let needle = Path { path in
+                path.move(to: CGPoint(x: -0.6, y: 20))
+                path.addLine(to: CGPoint(x: 1.2, y: 22.7 + lowering * 2))
+            }
+            arm.stroke(needle, with: .color(Color(rgb: 0xe1dfc9)),
+                       style: StrokeStyle(lineWidth: 0.85, lineCap: .round))
         }
     }
 }
@@ -173,25 +225,39 @@ private struct Tonearm: View {
 private struct LinearTonearm: View {
     let swing: Double
     let lowering: Double
+    let tracking: Double
 
     var body: some View {
         Canvas { context, _ in
             let x = 282.0
-            let y = 168.0 + 5 * swing
-            let reach = 18.0 + 19 * swing
+            let y = 168.0 - (5 + 20 * tracking) * swing
+            let reach = 18.0 + (19 + 29 * tracking) * swing
             let tip = CGPoint(x: x - reach, y: y + 2 * lowering)
             let rail = Path(roundedRect: CGRect(x: x - 7, y: 34, width: 14, height: 204), cornerRadius: 3)
             context.fill(rail, with: .color(Color(rgb: 0x24343e)))
             context.stroke(rail, with: .color(.white.opacity(0.62)), lineWidth: 0.7)
 
-            let groove = Path(CGRect(x: x - 1, y: 39, width: 2, height: 194))
-            context.fill(groove, with: .color(Color(rgb: 0x849299)))
-            let carriage = Path(roundedRect: CGRect(x: x - 14, y: y - 8, width: 25, height: 17), cornerRadius: 3)
+            let rails = CGRect(x: x - 5, y: 39, width: 10, height: 194)
+            let inner = Path(roundedRect: rails, cornerRadius: 2)
+            context.fill(inner, with: .linearGradient(Gradient(colors: [
+                Color(rgb: 0x131a1f), Color(rgb: 0xb4c0c4), Color(rgb: 0x384550), Color(rgb: 0xe5eaee)
+            ]), startPoint: CGPoint(x: rails.minX, y: 44), endPoint: CGPoint(x: rails.maxX, y: 44)))
+            context.fill(Path(CGRect(x: x - 1.2, y: 39, width: 2.4, height: 194)),
+                         with: .color(Color(rgb: 0x101517)))
+            for pinY in [37.5, 234.0] {
+                machinedScrew(in: context, at: CGPoint(x: x, y: pinY), radius: 1.9)
+            }
+            let carriageBounds = CGRect(x: x - 14, y: y - 8, width: 25, height: 17)
+            let carriage = Path(roundedRect: carriageBounds, cornerRadius: 3)
             let silver = Gradient(colors: StudioSkin.chrome.armColors)
             let start = CGPoint(x: x - 14, y: y - 8)
             let end = CGPoint(x: x + 4, y: y + 8)
+            context.fill(carriage.offsetBy(dx: 1.0, dy: 2.3), with: .color(.black.opacity(0.56)))
             context.fill(carriage, with: .linearGradient(silver, startPoint: start, endPoint: end))
-            context.stroke(carriage, with: .color(.black.opacity(0.62)), lineWidth: 0.8)
+            SurfaceMaterial.brushed.draw(in: context, bounds: carriageBounds, clip: carriage, opacity: 0.65, blend: .overlay)
+            context.stroke(carriage, with: .linearGradient(Gradient(colors: [.white.opacity(0.70), .black.opacity(0.75)]),
+                startPoint: start, endPoint: end), lineWidth: 0.9)
+            machinedScrew(in: context, at: CGPoint(x: x + 5, y: y), radius: 1.6)
 
             var arm = Path()
             arm.move(to: CGPoint(x: x - 6, y: y))
@@ -201,10 +267,16 @@ private struct LinearTonearm: View {
             context.stroke(arm, with: .linearGradient(silver, startPoint: start, endPoint: end),
                            style: StrokeStyle(lineWidth: 6, lineCap: .round))
             let pickup = Path(roundedRect: CGRect(x: tip.x - 6, y: tip.y - 4, width: 14, height: 8), cornerRadius: 1.5)
-            context.fill(pickup, with: .color(Color(rgb: 0x18242b)))
+            context.fill(pickup, with: .linearGradient(Gradient(colors: [Color(rgb: 0x57727a), Color(rgb: 0x161d22)]),
+                startPoint: CGPoint(x: tip.x - 5, y: tip.y - 4), endPoint: CGPoint(x: tip.x + 7, y: tip.y + 4)))
             context.stroke(pickup, with: .color(.white.opacity(0.43)), lineWidth: 0.65)
-            context.fill(Path(CGRect(x: tip.x - 4, y: tip.y - 1.6, width: 4, height: 3.2)),
-                         with: .color(Color(rgb: 0x83b1ba)))
+            context.fill(Path(roundedRect: CGRect(x: tip.x - 5.3, y: tip.y - 1.6, width: 5.2, height: 3.2), cornerRadius: 0.8),
+                         with: .color(Color(rgb: 0x9fd1d4)))
+            let needle = Path { path in
+                path.move(to: CGPoint(x: tip.x - 3.1, y: tip.y + 2))
+                path.addLine(to: CGPoint(x: tip.x - 4.4, y: tip.y + 4.1 + lowering * 1.0))
+            }
+            context.stroke(needle, with: .color(Color(rgb: 0xe1e2dd)), lineWidth: 0.6)
         }
     }
 }

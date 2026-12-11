@@ -5,7 +5,7 @@
 Vinyl Tone is a native macOS app that gives system audio or a single app the sound of a record. It applies the effect in real time through the current audio output.
 
 - Three vinyl presets with adjustable coloration and record noise, plus a five-band parametric equalizer.
-- A turntable that starts and stops with audio processing and respects Reduce Motion.
+- A textured turntable with machined controls, a stylus that lands after spin-up and follows the grooves, and support for Reduce Motion.
 - A Now Playing panel for the active macOS media session, independent of the selected audio source. Cover art appears in the panel and on the spinning record when the player supplies it.
 - A live language switcher for English, Russian, Spanish and Simplified Chinese, plus built-in help.
 - Three optional tube amplifier voicings with saturation control and bypass.
@@ -32,7 +32,7 @@ Open the equalizer by clicking its graph or the adjustment button. Each of the f
 
 Click the tube amplifier strip below the record to open its controls. Select a model, adjust **Saturation**, and use the strip’s plug button to insert or bypass the stage. The stage runs after Vinyl and EQ. If audio processing is off, the selected stage takes effect when processing is enabled again.
 
-Each model has its own illustrated chassis. The tubes warm up and gently flicker while that stage is in the active chain, then fade as it cools. The glow is visual and follows the macOS Reduce Motion preference.
+Each model has an original photo-realistic chassis with individually illuminated filaments and animated reflections. The tubes warm up and gently flicker while that stage is in the active chain, then fade as it cools. The glow is visual and follows the macOS Reduce Motion preference.
 
 | Profile | Voicing |
 | --- | --- |

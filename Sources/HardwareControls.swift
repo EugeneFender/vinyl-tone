@@ -4,31 +4,50 @@ struct DeckKeyStyle: ButtonStyle {
     let skin: StudioSkin
     var active = false
     var prominent = false
+    @Environment(\.accessibilityReduceMotion) private var reducedMotion
 
     func makeBody(configuration: Configuration) -> some View {
         let palette = skin.palette
-        let isPhysical = skin == .graphite || skin == .chrome || skin == .walnut
-        let radius: CGFloat = isPhysical ? 5 : skin == .porcelain ? 12 : 9
+        let radius: CGFloat = skin == .porcelain ? 11 : skin == .studio ? 8 : 5
         let housing = RoundedRectangle(cornerRadius: radius)
-        let fill = keyColors(palette)
         let text = prominent && (skin == .studio || skin == .porcelain) ? palette.onButton
             : (active || prominent ? palette.accent : palette.text)
+        let travel: CGFloat = configuration.isPressed ? 1.3 : 0
+
         return configuration.label
             .foregroundStyle(text)
-            .background(housing.fill(LinearGradient(colors: fill, startPoint: .top, endPoint: .bottom)))
-            .overlay(housing.strokeBorder(active ? palette.accent.opacity(0.42) : palette.border))
-            .overlay(alignment: .top) {
-                if isPhysical {
-                    Capsule().fill(Color.white.opacity(skin == .chrome ? 0.87 : 0.20))
-                        .frame(height: 0.7)
-                        .padding(.horizontal, 3)
-                        .padding(.top, 1)
+            .offset(y: travel * 0.7)
+            .background {
+                Canvas { context, size in
+                    let outer = CGRect(origin: .zero, size: size)
+                    let rim = Path(roundedRect: outer, cornerRadius: radius)
+                    let base = skin == .porcelain || skin == .chrome
+                        ? palette.secondary.opacity(0.46) : Color.black.opacity(0.68)
+                    context.fill(rim, with: .color(base))
+
+                    let face = CGRect(x: 1, y: 1 + travel, width: max(0, size.width - 2),
+                                      height: max(0, size.height - 3 - travel))
+                    let cap = Path(roundedRect: face, cornerRadius: max(1, radius - 1))
+                    context.fill(cap, with: .linearGradient(Gradient(colors: keyColors(palette)),
+                        startPoint: CGPoint(x: 0, y: face.minY), endPoint: CGPoint(x: size.width * 0.10, y: face.maxY)))
+                    let material: SurfaceMaterial = skin == .walnut ? .brushed : .plinth(for: skin)
+                    material.draw(in: context, bounds: face, clip: cap,
+                                  opacity: skin == .chrome ? 0.38 : prominent ? 0.10 : 0.20, blend: .overlay)
+                    context.stroke(cap, with: .linearGradient(Gradient(colors: [
+                        .white.opacity(skin == .chrome || skin == .porcelain ? 0.85 : 0.40),
+                        .white.opacity(0.08), .black.opacity(0.35)
+                    ]), startPoint: CGPoint(x: 0, y: face.minY), endPoint: CGPoint(x: 0, y: face.maxY)), lineWidth: 1)
+                    if active {
+                        let seat = Path(roundedRect: outer.insetBy(dx: 0.5, dy: 0.5), cornerRadius: radius)
+                        context.stroke(seat, with: .color(palette.accent.opacity(0.63)), lineWidth: 0.85)
+                    }
                 }
+                .accessibilityHidden(true)
             }
-            .shadow(color: .black.opacity(isPhysical ? 0.24 : 0), radius: 1, y: configuration.isPressed ? 0 : 2)
-            .brightness(configuration.isPressed ? (palette.scheme == .dark ? 0.07 : -0.08) : 0)
-            .offset(y: isPhysical && configuration.isPressed ? 1 : 0)
+            .shadow(color: .black.opacity(configuration.isPressed ? 0.12 : 0.25),
+                    radius: configuration.isPressed ? 0.5 : 1.7, y: configuration.isPressed ? 0 : 1.5)
             .contentShape(housing)
+            .animation(reducedMotion ? nil : .spring(response: 0.21, dampingFraction: 0.76), value: configuration.isPressed)
     }
 
     private func keyColors(_ palette: StudioPalette) -> [Color] {
@@ -102,9 +121,11 @@ struct DeckPowerLabel: View {
 
     private func indicator(inactive: Color, square: Bool) -> some View {
         RoundedRectangle(cornerRadius: square ? 1 : 4)
-            .fill(enabled ? skin.palette.accent : inactive)
-            .frame(width: 6, height: 6)
-            .shadow(color: enabled ? skin.palette.accent.opacity(0.62) : .clear, radius: 3)
+            .fill(RadialGradient(colors: [enabled ? .white : inactive, enabled ? skin.palette.accent : .black.opacity(0.7)],
+                                 center: .topLeading, startRadius: 0, endRadius: 7))
+            .frame(width: 7, height: 7)
+            .overlay(RoundedRectangle(cornerRadius: square ? 1 : 4).strokeBorder(.black.opacity(0.35), lineWidth: 0.7))
+            .shadow(color: enabled ? skin.palette.accent.opacity(0.82) : .clear, radius: 4)
             .accessibilityHidden(true)
     }
 }
@@ -210,85 +231,150 @@ struct DeckAdjustment: View {
         let width = max(1, size.width - 16)
         let y = size.height / 2
         let thumb = left + width * position
-        let base = CGRect(x: left, y: y - 2, width: width, height: 4)
-        context.fill(Path(roundedRect: base, cornerRadius: 2), with: .color(palette.border))
-        context.fill(Path(roundedRect: CGRect(x: left, y: y - 2, width: width * position, height: 4), cornerRadius: 2),
-                     with: .color(palette.accent))
-        let cap = Path(ellipseIn: CGRect(x: thumb - 6, y: y - 6, width: 12, height: 12))
-        context.fill(cap, with: .color(skin == .porcelain ? palette.panel : palette.button))
-        context.stroke(cap, with: .color(palette.accent), lineWidth: 1.3)
+        let track = CGRect(x: left, y: y - 3, width: width, height: 6)
+        recessedTrack(in: context, bounds: track)
+        let trace = Path(roundedRect: CGRect(x: left + 1, y: y - 0.65, width: max(0, width * position - 1), height: 1.3),
+                         cornerRadius: 0.65)
+        context.fill(trace, with: .color(palette.accent.opacity(0.79)))
+        let bounds = CGRect(x: thumb - 6, y: y - 7.5, width: 12, height: 15)
+        let face = Path(roundedRect: bounds, cornerRadius: skin == .porcelain ? 6 : 2)
+        context.fill(face.offsetBy(dx: 0.5, dy: 2), with: .color(.black.opacity(0.46)))
+        context.fill(face, with: .linearGradient(Gradient(colors: skin == .porcelain
+            ? [.white, Color(rgb: 0xf2e8dd), Color(rgb: 0xa99c91)]
+            : [Color(rgb: 0xb9c7cd), Color(rgb: 0x627078), Color(rgb: 0x2f383e)]),
+            startPoint: CGPoint(x: thumb - 5, y: bounds.minY), endPoint: CGPoint(x: thumb + 4, y: bounds.maxY)))
+        context.stroke(face, with: .color(palette.accent.opacity(0.71)), lineWidth: 0.75)
+        context.fill(Path(roundedRect: CGRect(x: thumb - 0.55, y: y - 4, width: 1.1, height: 8), cornerRadius: 0.4),
+                     with: .color(palette.accent.opacity(0.91)))
     }
 
     private func drawVertical(_ context: GraphicsContext, _ size: CGSize) {
         let palette = skin.palette
         let x = size.width / 2
         let height = size.height - 16
-        let rail = Path(roundedRect: CGRect(x: x - 2.5, y: 5, width: 5, height: size.height - 10), cornerRadius: 2)
-        context.fill(rail, with: .color(.black.opacity(0.66)))
-        context.stroke(rail, with: .color(palette.border), lineWidth: 0.8)
+        recessedTrack(in: context, bounds: CGRect(x: x - 3, y: 5, width: 6, height: size.height - 10))
         for mark in 0...8 {
             let y = 8 + height * Double(mark) / 8
-            let length = mark.isMultiple(of: 4) ? 10.0 : 6.0
+            let length = mark.isMultiple(of: 4) ? 11.0 : 6.0
             for sign in [-1.0, 1.0] {
                 let start = x + sign * 8
-                var tick = Path()
-                tick.move(to: CGPoint(x: start, y: y))
-                tick.addLine(to: CGPoint(x: start + sign * length, y: y))
-                context.stroke(tick, with: .color(palette.secondary.opacity(mark.isMultiple(of: 4) ? 0.76 : 0.39)), lineWidth: 0.7)
+                let tick = Path { path in
+                    path.move(to: CGPoint(x: start, y: y))
+                    path.addLine(to: CGPoint(x: start + sign * length, y: y))
+                }
+                context.stroke(tick.offsetBy(dx: 0, dy: 0.6), with: .color(.black.opacity(0.75)), lineWidth: 0.9)
+                context.stroke(tick, with: .color(palette.secondary.opacity(mark.isMultiple(of: 4) ? 0.82 : 0.42)), lineWidth: 0.55)
             }
         }
         let top = 8 + height * (1 - position) - 5
-        let cap = Path(roundedRect: CGRect(x: x - 13, y: top, width: 26, height: 10), cornerRadius: 2)
-        context.fill(cap, with: .linearGradient(Gradient(colors: [Color(rgb: 0x93a2aa), Color(rgb: 0x38454c)]),
-                                                startPoint: CGPoint(x: x, y: top), endPoint: CGPoint(x: x, y: top + 10)))
-        context.fill(Path(CGRect(x: x - 10, y: top + 4.5, width: 20, height: 1)), with: .color(palette.accent))
+        let bounds = CGRect(x: x - 15, y: top, width: 30, height: 11)
+        let cap = Path(roundedRect: bounds, cornerRadius: 2.5)
+        context.fill(cap.offsetBy(dx: 0, dy: 2.6), with: .color(.black.opacity(0.60)))
+        context.fill(cap, with: .linearGradient(Gradient(colors: [Color(rgb: 0xd3dde0), Color(rgb: 0x77868b),
+            Color(rgb: 0x444f54), Color(rgb: 0x21282d)]),
+            startPoint: CGPoint(x: x, y: top), endPoint: CGPoint(x: x, y: top + 11)))
+        SurfaceMaterial.brushed.draw(in: context, bounds: bounds, clip: cap, opacity: 0.32, blend: .overlay)
+        context.stroke(cap, with: .color(.white.opacity(0.31)), lineWidth: 0.65)
+        let index = Path(CGRect(x: x - 11, y: top + 4.5, width: 22, height: 1))
+        context.fill(index.offsetBy(dx: 0, dy: 0.55), with: .color(.black.opacity(0.74)))
+        context.fill(index, with: .color(palette.accent))
+    }
+
+    private func recessedTrack(in context: GraphicsContext, bounds: CGRect) {
+        let corner = min(bounds.width, bounds.height) / 2
+        let bezel = bounds.insetBy(dx: -1, dy: -0.9)
+        context.fill(Path(roundedRect: bezel, cornerRadius: corner + 1), with: .linearGradient(
+            Gradient(colors: [.black.opacity(0.65), .white.opacity(0.40)]),
+            startPoint: CGPoint(x: bezel.minX, y: bezel.minY), endPoint: CGPoint(x: bezel.minX + 3, y: bezel.maxY)))
+        let track = Path(roundedRect: bounds, cornerRadius: corner)
+        context.fill(track, with: .linearGradient(Gradient(colors: [Color(rgb: 0x090807), Color(rgb: 0x292827)]),
+            startPoint: CGPoint(x: bounds.minX, y: bounds.minY), endPoint: CGPoint(x: bounds.minX + 4, y: bounds.maxY)))
     }
 
     private func drawDial(_ context: GraphicsContext, _ size: CGSize) {
         let palette = skin.palette
         let center = CGPoint(x: size.width / 2, y: size.height / 2)
-        let r = min(size.width, size.height) / 2 - 4
+        let r = max(4, min(size.width, size.height) / 2 - 3)
         func point(_ angle: Double, _ radius: Double) -> CGPoint {
             let rad = angle * .pi / 180
             return CGPoint(x: center.x + cos(rad) * radius, y: center.y + sin(rad) * radius)
         }
-        for index in 0...20 {
-            let angle = 135 + 270 * Double(index) / 20
-            var tick = Path()
-            tick.move(to: point(angle, r - 2))
-            tick.addLine(to: point(angle, r + 1))
-            context.stroke(tick, with: .color(Double(index) / 20 <= position ? palette.accent : palette.border), lineWidth: 1)
+        func circle(_ radius: Double) -> Path {
+            Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: 2 * radius, height: 2 * radius))
         }
-        let cap = Path(ellipseIn: CGRect(x: center.x - r + 4, y: center.y - r + 4,
-                                         width: (r - 4) * 2, height: (r - 4) * 2))
-        let colors = skin == .walnut ? [Color(rgb: 0xe0be8f), Color(rgb: 0x786045), Color(rgb: 0xb79263)]
-                                     : [Color(rgb: 0x59534b), Color(rgb: 0x292623), Color(rgb: 0x120f0e)]
-        context.fill(cap, with: .linearGradient(Gradient(colors: colors), startPoint: point(215, r), endPoint: point(40, r)))
-        context.stroke(cap, with: .color(.black.opacity(0.57)), lineWidth: 1.1)
-        var indexMark = Path()
+        let brass = skin == .walnut
+        for index in 0...24 {
+            let angle = 135 + 270 * Double(index) / 24
+            let tick = Path { path in
+                path.move(to: point(angle, r - (index.isMultiple(of: 6) ? 3.1 : 1.7)))
+                path.addLine(to: point(angle, r + 1.4))
+            }
+            context.stroke(tick.offsetBy(dx: 0.3, dy: 0.5), with: .color(.black.opacity(0.82)), lineWidth: 1.15)
+            context.stroke(tick, with: .color(Double(index) / 24 <= position ? palette.accent : palette.secondary.opacity(0.56)),
+                           lineWidth: index.isMultiple(of: 6) ? 1.0 : 0.55)
+        }
+        let outside = r - 3.2
+        context.fill(circle(outside + 0.9).offsetBy(dx: 1.2, dy: 2.4), with: .color(.black.opacity(0.68)))
+        context.fill(circle(outside), with: .linearGradient(Gradient(colors: brass
+            ? [Color(rgb: 0xf5d7a2), Color(rgb: 0x6b452b), Color(rgb: 0xc5a672)]
+            : [Color(rgb: 0x77756c), Color(rgb: 0x16191b), Color(rgb: 0x4b4a44)]),
+            startPoint: point(225, r), endPoint: point(48, r)))
+        for index in 0..<54 {
+            let angle = Double(index) * 360 / 54 + 135 + 270 * position
+            let cut = Path { path in
+                path.move(to: point(angle, outside - 2.4))
+                path.addLine(to: point(angle, outside - 0.3))
+            }
+            context.stroke(cut, with: .color(.black.opacity(0.59)), lineWidth: 0.48)
+        }
+        let inner = outside - 2.1
+        let cap = circle(inner)
+        context.fill(cap, with: .conicGradient(Gradient(colors: brass
+            ? [Color(rgb: 0x9b744f), Color(rgb: 0xf5d49a), Color(rgb: 0x886140), Color(rgb: 0xc8a46e), Color(rgb: 0x9b744f)]
+            : [Color(rgb: 0x242524), Color(rgb: 0x66635a), Color(rgb: 0x191919), Color(rgb: 0x484741), Color(rgb: 0x242524)]),
+            center: center, angle: .degrees(32)))
+        for step in 0..<12 {
+            context.stroke(circle(inner * (0.30 + Double(step) * 0.059)),
+                           with: .color(.white.opacity(step.isMultiple(of: 3) ? 0.12 : 0.055)), lineWidth: 0.40)
+        }
+        context.stroke(cap, with: .color(.white.opacity(0.20)), lineWidth: 0.65)
         let angle = 135 + 270 * position
-        indexMark.move(to: point(angle, r * 0.40))
-        indexMark.addLine(to: point(angle, r - 5))
-        context.stroke(indexMark, with: .color(skin == .walnut ? Color(rgb: 0x251a11) : palette.accent),
-                       style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
+        let index = Path { path in
+            path.move(to: point(angle, inner * 0.40))
+            path.addLine(to: point(angle, inner - 0.4))
+        }
+        context.stroke(index.offsetBy(dx: 0, dy: 0.6), with: .color(.black.opacity(0.80)),
+                       style: StrokeStyle(lineWidth: 2, lineCap: .round))
+        context.stroke(index, with: .color(brass ? Color(rgb: 0x3c291c) : palette.accent),
+                       style: StrokeStyle(lineWidth: 1.15, lineCap: .round))
     }
 
     private func drawWheel(_ context: GraphicsContext, _ size: CGSize) {
-        let palette = skin.palette
-        let width = min(78.0, size.width - 8)
+        let width = min(92.0, max(12, size.width - 10))
         let rect = CGRect(x: (size.width - width) / 2, y: (size.height - 18) / 2, width: width, height: 18)
-        let face = Path(roundedRect: rect, cornerRadius: 4)
-        context.fill(face, with: .linearGradient(Gradient(colors: [Color(rgb: 0x596d79), Color(rgb: 0xe2edf3), Color(rgb: 0x899ba6)]),
-                                                 startPoint: CGPoint(x: 0, y: rect.minY), endPoint: CGPoint(x: 0, y: rect.maxY)))
-        context.stroke(face, with: .color(palette.border), lineWidth: 1)
-        let phase = (position * 35).truncatingRemainder(dividingBy: 5)
-        for index in 0..<14 {
-            let x = rect.minX + 4 + Double(index) * 5 + phase
-            if x < rect.maxX - 3 {
-                context.fill(Path(CGRect(x: x, y: rect.minY + 3, width: 0.65, height: rect.height - 6)), with: .color(.black.opacity(0.42)))
-            }
+        recessedTrack(in: context, bounds: rect.insetBy(dx: -2, dy: -1))
+        let face = Path(roundedRect: rect, cornerRadius: 3)
+        context.fill(face, with: .linearGradient(Gradient(stops: [
+            .init(color: Color(rgb: 0x2e3a42), location: 0),
+            .init(color: Color(rgb: 0x82949e), location: 0.23),
+            .init(color: Color(rgb: 0xf1f7f9), location: 0.43),
+            .init(color: Color(rgb: 0xabbcc3), location: 0.54),
+            .init(color: Color(rgb: 0x6c7d86), location: 0.77),
+            .init(color: Color(rgb: 0x2d373f), location: 1)
+        ]), startPoint: CGPoint(x: 0, y: rect.minY), endPoint: CGPoint(x: 0, y: rect.maxY)))
+        var ribs = context
+        ribs.clip(to: face)
+        let step = 3.8
+        let phase = (position * 71).truncatingRemainder(dividingBy: step)
+        for tick in stride(from: rect.minX - step, to: rect.maxX + step, by: step) {
+            let x = tick + phase
+            let cut = Path(CGRect(x: x, y: rect.minY + 1.5, width: 0.85, height: rect.height - 3))
+            ribs.fill(cut, with: .color(.black.opacity(0.58)))
+            ribs.fill(cut.offsetBy(dx: 0.85, dy: 0), with: .color(.white.opacity(0.45)))
         }
+        context.stroke(face, with: .color(.black.opacity(0.55)), lineWidth: 0.9)
         let mark = rect.minX + 3 + (rect.width - 6) * position
-        context.fill(Path(CGRect(x: mark - 1, y: rect.maxY - 2, width: 2, height: 4)), with: .color(palette.accent))
+        let indicator = Path(CGRect(x: mark - 0.85, y: rect.maxY - 3, width: 1.7, height: 4))
+        context.fill(indicator, with: .color(skin.palette.accent))
     }
 }

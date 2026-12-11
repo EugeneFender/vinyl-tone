@@ -15,13 +15,22 @@ struct DeckSurface: View, Equatable {
             let upper = CGPoint(x: surface.minX, y: surface.minY)
             let lower = CGPoint(x: surface.maxX, y: surface.maxY)
 
-            context.fill(outline, with: .color(edgeColor))
+            context.fill(outline, with: .linearGradient(Gradient(colors: [
+                edgeColor, Color.black.opacity(0.90), edgeColor
+            ]), startPoint: upper, endPoint: lower))
+            context.stroke(outline, with: .linearGradient(Gradient(colors: [
+                .white.opacity(0.50), .white.opacity(0.10), .black.opacity(0.65)
+            ]), startPoint: upper, endPoint: lower), lineWidth: miniature ? 0.55 : 1.05)
             context.fill(plate, with: .linearGradient(Gradient(colors: skin.deskColors), startPoint: upper, endPoint: lower))
-            var material = context
-            material.clip(to: plate)
-            drawMaterial(in: material, bounds: face)
-            context.stroke(plate, with: .color(.white.opacity(skin == .chrome ? 0.65 : 0.24)), lineWidth: 0.8)
-            context.stroke(outline, with: .color(.black.opacity(0.45)), lineWidth: 0.7)
+            drawMaterial(in: context, bounds: face, clip: plate)
+            context.stroke(plate, with: .linearGradient(Gradient(colors: [
+                .white.opacity(skin == .chrome || skin == .porcelain ? 0.82 : 0.43),
+                .clear,
+                .black.opacity(0.66)
+            ]), startPoint: upper, endPoint: lower), lineWidth: miniature ? 0.4 : 1.15)
+            let seam = Path(roundedRect: face.insetBy(dx: miniature ? 0.5 : 1.7, dy: miniature ? 0.5 : 1.7),
+                            cornerRadius: max(1, radius - 3))
+            context.stroke(seam, with: .color(.black.opacity(0.36)), lineWidth: miniature ? 0.28 : 0.75)
 
             if !miniature && showsHardware { drawHardware(in: context, bounds: face) }
         }
@@ -48,74 +57,36 @@ struct DeckSurface: View, Equatable {
         }
     }
 
-    private func drawMaterial(in context: GraphicsContext, bounds: CGRect) {
-        switch skin {
-        case .studio:
-            break
-        case .graphite:
-            strokeLines(in: context, bounds: bounds, count: miniature ? 15 : 214, metallic: false)
-            let highlight = CGRect(x: bounds.minX, y: bounds.minY, width: bounds.width, height: bounds.height * 0.29)
-            context.fill(Path(highlight), with: .linearGradient(
-                Gradient(colors: [.white.opacity(0.09), .clear]),
-                startPoint: CGPoint(x: 0, y: highlight.minY), endPoint: CGPoint(x: 0, y: highlight.maxY)
-            ))
-        case .porcelain:
-            context.fill(Path(bounds), with: .linearGradient(Gradient(stops: [
-                .init(color: .white.opacity(0.58), location: 0),
-                .init(color: .white.opacity(0.14), location: 0.35),
-                .init(color: .clear, location: 0.36),
-                .init(color: .clear, location: 1)
-            ]), startPoint: CGPoint(x: bounds.minX, y: bounds.minY),
-                endPoint: CGPoint(x: bounds.midX, y: bounds.maxY)))
-        case .chrome:
-            context.fill(Path(bounds), with: .linearGradient(Gradient(stops: [
-                .init(color: .white.opacity(0.65), location: 0),
-                .init(color: .white.opacity(0.24), location: 0.27),
-                .init(color: Color(rgb: 0x5a6f7e).opacity(0.59), location: 0.51),
-                .init(color: .white.opacity(0.84), location: 0.60),
-                .init(color: .white.opacity(0.18), location: 0.80),
-                .init(color: Color(rgb: 0x2e424e).opacity(0.41), location: 1)
-            ]), startPoint: CGPoint(x: bounds.minX, y: bounds.minY),
-                endPoint: CGPoint(x: bounds.minX + bounds.width * 0.24, y: bounds.maxY)))
-            strokeLines(in: context, bounds: bounds, count: miniature ? 18 : 290, metallic: true)
-        case .walnut:
-            drawWalnut(in: context, bounds: bounds)
+    private func drawMaterial(in context: GraphicsContext, bounds: CGRect, clip: Path) {
+        let strength: Double = switch skin {
+        case .studio: 0.51
+        case .graphite: 0.43
+        case .porcelain: 0.71
+        case .chrome: 0.79
+        case .walnut: 0.91
         }
-    }
+        let side = max(bounds.width, bounds.height)
+        let swatch = CGRect(x: bounds.midX - side / 2, y: bounds.midY - side / 2, width: side, height: side)
+        SurfaceMaterial.plinth(for: skin).draw(in: context, bounds: swatch, clip: clip, opacity: strength)
 
-    private func strokeLines(in context: GraphicsContext, bounds: CGRect, count: Int, metallic: Bool) {
-        for line in 0..<count {
-            let seed = Double((line * 91 + 17) % 127) / 127
-            let y = bounds.minY + bounds.height * Double(line) / Double(count)
-            let variation = bounds.width * (1 - seed) * 0.18
-            var path = Path()
-            path.move(to: CGPoint(x: bounds.minX + variation, y: y))
-            path.addLine(to: CGPoint(x: bounds.maxX - variation * 0.36, y: y))
-            let color: Color = line.isMultiple(of: 3) ? .white : .black
-            let opacity = (metallic ? 0.13 : 0.043) * (0.20 + seed)
-            context.stroke(path, with: .color(color.opacity(opacity)), lineWidth: metallic ? 0.42 : 0.62)
-        }
-    }
+        let light = CGPoint(x: bounds.minX + bounds.width * 0.21, y: bounds.minY + bounds.height * 0.12)
+        context.fill(clip, with: .radialGradient(Gradient(colors: [
+            .white.opacity(skin == .walnut ? 0.13 : 0.26),
+            .clear,
+            .black.opacity(skin == .porcelain ? 0.14 : 0.33)
+        ]), center: light, startRadius: 0, endRadius: side * 1.02))
 
-    private func drawWalnut(in context: GraphicsContext, bounds: CGRect) {
-        let count = miniature ? 29 : 174
-        for index in 0..<count {
-            let level = Double(index) / Double(count)
-            let phase = level * 9.1
-            let grain = Double((index * 43 + 17) % 53) / 53
-            var path = Path()
-            for part in 0...17 {
-                let x = Double(part) / 17
-                let arch = sin(x * 4.9 + phase) * 0.047
-                let wave = sin(x * 10.6 + phase * 2.2) * 0.018
-                let fine = cos(x * 21.0 - phase * 2.7) * grain * 0.007
-                let point = CGPoint(x: bounds.minX + x * bounds.width,
-                                    y: bounds.minY + (level + arch + wave + fine) * bounds.height)
-                if part == 0 { path.move(to: point) } else { path.addLine(to: point) }
-            }
-            let color = index.isMultiple(of: 4) ? Color(rgb: 0xf4b87c) : Color(rgb: 0x2d150b)
-            context.stroke(path, with: .color(color.opacity(0.10 + grain * 0.28)),
-                           lineWidth: (index.isMultiple(of: 9) ? 1.35 : 0.50) * (miniature ? 0.59 : 1))
+        if skin == .chrome || skin == .porcelain {
+            let peak = skin == .chrome ? 0.70 : 0.50
+            context.fill(clip, with: .linearGradient(Gradient(stops: [
+                .init(color: .white.opacity(peak * 0.72), location: 0),
+                .init(color: .clear, location: 0.29),
+                .init(color: Color(rgb: 0x253544).opacity(0.31), location: 0.50),
+                .init(color: .white.opacity(peak), location: 0.56),
+                .init(color: .white.opacity(peak * 0.31), location: 0.69),
+                .init(color: .black.opacity(0.21), location: 1)
+            ]), startPoint: CGPoint(x: bounds.minX, y: bounds.minY),
+                endPoint: CGPoint(x: bounds.minX + bounds.width * 0.14, y: bounds.maxY)))
         }
     }
 
@@ -128,9 +99,7 @@ struct DeckSurface: View, Equatable {
                            CGPoint(x: bounds.maxX - 10, y: bounds.minY + 9),
                            CGPoint(x: bounds.minX + 9, y: bounds.maxY - 9),
                            CGPoint(x: bounds.maxX - 10, y: bounds.maxY - 9)] {
-                let rim = Path(ellipseIn: CGRect(x: center.x - 3.5, y: center.y - 3.5, width: 7, height: 7))
-                context.fill(rim, with: .color(Color(rgb: 0x090e11)))
-                context.stroke(rim, with: .color(.white.opacity(0.15)), lineWidth: 0.65)
+                machinedScrew(in: context, at: center, radius: 3.2, angle: .degrees(center.x + center.y))
             }
         case .porcelain:
             let seam = CGRect(x: bounds.minX + 13, y: bounds.maxY - 9, width: bounds.width - 26, height: 1)
