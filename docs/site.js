@@ -1,28 +1,105 @@
-const skins = {
-  walnut: ['Орех', 'Деревянный корпус, латунные ручки и клавиша питания.'],
-  graphite: ['Графит', 'Тёмный корпус, квадратные клавиши и вертикальные фейдеры.'],
-  porcelain: ['Фарфор', 'Светлый глянец, тонкие ползунки и утопленный переключатель.'],
-  chrome: ['Хром', 'Шлифованный металл, ребристые колёсики и светлый тонарм.'],
-  studio: ['Студия', 'Тёмное студийное оформление с янтарными акцентами.'],
-};
+import { translations } from './languages.js';
 
+const languageSelect = document.querySelector('#language');
 const choices = document.querySelector('.choices');
+const buttons = [...choices.querySelectorAll('button')];
 const skinImage = document.querySelector('#skin-image');
 const skinCaption = document.querySelector('#skin-caption');
+const defaultTitle = document.title;
+const languageKey = 'vinyl-tone-language';
+const translatedFields = [
+  ['data-i18n', null],
+  ['data-i18n-alt', 'alt'],
+  ['data-i18n-aria-label', 'aria-label'],
+  ['data-i18n-content', 'content'],
+].flatMap(([marker, attribute]) => [...document.querySelectorAll(`[${marker}]`)].map((element) => ({
+  element,
+  attribute,
+  key: element.getAttribute(marker),
+  fallback: attribute ? element.getAttribute(attribute) : element.textContent,
+})));
+
+let locale = 'ru';
+let selectedSkin = 'walnut';
+
+function preferredLanguage() {
+  const explicit = new URLSearchParams(window.location.search).get('lang');
+  if (Object.hasOwn(translations, explicit)) return explicit;
+
+  try {
+    const saved = localStorage.getItem(languageKey);
+    if (Object.hasOwn(translations, saved)) return saved;
+  } catch {
+    // The URL and browser preferences work without local storage.
+  }
+
+  for (const preference of navigator.languages) {
+    const [language, ...subtags] = preference.toLowerCase().split('-');
+    if (['ru', 'en', 'es'].includes(language)) return language;
+    if (language === 'zh' && !subtags.some((tag) => ['hant', 'tw', 'hk', 'mo'].includes(tag))) {
+      return 'zh-Hans';
+    }
+  }
+  return 'ru';
+}
+
+function renderSkin() {
+  const { skins, skinAlt } = translations[locale];
+  const [name, description] = skins[selectedSkin];
+  for (const button of buttons) {
+    button.textContent = skins[button.dataset.skin][0];
+    button.setAttribute('aria-pressed', String(button.dataset.skin === selectedSkin));
+  }
+
+  const imagePath = `assets/${selectedSkin}.webp`;
+  if (skinImage.getAttribute('src') !== imagePath) skinImage.src = imagePath;
+  skinImage.alt = skinAlt.replace('{skin}', name);
+  skinCaption.textContent = description;
+}
+
+function renderLanguage(language) {
+  locale = language;
+  const strings = translations[locale];
+  document.documentElement.lang = locale;
+  document.title = strings.pageTitle ?? defaultTitle;
+  languageSelect.value = locale;
+
+  for (const { element, attribute, key, fallback } of translatedFields) {
+    const value = strings[key] ?? fallback;
+    if (attribute) {
+      element.setAttribute(attribute, value);
+    } else {
+      element.textContent = value;
+    }
+  }
+
+  for (const brand of document.querySelectorAll('.brand')) {
+    brand.href = `./?lang=${locale}`;
+  }
+  renderSkin();
+}
+
+languageSelect.addEventListener('change', () => {
+  renderLanguage(languageSelect.value);
+  const url = new URL(window.location.href);
+  url.searchParams.set('lang', locale);
+  history.replaceState(null, '', url);
+  try {
+    localStorage.setItem(languageKey, locale);
+  } catch {
+    // The selected language remains shareable in the URL.
+  }
+});
 
 choices.addEventListener('click', (event) => {
   const button = event.target.closest('button[data-skin]');
   if (!button) return;
-
-  const key = button.dataset.skin;
-  const [name, description] = skins[key];
-  for (const option of choices.querySelectorAll('button')) {
-    option.setAttribute('aria-pressed', String(option === button));
-  }
-  skinImage.src = `assets/${key}.webp`;
-  skinImage.alt = `Интерфейс Vinyl Tone в скине «${name}»`;
-  skinCaption.textContent = description;
+  selectedSkin = button.dataset.skin;
+  renderSkin();
 });
+
+renderLanguage(preferredLanguage());
+languageSelect.closest('label').hidden = false;
 choices.hidden = false;
 
 async function updateDownload() {
