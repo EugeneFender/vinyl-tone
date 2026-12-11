@@ -1,248 +1,141 @@
 import AppKit
-import CoreServices
 import SwiftUI
 
-enum MediaApp: String, CaseIterable, Identifiable, Sendable {
-    case music = "com.apple.Music"
-    case spotify = "com.spotify.client"
-    case yandex = "ru.yandex.desktop.music"
-
-    var id: String { rawValue }
-    var title: String {
-        switch self {
-        case .music: "Apple Music"
-        case .spotify: "Spotify"
-        case .yandex: "Яндекс Музыка"
-        }
-    }
-    var eventClass: OSType { fourCC(self == .music ? "hook" : "spfy") }
+enum MediaCommand {
+    case previous
+    case toggle
+    case next
 }
 
-enum MediaCommand: String, Sendable {
-    case previous = "Prev"
-    case toggle = "PlPs"
-    case next = "Next"
+struct SystemMedia: Decodable, Equatable {
+    struct Command: Decodable, Equatable {
+        let id: Int
+        let enabled: Bool?
+    }
+
+    let bundleIdentifier: String?
+    let parentApplicationBundleIdentifier: String?
+    let title: String?
+    let artist: String?
+    let album: String?
+    let playing: Bool?
+    let supportedCommands: [Command]?
+
+    var sourceIdentifier: String? { parentApplicationBundleIdentifier ?? bundleIdentifier }
+
+    func commandID(for command: MediaCommand) -> Int? {
+        let candidates: [Int]
+        switch command {
+        case .previous: candidates = [5]
+        case .next: candidates = [4]
+        case .toggle: candidates = playing == nil ? [2] : [playing == true ? 1 : 0, 2]
+        }
+        guard let supportedCommands, !supportedCommands.isEmpty else { return candidates.first }
+        return candidates.first { candidate in
+            supportedCommands.contains { $0.id == candidate && $0.enabled != false }
+        }
+    }
 }
 
-struct NowPlayingTrack: Equatable, Sendable {
-    let app: MediaApp
-    let title: String
-    let artist: String
-    let album: String
-    let playing: Bool
-    var canToggle = true
-    var canGoBack = true
-    var canGoForward = true
-}
-
-private func fourCC(_ value: String) -> OSType {
-    value.utf8.reduce(0) { ($0 << 8) | OSType($1) }
-}
-
-private struct MediaTarget: Sendable {
-    let app: MediaApp
-    let pid: pid_t
-
-    private var address: NSAppleEventDescriptor { NSAppleEventDescriptor(processIdentifier: pid) }
-
-    func permission(prompt: Bool = false) -> OSStatus {
-        if app == .yandex {
-            let allowed = prompt ? YandexPlayer.requestAccess() : YandexPlayer.hasAccess
-            return allowed ? noErr : OSStatus(errAEEventWouldRequireUserConsent)
-        }
-        let target = address
-        return withExtendedLifetime(target) {
-            AEDeterminePermissionToAutomateTarget(target.aeDesc, AEEventClass(kAECoreSuite), AEEventID(kAEGetData), prompt)
-        }
-    }
-
-    func track() -> NowPlayingTrack? {
-        if app == .yandex { return YandexPlayer(pid: pid).track() }
-        let root = NSAppleEventDescriptor.null()
-        guard let state = property("pPlS", of: root)?.enumCodeValue else { return nil }
-        let playing = state == fourCC("kPSP")
-        let paused = state == fourCC("kPSp")
-        guard playing || paused || state == fourCC("kPSS") else { return nil }
-
-        guard playing || paused, let track = specifier("pTrk", of: root) else {
-            return NowPlayingTrack(app: app, title: "", artist: "", album: "", playing: playing,
-                                   canGoBack: false, canGoForward: false)
-        }
-        return NowPlayingTrack(app: app, title: property("pnam", of: track)?.stringValue ?? "",
-                               artist: property("pArt", of: track)?.stringValue ?? "",
-                               album: property("pAlb", of: track)?.stringValue ?? "", playing: playing)
-    }
-
-    func send(_ command: MediaCommand) -> Bool {
-        if app == .yandex { return YandexPlayer(pid: pid).command(command) }
-        return permission() == noErr && reply(app.eventClass, fourCC(command.rawValue), object: nil) != nil
-    }
-
-    private func specifier(_ code: String, of container: NSAppleEventDescriptor) -> NSAppleEventDescriptor? {
-        let key = NSAppleEventDescriptor(typeCode: fourCC(code))
-        guard var containerDesc = container.aeDesc?.pointee, var keyDesc = key.aeDesc?.pointee else { return nil }
-        var specifier = AEDesc()
-        let status = withExtendedLifetime((container, key)) {
-            CreateObjSpecifier(DescType(cProperty), &containerDesc, DescType(formPropertyID),
-                               &keyDesc, false, &specifier)
-        }
-        return status == noErr ? NSAppleEventDescriptor(aeDescNoCopy: &specifier) : nil
-    }
-
-    private func property(_ code: String, of container: NSAppleEventDescriptor) -> NSAppleEventDescriptor? {
-        guard let object = specifier(code, of: container) else { return nil }
-        return reply(AEEventClass(kAECoreSuite), AEEventID(kAEGetData), object: object)?
-            .paramDescriptor(forKeyword: AEKeyword(keyDirectObject))
-    }
-
-    private func reply(_ eventClass: AEEventClass, _ id: AEEventID,
-                       object: NSAppleEventDescriptor?) -> NSAppleEventDescriptor? {
-        let event = NSAppleEventDescriptor(eventClass: eventClass, eventID: id,
-                                           targetDescriptor: address, returnID: AEReturnID(kAutoGenerateReturnID),
-                                           transactionID: AETransactionID(kAnyTransactionID))
-        if let object { event.setParam(object, forKeyword: AEKeyword(keyDirectObject)) }
-        guard let answer = try? event.sendEvent(options: [.waitForReply, .neverInteract], timeout: 0.75),
-              answer.paramDescriptor(forKeyword: AEKeyword(keyErrorNumber))?.int32Value ?? 0 == 0 else { return nil }
-        return answer
-    }
+private struct MediaUpdate: Decodable {
+    let type: String
+    let diff: Bool
+    let payload: SystemMedia
 }
 
 @MainActor
 final class NowPlaying: ObservableObject {
-    @Published private(set) var track: NowPlayingTrack?
-    @Published private(set) var runningApps: [MediaApp] = []
-    @Published private(set) var needsPermission: [MediaApp] = []
-    @Published private(set) var pending = false
-    @Published private(set) var failure: String?
-
-    private let queue = DispatchQueue(label: "app.vinyltone.media", qos: .utility)
-    private var selectedSource: AudioSource = .system
-    private var refreshing = false
-    private var generation = 0
-    private var timer: Timer?
-
-    init() {
-        let timer = Timer(timeInterval: 1.6, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.refresh() }
-        }
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
-        refresh()
+    enum Status {
+        case connecting
+        case waiting
+        case active(SystemMedia)
+        case unavailable
     }
 
-    func follow(_ source: AudioSource) {
-        guard selectedSource.id != source.id else { return }
-        generation += 1
-        selectedSource = source
-        track = nil
-        runningApps = []
-        needsPermission = []
-        failure = nil
-        refresh()
+    @Published private(set) var status = Status.connecting
+    @Published private(set) var sending = false
+    @Published private(set) var commandFailed = false
+
+    private var observing = false
+
+    var session: SystemMedia? {
+        if case .active(let session) = status { return session }
+        return nil
     }
 
-    func requestAccess(_ app: MediaApp) {
-        guard !pending, let target = target(app) else { return }
-        pending = true
-        failure = nil
-        let operation = generation
-        queue.async { [weak self] in
-            let result = target.permission(prompt: true)
-            DispatchQueue.main.async {
-                guard let self else { return }
-                self.pending = false
-                if self.generation == operation, result != noErr {
-                    self.failure = app == .yandex
-                        ? "Разрешите Vinyl Tone в разделе «Универсальный доступ»."
-                        : "Разрешите управление \(app.title) в настройках автоматизации."
-                }
-                self.refresh()
-            }
-        }
+    var sourceName: String? {
+        guard let id = session?.sourceIdentifier else { return nil }
+        if let app = NSRunningApplication.runningApplications(withBundleIdentifier: id).first,
+           let name = app.localizedName { return name }
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { return nil }
+        return url.deletingPathExtension().lastPathComponent
     }
 
-    func openSettings(for app: MediaApp) {
-        let pane = app == .yandex ? "Privacy_Accessibility" : "Privacy_Automation"
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)") {
-            NSWorkspace.shared.open(url)
-        }
-    }
+    func observe() async {
+        guard !observing else { return }
+        observing = true
+        status = .connecting
+        defer { observing = false }
 
-    func control(_ command: MediaCommand) {
-        guard !pending, let track, let target = target(track.app) else { return }
-        pending = true
-        failure = nil
-        let operation = generation
-        queue.async { [weak self] in
-            let success = target.send(command)
-            DispatchQueue.main.async {
-                guard let self else { return }
-                self.pending = false
-                if self.generation == operation, !success {
-                    self.failure = "Не удалось отправить команду в \(target.app.title)."
-                }
-                self.refresh()
-            }
-        }
-    }
-
-    private func target(_ app: MediaApp) -> MediaTarget? {
-        guard let process = NSRunningApplication.runningApplications(withBundleIdentifier: app.rawValue)
-            .first(where: { !$0.isTerminated }) else { return nil }
-        return MediaTarget(app: app, pid: process.processIdentifier)
-    }
-
-    private func refresh() {
-        guard !refreshing, !pending else { return }
-        let apps = selectedSource.id == AudioSource.system.id ? MediaApp.allCases
-            : MediaApp.allCases.filter { $0.rawValue == selectedSource.bundleID || $0.id == selectedSource.id }
-        let targets = apps.compactMap { target($0) }
-        let running = targets.map(\.app)
-        if runningApps != running {
-            runningApps = running
-            failure = nil
-        }
-        if targets.isEmpty {
-            if track != nil { track = nil }
-            if !needsPermission.isEmpty { needsPermission = [] }
+        guard let process = makeProcess(["stream", "--no-diff", "--no-artwork",
+                                         "--allow-missing-title", "--debounce=100"]) else {
+            status = .unavailable
             return
         }
-
-        refreshing = true
-        let previous = track
-        let operation = generation
-        queue.async { [weak self] in
-            var approvals = [MediaApp]()
-            var tracks = [NowPlayingTrack]()
-            for target in targets {
-                switch target.permission() {
-                case noErr:
-                    if let track = target.track() { tracks.append(track) }
-                case OSStatus(errAEEventWouldRequireUserConsent), OSStatus(errAEEventNotPermitted):
-                    approvals.append(target.app)
-                default:
-                    break
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        do {
+            try process.run()
+            defer { if process.isRunning { process.terminate() } }
+            try await withTaskCancellationHandler {
+                let decoder = JSONDecoder()
+                for try await line in pipe.fileHandleForReading.bytes.lines {
+                    try Task.checkCancellation()
+                    guard let update = try? decoder.decode(MediaUpdate.self, from: Data(line.utf8)),
+                          update.type == "data", !update.diff else { continue }
+                    let current = update.payload
+                    if current.sourceIdentifier == nil {
+                        status = .waiting
+                        commandFailed = false
+                    } else if current != session {
+                        if current.sourceIdentifier != session?.sourceIdentifier { commandFailed = false }
+                        status = .active(current)
+                    }
                 }
+            } onCancel: {
+                if process.isRunning { process.terminate() }
             }
-            let newlyPlaying = tracks.first { $0.playing && $0.app != previous?.app }
-            let current = tracks.first { $0.app == previous?.app }
-            let selection = previous?.playing == false ? newlyPlaying ?? current : current
-            let playing = selection?.playing == true ? selection
-                : tracks.first { $0.playing } ?? tracks.first { !$0.title.isEmpty } ?? current ?? tracks.first
-            let required = approvals
-            DispatchQueue.main.async {
-                guard let self else { return }
-                self.refreshing = false
-                guard self.generation == operation else {
-                    self.refresh()
-                    return
-                }
-                if self.track != playing { self.track = playing }
-                if self.needsPermission != required {
-                    self.needsPermission = required
-                    if required.isEmpty { self.failure = nil }
-                }
-            }
+            if !Task.isCancelled { status = .unavailable }
+        } catch {
+            if !Task.isCancelled { status = .unavailable }
         }
+    }
+
+    func control(_ command: MediaCommand) async {
+        guard !sending, let current = session, let commandID = current.commandID(for: command),
+              let process = makeProcess(["send", String(commandID), "--force"]) else { return }
+        sending = true
+        commandFailed = false
+        defer { sending = false }
+        process.standardOutput = FileHandle.nullDevice
+        let exitCode = await withCheckedContinuation { continuation in
+            process.terminationHandler = { continuation.resume(returning: $0.terminationStatus) }
+            do { try process.run() }
+            catch { continuation.resume(returning: Int32(-1)) }
+        }
+        if exitCode != 0, current.sourceIdentifier == session?.sourceIdentifier { commandFailed = true }
+    }
+
+    private func makeProcess(_ arguments: [String]) -> Process? {
+        guard let script = Bundle.main.url(forResource: "mediaremote-adapter", withExtension: "pl"),
+              let framework = Bundle.main.privateFrameworksURL?.appendingPathComponent("MediaRemoteAdapter.framework"),
+              FileManager.default.fileExists(atPath: framework.path) else { return nil }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/perl")
+        process.arguments = [script.path, framework.path] + arguments
+        process.environment = ["PATH": "/usr/bin:/bin", "LANG": "en_US.UTF-8"]
+        process.standardInput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        return process
     }
 }

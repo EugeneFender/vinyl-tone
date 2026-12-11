@@ -6,10 +6,35 @@ build_dir="${VINYL_BUILD_DIR:-$project_dir/.build}"
 mkdir -p "$build_dir"
 build_dir="$(cd "$build_dir" && pwd)"
 app="$build_dir/Vinyl Tone.app"
+adapter="$project_dir/Vendor/MediaRemoteAdapter"
+framework="$app/Contents/Frameworks/MediaRemoteAdapter.framework"
+framework_version="$framework/Versions/A"
 stage="$build_dir/dmg-stage"
 sdk="$(xcrun --sdk macosx --show-sdk-path)"
 sources=("$project_dir"/Sources/*.swift)
-mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$framework_version/Resources"
+ln -sfn A "$framework/Versions/Current"
+ln -sfn Versions/Current/MediaRemoteAdapter "$framework/MediaRemoteAdapter"
+ln -sfn Versions/Current/Resources "$framework/Resources"
+cp "$adapter/bin/mediaremote-adapter.pl" "$app/Contents/Resources/"
+cp "$adapter/LICENSE" "$framework_version/Resources/LICENSE"
+cat > "$framework_version/Resources/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+    <key>CFBundleIdentifier</key><string>app.vinyltone.MediaRemoteAdapter</string>
+    <key>CFBundleExecutable</key><string>MediaRemoteAdapter</string>
+    <key>CFBundlePackageType</key><string>FMWK</string>
+    <key>CFBundleVersion</key><string>1</string>
+</dict></plist>
+PLIST
+
+xcrun clang -isysroot "$sdk" -arch arm64 -arch x86_64 -mmacosx-version-min=14.2 \
+  -O2 -dynamiclib -fobjc-arc -I "$adapter/include" -I "$adapter/src" \
+  "$adapter"/src/adapter/*.m "$adapter"/src/private/*.m "$adapter"/src/utility/*.m \
+  -framework AppKit -framework Foundation -framework UniformTypeIdentifiers \
+  -install_name '@rpath/MediaRemoteAdapter.framework/Versions/A/MediaRemoteAdapter' \
+  -o "$framework_version/MediaRemoteAdapter"
 cp "$project_dir/Assets/Info.plist" "$app/Contents/Info.plist"
 
 xcrun swift -module-cache-path "$build_dir/module-cache" "$project_dir/Assets/DrawIcon.swift" \
@@ -26,11 +51,13 @@ done
 xcrun lipo -create "$build_dir/VinylTone-arm64" "$build_dir/VinylTone-x86_64" -output "$app/Contents/MacOS/VinylTone"
 signer="${VINYL_SIGN_IDENTITY:--}"
 if [[ "$signer" == "-" ]]; then
-    codesign --force --entitlements "$project_dir/Assets/Entitlements.plist" --sign - "$app"
+    codesign --force --sign - "$framework"
+    codesign --force --sign - "$app"
 else
-    codesign --force --options runtime --timestamp --entitlements "$project_dir/Assets/Entitlements.plist" --sign "$signer" "$app"
+    codesign --force --timestamp --sign "$signer" "$framework"
+    codesign --force --options runtime --timestamp --sign "$signer" "$app"
 fi
-codesign --verify --strict "$app"
+codesign --verify --deep --strict "$app"
 
 if [[ "${1:-}" == "--app-only" ]]; then
     printf '%s\n' "$app"

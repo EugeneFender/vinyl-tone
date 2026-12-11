@@ -57,7 +57,7 @@ private struct StudioView: View {
             .fixedSize(horizontal: false, vertical: true)
             footer
         }
-        .onChange(of: player.selection, initial: true) { _, source in media.follow(source) }
+        .task { await media.observe() }
         .padding(.horizontal, 30)
         .padding(.top, 34)
         .padding(.bottom, 18)
@@ -303,9 +303,8 @@ private struct StudioView: View {
     }
 
     private var mediaPanel: some View {
-        let track = media.track
-        let title = track?.title ?? ""
-        let detail = mediaDetail
+        let session = media.session
+        let title = session?.title ?? ""
         return HStack(spacing: 13) {
             Image(systemName: "music.note")
                 .font(.system(size: 17, weight: .medium))
@@ -314,9 +313,10 @@ private struct StudioView: View {
                 .background(brass.opacity(0.09), in: RoundedRectangle(cornerRadius: 8))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text(title.isEmpty ? "Плеер" : title)
+                Text(title.isEmpty ? "Исполняется" : title)
                     .font(.system(size: 14, weight: .semibold))
                     .lineLimit(1)
+                let detail = mediaDetail
                 if !detail.isEmpty {
                     Text(detail)
                         .font(.system(size: 11))
@@ -326,25 +326,20 @@ private struct StudioView: View {
             }
             .accessibilityElement(children: .combine)
             Spacer(minLength: 10)
-            if let track {
-                Text(track.app.title)
+            if let source = media.sourceName {
+                Text(source)
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(muted)
                     .lineLimit(1)
-                    .fixedSize()
-            } else if !media.needsPermission.isEmpty {
-                mediaAccess
+                    .frame(maxWidth: 140)
             }
             HStack(spacing: 5) {
                 transport(.previous, symbol: "backward.end.fill", label: "Предыдущий трек")
-                    .disabled(track?.canGoBack != true)
-                transport(.toggle, symbol: track?.playing == true ? "pause.fill" : "play.fill",
-                          label: track?.playing == true ? "Пауза" : "Воспроизвести")
-                    .disabled(track?.canToggle != true)
+                transport(.toggle, symbol: session?.playing == true ? "pause.fill" : "play.fill",
+                          label: session?.playing == true ? "Пауза" : "Воспроизвести / пауза")
                 transport(.next, symbol: "forward.end.fill", label: "Следующий трек")
-                    .disabled(track?.canGoForward != true)
             }
-            .disabled(media.pending)
+            .disabled(media.sending)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
@@ -352,69 +347,27 @@ private struct StudioView: View {
     }
 
     private var mediaDetail: String {
-        if let failure = media.failure { return failure }
-        if let track = media.track {
-            let detail = [track.artist, track.album].filter { !$0.isEmpty }.joined(separator: " · ")
+        if media.commandFailed { return "macOS не приняла команду воспроизведения." }
+        switch media.status {
+        case .connecting: return "Подключение к системной медиасессии…"
+        case .waiting: return "Запустите воспроизведение в любом плеере или браузере."
+        case .unavailable: return "Системная медиасессия недоступна."
+        case .active(let session):
+            let detail = [session.artist, session.album].compactMap { $0 }.filter { !$0.isEmpty }
+                .joined(separator: " · ")
             if !detail.isEmpty { return detail }
-            if track.title.isEmpty { return track.playing ? "Воспроизведение" : "Плеер подключён" }
-            return ""
-        }
-        if media.pending { return "Ожидание разрешения macOS…" }
-        if let app = media.needsPermission.first {
-            if media.needsPermission.count > 1 { return "Разрешите доступ к плееру." }
-            return app == .yandex
-                ? "Для Яндекс Музыки включите «Универсальный доступ»."
-                : "Разрешите автоматизацию для \(app.title)."
-        }
-        if let app = media.runningApps.first {
-            return app == .yandex
-                ? "Откройте окно Яндекс Музыки и запустите трек."
-                : "Запустите трек в \(app.title)."
-        }
-        if player.selection == .system { return "Откройте Apple Music, Spotify или Яндекс Музыку." }
-        if let selected = MediaApp(rawValue: player.selection.id) { return "Откройте \(selected.title)." }
-        return "Для выбранного источника управление плеером недоступно."
-    }
-
-    @ViewBuilder
-    private var mediaAccess: some View {
-        if let app = media.needsPermission.first, media.needsPermission.count == 1 {
-            HStack(spacing: 8) {
-                Button("Подключить") { media.requestAccess(app) }
-                    .buttonStyle(.bordered)
-                    .disabled(media.pending)
-                Button { media.openSettings(for: app) } label: {
-                    Image(systemName: "gearshape")
-                }
-                .buttonStyle(.borderless)
-                .help("Открыть настройки разрешения")
-                .accessibilityLabel("Открыть настройки разрешения")
-            }
-            .controlSize(.small)
-            .fixedSize()
-        } else {
-            Menu("Подключить") {
-                ForEach(media.needsPermission) { app in
-                    Button(app.title) { media.requestAccess(app) }
-                }
-                Divider()
-                ForEach(media.needsPermission) { app in
-                    Button("Настройки для \(app.title)…") { media.openSettings(for: app) }
-                }
-            }
-            .controlSize(.small)
-            .fixedSize()
-            .disabled(media.pending)
+            return session.playing == false ? "На паузе" : "Системная медиасессия macOS"
         }
     }
 
     private func transport(_ command: MediaCommand, symbol: String, label: String) -> some View {
         Button {
-            media.control(command)
+            Task { await media.control(command) }
         } label: {
             TransportIcon(symbol: symbol, primary: command == .toggle)
         }
         .buttonStyle(.plain)
+        .disabled(media.session?.commandID(for: command) == nil)
         .help(label)
         .accessibilityLabel(label)
     }
