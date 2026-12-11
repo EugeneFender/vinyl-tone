@@ -80,3 +80,16 @@
 "helpTroubleshootText" = "Check that the selected source is playing and that the intended output is selected in Sound settings. In Audio Access, allow Vinyl Tone to record system audio, then reopen the app. Some protected content may be unavailable for capture.";
 "helpLanguage" = "Interface Language";
 "helpLanguageText" = "Use the globe button in the main window to switch languages. The change takes effect immediately and is remembered the next time you open Vinyl Tone.";
+"appearance" = "Appearance";
+"skinStudio" = "Studio";
+"materialStudio" = "Bronze on charcoal";
+"skinGraphite" = "Graphite";
+"materialGraphite" = "Matte graphite, silver rim";
+"skinPorcelain" = "Porcelain";
+"materialPorcelain" = "Gloss ivory, coral accents";
+"skinChrome" = "Chrome";
+"materialChrome" = "Brushed metal, linear tonearm";
+"skinWalnut" = "Walnut";
+"materialWalnut" = "Walnut grain, warm brass";
+"helpAppearance" = "Appearance";
+"helpAppearanceText" = "Use the palette button beside the language switcher to choose a skin. The app remembers your choice. Skins change the look of the interface and turntable while keeping your audio settings.";

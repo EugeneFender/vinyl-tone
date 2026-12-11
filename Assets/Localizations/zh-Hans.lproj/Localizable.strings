@@ -80,3 +80,16 @@
 "helpTroubleshootText" = "请确认所选音源正在播放，并在“声音”设置中选中了正确的输出设备。通过“音频访问权限”允许 Vinyl Tone 录制系统音频，然后重新打开应用。某些受保护的内容可能无法捕获。";
 "helpLanguage" = "界面语言";
 "helpLanguageText" = "使用主窗口中的地球图标切换语言。更改会立即生效，下次打开 Vinyl Tone 时仍会保留。";
+"appearance" = "外观";
+"skinStudio" = "录音室";
+"materialStudio" = "炭黑与青铜";
+"skinGraphite" = "石墨";
+"materialGraphite" = "哑光石墨与银色边缘";
+"skinPorcelain" = "瓷白";
+"materialPorcelain" = "亮面象牙白与珊瑚红点缀";
+"skinChrome" = "铬银";
+"materialChrome" = "拉丝金属与直线唱臂";
+"skinWalnut" = "胡桃木";
+"materialWalnut" = "胡桃木纹与暖色黄铜";
+"helpAppearance" = "外观";
+"helpAppearanceText" = "点击语言切换按钮旁的调色板图标来选择主题。应用会记住你的选择。主题会更改界面和唱机的外观，并保留音频设置。";

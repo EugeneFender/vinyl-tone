@@ -40,10 +40,9 @@ func refreshLocalizedCommands(using strings: AppStrings) {
 
 struct HelpView: View {
     let strings: AppStrings
+    let palette: StudioPalette
     let openAudioPrivacy: () -> Void
 
-    private let background = Color(red: 0.075, green: 0.08, blue: 0.09)
-    private let accent = Color(red: 1, green: 0.72, blue: 0.40)
 
     var body: some View {
         ScrollView {
@@ -54,7 +53,7 @@ struct HelpView: View {
                         .accessibilityAddTraits(.isHeader)
                 } icon: {
                     Image(systemName: "questionmark.circle")
-                        .foregroundStyle(accent)
+                        .foregroundStyle(palette.accent)
                         .accessibilityHidden(true)
                 }
 
@@ -65,10 +64,10 @@ struct HelpView: View {
                             Text(strings[key])
                         } icon: {
                             Image(systemName: "\(index + 1).circle")
-                                .foregroundStyle(accent)
+                                .foregroundStyle(palette.accent)
                                 .accessibilityHidden(true)
                         }
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(palette.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -77,8 +76,9 @@ struct HelpView: View {
                 VStack(alignment: .leading, spacing: 9) {
                     topic(.helpTroubleshoot, .helpTroubleshootText)
                     Button(strings[.audioAccess], action: openAudioPrivacy)
-                        .tint(accent)
+                        .tint(palette.accent)
                 }
+                topic(.helpAppearance, .helpAppearanceText)
                 topic(.helpLanguage, .helpLanguageText)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -86,7 +86,8 @@ struct HelpView: View {
             .textSelection(.enabled)
         }
         .frame(width: 580, height: 550)
-        .background(background)
+        .background(palette.background)
+        .foregroundStyle(palette.text)
     }
 
     private func heading(_ key: TextKey) -> some View {
@@ -99,7 +100,7 @@ struct HelpView: View {
         VStack(alignment: .leading, spacing: 7) {
             heading(title)
             Text(strings[detail])
-                .foregroundStyle(.secondary)
+                .foregroundStyle(palette.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

@@ -83,6 +83,19 @@ enum TextKey: String, CaseIterable {
     case helpTroubleshootText
     case helpLanguage
     case helpLanguageText
+    case appearance
+    case skinStudio
+    case materialStudio
+    case skinGraphite
+    case materialGraphite
+    case skinPorcelain
+    case materialPorcelain
+    case skinChrome
+    case materialChrome
+    case skinWalnut
+    case materialWalnut
+    case helpAppearance
+    case helpAppearanceText
 }
 
 enum AppLanguage: String, CaseIterable, Identifiable {

@@ -5,15 +5,16 @@ struct VinylToneApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var player = Player()
     @StateObject private var media = NowPlaying()
+    @AppStorage("studioSkin") private var skin = StudioSkin.studio
     @AppStorage("interfaceLanguage") private var language = AppLanguage.system
 
     var body: some Scene {
         let strings = AppStrings(language)
         Group {
             Window("Vinyl Tone", id: "main") {
-                StudioView(player: player, media: media, language: $language, strings: strings)
+                StudioView(player: player, media: media, language: $language, skin: $skin, strings: strings)
                     .environment(\.locale, strings.locale)
-                    .preferredColorScheme(.dark)
+                    .preferredColorScheme(skin.palette.scheme)
                     .onChange(of: language) { _, choice in
                         DispatchQueue.main.async { refreshLocalizedCommands(using: AppStrings(choice)) }
                     }
@@ -22,10 +23,10 @@ struct VinylToneApp: App {
             .windowResizability(.contentSize)
 
             Window(strings[.helpTitle], id: "help") {
-                HelpView(strings: strings, openAudioPrivacy: player.openAudioPrivacy)
+                HelpView(strings: strings, palette: skin.palette, openAudioPrivacy: player.openAudioPrivacy)
                     .navigationTitle(strings[.helpTitle])
                     .environment(\.locale, strings.locale)
-                    .preferredColorScheme(.dark)
+                    .preferredColorScheme(skin.palette.scheme)
             }
             .windowResizability(.contentSize)
         }
@@ -47,20 +48,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 }
 
-private let ink = Color(red: 0.06, green: 0.067, blue: 0.075)
-private let panel = Color(red: 0.098, green: 0.107, blue: 0.117)
-private let inset = Color(red: 0.073, green: 0.081, blue: 0.09)
-private let rule = Color.white.opacity(0.085)
-private let paper = Color(red: 0.96, green: 0.94, blue: 0.90)
-private let muted = Color(red: 0.64, green: 0.65, blue: 0.67)
-private let brass = Color(red: 1, green: 0.72, blue: 0.40)
-
 private struct StudioView: View {
     @ObservedObject var player: Player
     @ObservedObject var media: NowPlaying
     @Binding var language: AppLanguage
+    @Binding var skin: StudioSkin
     let strings: AppStrings
     @Environment(\.openWindow) private var openWindow
+    private var palette: StudioPalette { skin.palette }
 
     var body: some View {
         VStack(spacing: 20) {
@@ -86,30 +81,31 @@ private struct StudioView: View {
         .frame(width: 888)
         .background {
             ZStack(alignment: .topLeading) {
-                ink
-                RadialGradient(colors: [Color(red: 0.17, green: 0.12, blue: 0.09), ink.opacity(0)],
+                palette.background
+                RadialGradient(colors: [palette.glow, palette.background.opacity(0)],
                                center: .topLeading, startRadius: 8, endRadius: 510)
             }
             .ignoresSafeArea()
         }
-        .foregroundStyle(paper)
-        .tint(brass)
+        .foregroundStyle(palette.text)
+        .tint(palette.accent)
     }
 
     private var header: some View {
         HStack(spacing: 12) {
             Image(systemName: "record.circle")
                 .font(.system(size: 23, weight: .light))
-                .foregroundStyle(brass)
+                .foregroundStyle(palette.accent)
                 .frame(width: 38, height: 38)
-                .background(brass.opacity(0.09), in: RoundedRectangle(cornerRadius: 11))
-                .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(brass.opacity(0.20)))
+                .background(palette.accent.opacity(0.09), in: RoundedRectangle(cornerRadius: 11))
+                .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(palette.accent.opacity(0.20)))
                 .accessibilityHidden(true)
             Text("Vinyl Tone")
                 .font(.system(size: 32, weight: .regular, design: .serif))
                 .tracking(-0.7)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
+            SkinPicker(selected: $skin, strings: strings)
             languageMenu
             Button { openWindow(id: "help") } label: {
                 headerIcon("questionmark.circle")
@@ -121,9 +117,9 @@ private struct StudioView: View {
                 Label(player.enabled ? strings[.disable] : strings[.enable], systemImage: "power")
                     .font(.system(size: 13, weight: .semibold))
                     .frame(width: 130, height: 36)
-                    .foregroundStyle(player.enabled ? brass : Color(red: 0.15, green: 0.09, blue: 0.04))
-                    .background(player.enabled ? brass.opacity(0.10) : brass, in: RoundedRectangle(cornerRadius: 10))
-                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(brass.opacity(0.35)))
+                    .foregroundStyle(player.enabled ? palette.accent : palette.onButton)
+                    .background(player.enabled ? palette.accent.opacity(0.10) : palette.button, in: RoundedRectangle(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(palette.accent.opacity(0.35)))
             }
             .buttonStyle(.plain)
             .keyboardShortcut("p", modifiers: .command)
@@ -156,10 +152,10 @@ private struct StudioView: View {
     private func headerIcon(_ symbol: String) -> some View {
         Image(systemName: symbol)
             .font(.system(size: 15, weight: .medium))
-            .foregroundStyle(brass)
+            .foregroundStyle(palette.accent)
             .frame(width: 34, height: 36)
-            .background(brass.opacity(0.07), in: RoundedRectangle(cornerRadius: 9))
-            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(rule))
+            .background(palette.accent.opacity(0.07), in: RoundedRectangle(cornerRadius: 9))
+            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(palette.border))
             .contentShape(Rectangle())
     }
 
@@ -171,37 +167,37 @@ private struct StudioView: View {
     private var turntable: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(spacing: 6) {
-                Circle().fill(player.state == .active ? brass : muted.opacity(0.50))
+                Circle().fill(player.state == .active ? palette.accent : palette.secondary.opacity(0.50))
                     .frame(width: 6, height: 6)
                     .accessibilityHidden(true)
                 Text(statusTitle)
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(player.state == .active ? brass : muted)
+                    .foregroundStyle(player.state == .active ? palette.accent : palette.secondary)
                 Spacer()
             }
 
             ZStack {
                 Circle()
-                    .fill(brass.opacity(player.state == .active ? 0.16 : 0.09))
+                    .fill(palette.accent.opacity(player.state == .active ? 0.16 : 0.09))
                     .frame(width: 223, height: 223)
                     .blur(radius: 34)
-                TurntableView(engaged: player.enabled, record: RecordView())
+                TurntableView(engaged: player.enabled, skin: skin, record: RecordView(skin: skin))
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityHidden(true)
 
-            Rectangle().fill(rule).frame(height: 1)
+            Rectangle().fill(palette.border).frame(height: 1)
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text(strings[.inputLevel])
                         .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(muted)
+                        .foregroundStyle(palette.secondary)
                     Spacer()
                     Text(strings.format(.decibel, player.level > 0.001 ? strings.number(Double(Int(20 * log10(player.level)))) : "—"))
                         .font(.system(size: 11, weight: .medium, design: .monospaced))
-                        .foregroundStyle(player.level > 0.001 ? brass : muted)
+                        .foregroundStyle(player.level > 0.001 ? palette.accent : palette.secondary)
                 }
-                Meter(level: player.level)
+                Meter(level: player.level, palette: palette)
             }
             .accessibilityElement(children: .combine)
         }
@@ -209,10 +205,10 @@ private struct StudioView: View {
         .frame(height: 455)
         .background {
             RoundedRectangle(cornerRadius: 19)
-                .fill(LinearGradient(colors: [Color(red: 0.125, green: 0.109, blue: 0.099), panel, inset],
+                .fill(LinearGradient(colors: [palette.panel, palette.panel, palette.inset],
                                      startPoint: .topLeading, endPoint: .bottomTrailing))
         }
-        .overlay(RoundedRectangle(cornerRadius: 19).strokeBorder(rule))
+        .overlay(RoundedRectangle(cornerRadius: 19).strokeBorder(palette.border))
     }
 
     private var sourcePanel: some View {
@@ -229,19 +225,19 @@ private struct StudioView: View {
                 HStack(spacing: 9) {
                     Image(systemName: player.selection == .system ? "speaker.wave.2" : "macwindow")
                         .font(.system(size: 13))
-                        .foregroundStyle(brass)
+                        .foregroundStyle(palette.accent)
                     Text(sourceName(player.selection))
                         .font(.system(size: 13, weight: .medium))
                         .lineLimit(1)
                     Spacer()
                     Image(systemName: "chevron.up.chevron.down")
                         .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(muted)
+                        .foregroundStyle(palette.secondary)
                 }
                 .padding(.horizontal, 11)
                 .frame(height: 34)
-                .background(inset, in: RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(rule))
+                .background(palette.inset, in: RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(palette.border))
                 .contentShape(Rectangle())
             }
             .menuStyle(.borderlessButton)
@@ -250,7 +246,7 @@ private struct StudioView: View {
             .accessibilityValue(sourceName(player.selection))
         }
         .padding(14)
-        .modifier(Panel())
+        .modifier(Panel(palette: palette))
     }
 
     private var effectPanel: some View {
@@ -263,11 +259,11 @@ private struct StudioView: View {
                         Button { player.settings.profile = profile.rawValue } label: {
                             Text(strings[profile.title])
                                 .font(.system(size: 12, weight: selected ? .semibold : .medium))
-                                .foregroundStyle(selected ? brass : muted)
+                                .foregroundStyle(selected ? palette.accent : palette.secondary)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 27)
-                                .background(selected ? brass.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 6))
-                                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(selected ? brass.opacity(0.19) : .clear))
+                                .background(selected ? palette.accent.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 6))
+                                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(selected ? palette.accent.opacity(0.19) : .clear))
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -275,11 +271,11 @@ private struct StudioView: View {
                     }
                 }
                 .padding(3)
-                .background(inset, in: RoundedRectangle(cornerRadius: 9))
-                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(rule))
+                .background(palette.inset, in: RoundedRectangle(cornerRadius: 9))
+                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(palette.border))
                 Text(strings[player.profile.detail])
                     .font(.system(size: 11))
-                    .foregroundStyle(muted)
+                    .foregroundStyle(palette.secondary)
             }
             HStack(spacing: 19) {
                 adjustment(strings[.coloration], value: $player.settings.amount, range: 0...1, step: 0.01)
@@ -287,7 +283,7 @@ private struct StudioView: View {
             }
         }
         .padding(14)
-        .modifier(Panel())
+        .modifier(Panel(palette: palette))
     }
 
     private var eqPanel: some View {
@@ -298,7 +294,7 @@ private struct StudioView: View {
                 Button(strings[.reset]) { player.resetEqualizer() }
                     .buttonStyle(.plain)
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(brass)
+                    .foregroundStyle(palette.accent)
             }
             HStack(spacing: 16) {
                 adjustment(strings[.lows], value: $player.settings.low, range: -12...12, step: 0.5, hz: strings.format(.hertz, strings.number(170)))
@@ -308,7 +304,7 @@ private struct StudioView: View {
         }
         .padding(14)
         .frame(maxHeight: .infinity, alignment: .top)
-        .modifier(Panel())
+        .modifier(Panel(palette: palette))
     }
 
     private func section(_ title: String, symbol: String) -> some View {
@@ -319,7 +315,7 @@ private struct StudioView: View {
         } icon: {
             Image(systemName: symbol)
                 .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(brass)
+                .foregroundStyle(palette.accent)
                 .frame(width: 18)
         }
     }
@@ -330,11 +326,11 @@ private struct StudioView: View {
             gainText(value.wrappedValue)
         return VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 4) {
-                Text(title).foregroundStyle(paper)
+                Text(title).foregroundStyle(palette.text)
                 Spacer(minLength: 2)
                 Text(shown)
                     .monospacedDigit()
-                    .foregroundStyle(brass)
+                    .foregroundStyle(palette.accent)
             }
             .font(.system(size: 11, weight: .medium))
             .accessibilityHidden(true)
@@ -345,7 +341,7 @@ private struct StudioView: View {
             if let hz {
                 Text(hz)
                     .font(.system(size: 10))
-                    .foregroundStyle(muted)
+                    .foregroundStyle(palette.secondary)
             }
         }
         .frame(maxWidth: .infinity)
@@ -372,9 +368,9 @@ private struct StudioView: View {
         return HStack(spacing: 13) {
             Image(systemName: "music.note")
                 .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(brass)
+                .foregroundStyle(palette.accent)
                 .frame(width: 38, height: 38)
-                .background(brass.opacity(0.09), in: RoundedRectangle(cornerRadius: 8))
+                .background(palette.accent.opacity(0.09), in: RoundedRectangle(cornerRadius: 8))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title.isEmpty ? strings[.nowPlaying] : title)
@@ -384,7 +380,7 @@ private struct StudioView: View {
                 if !detail.isEmpty {
                     Text(detail)
                         .font(.system(size: 11))
-                        .foregroundStyle(muted)
+                        .foregroundStyle(palette.secondary)
                         .lineLimit(2)
                 }
             }
@@ -393,7 +389,7 @@ private struct StudioView: View {
             if let source = media.sourceName {
                 Text(source)
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(muted)
+                    .foregroundStyle(palette.secondary)
                     .lineLimit(1)
                     .frame(maxWidth: 140)
             }
@@ -407,7 +403,7 @@ private struct StudioView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
-        .modifier(Panel())
+        .modifier(Panel(palette: palette))
     }
 
     private var mediaDetail: String {
@@ -428,7 +424,7 @@ private struct StudioView: View {
         Button {
             Task { await media.control(command) }
         } label: {
-            TransportIcon(symbol: symbol, primary: command == .toggle)
+            TransportIcon(symbol: symbol, primary: command == .toggle, palette: palette)
         }
         .buttonStyle(.plain)
         .disabled(media.session?.commandID(for: command) == nil)
@@ -440,18 +436,18 @@ private struct StudioView: View {
         HStack(spacing: 7) {
             Image(systemName: footerIcon)
                 .font(.system(size: 12))
-                .foregroundStyle(brass.opacity(0.80))
+                .foregroundStyle(palette.accent.opacity(0.80))
                 .accessibilityHidden(true)
             Text(footerText)
                 .font(.system(size: 11))
-                .foregroundStyle(muted)
+                .foregroundStyle(palette.secondary)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 10)
             Button(strings[.audioAccess]) { player.openAudioPrivacy() }
                 .font(.system(size: 11, weight: .medium))
                 .buttonStyle(.plain)
-                .foregroundStyle(brass)
+                .foregroundStyle(palette.accent)
                 .help(strings[.audioAccessHelp])
         }
         .frame(minHeight: 22)
@@ -478,30 +474,34 @@ private struct StudioView: View {
 private struct TransportIcon: View {
     let symbol: String
     let primary: Bool
+    let palette: StudioPalette
     @Environment(\.isEnabled) private var enabled
 
     var body: some View {
         Image(systemName: symbol)
             .font(.system(size: 13, weight: .semibold))
             .frame(width: 34, height: 31)
-            .foregroundStyle(!enabled ? muted.opacity(0.45) : primary ? ink : brass)
-            .background(enabled && primary ? brass : brass.opacity(enabled ? 0.08 : 0.035),
+            .foregroundStyle(!enabled ? palette.secondary.opacity(0.45) : primary ? palette.onButton : palette.accent)
+            .background(enabled && primary ? palette.button : palette.accent.opacity(enabled ? 0.08 : 0.035),
                         in: RoundedRectangle(cornerRadius: 7))
             .contentShape(Rectangle())
     }
 }
 
 private struct Panel: ViewModifier {
+    let palette: StudioPalette
+
     func body(content: Content) -> some View {
         content
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(panel, in: RoundedRectangle(cornerRadius: 15))
-            .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(rule))
+            .background(palette.panel, in: RoundedRectangle(cornerRadius: 15))
+            .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(palette.border))
     }
 }
 
 private struct Meter: View {
-    var level: Double
+    let level: Double
+    let palette: StudioPalette
 
     var body: some View {
         Canvas { context, size in
@@ -511,7 +511,7 @@ private struct Meter: View {
             let active = max(0, Int(((db + 55) / 55 * Double(count)).rounded(.up)))
             for index in 0..<count {
                 let bar = CGRect(x: Double(index) * (width + 3), y: 0, width: width, height: size.height)
-                let color = index < active ? brass.opacity(0.59 + Double(index) / Double(count) * 0.41) : .white.opacity(0.09)
+                let color = index < active ? palette.accent.opacity(0.59 + Double(index) / Double(count) * 0.41) : palette.border
                 context.fill(Path(roundedRect: bar, cornerRadius: 1.5), with: .color(color))
             }
         }
@@ -521,6 +521,8 @@ private struct Meter: View {
 }
 
 private struct RecordView: View {
+    let skin: StudioSkin
+
     var body: some View {
         Canvas { context, size in
             let d = min(size.width, size.height)
@@ -529,7 +531,13 @@ private struct RecordView: View {
                 Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius,
                                        width: radius * 2, height: radius * 2))
             }
-            let radius = d / 2 - 1
+            let edge = d / 2 - 1
+            let radius = skin == .studio ? edge : edge - 4
+            if skin != .studio {
+                context.fill(ring(edge), with: .linearGradient(
+                    Gradient(colors: skin.armColors), startPoint: .zero, endPoint: CGPoint(x: d, y: d)
+                ))
+            }
             context.fill(ring(radius), with: .radialGradient(Gradient(colors: [
                 Color(red: 0.14, green: 0.135, blue: 0.13),
                 Color(red: 0.042, green: 0.044, blue: 0.051),
@@ -538,12 +546,12 @@ private struct RecordView: View {
             context.fill(ring(radius), with: .conicGradient(Gradient(stops: [
                 .init(color: .clear, location: 0),
                 .init(color: .clear, location: 0.12),
-                .init(color: brass.opacity(0.19), location: 0.20),
+                .init(color: skin.palette.accent.opacity(0.19), location: 0.20),
                 .init(color: .white.opacity(0.11), location: 0.24),
                 .init(color: .clear, location: 0.35),
                 .init(color: .clear, location: 0.57),
                 .init(color: .white.opacity(0.12), location: 0.68),
-                .init(color: brass.opacity(0.12), location: 0.73),
+                .init(color: skin.palette.accent.opacity(0.12), location: 0.73),
                 .init(color: .clear, location: 0.84),
                 .init(color: .clear, location: 1)
             ]), center: center, angle: .degrees(27)))
@@ -553,19 +561,25 @@ private struct RecordView: View {
                 context.stroke(ring(groove), with: .color(.white.opacity(opacity)), lineWidth: 0.48)
             }
             context.stroke(ring(radius), with: .color(.white.opacity(0.16)), lineWidth: 0.9)
+            if skin == .graphite {
+                for index in 0..<120 {
+                    let angle = Double(index) * .pi / 60
+                    let dotRadius = edge - 2
+                    let point = CGPoint(x: center.x + cos(angle) * dotRadius,
+                                        y: center.y + sin(angle) * dotRadius)
+                    let dot = CGRect(x: point.x - 0.7, y: point.y - 0.7, width: 1.4, height: 1.4)
+                    context.fill(Path(ellipseIn: dot), with: .color(Color(rgb: 0xedfef7).opacity(0.88)))
+                }
+            }
             let label = radius * 0.31
-            context.fill(ring(label), with: .linearGradient(Gradient(colors: [
-                Color(red: 0.97, green: 0.71, blue: 0.42),
-                Color(red: 0.82, green: 0.48, blue: 0.25),
-                Color(red: 0.67, green: 0.31, blue: 0.16)
-            ]), startPoint: CGPoint(x: center.x - label, y: center.y - label),
+            context.fill(ring(label), with: .linearGradient(Gradient(colors: skin.labelColors), startPoint: CGPoint(x: center.x - label, y: center.y - label),
             endPoint: CGPoint(x: center.x + label, y: center.y + label)))
             context.stroke(ring(label - 4), with: .color(.black.opacity(0.26)), lineWidth: 0.6)
-            let labelInk = Color(red: 0.27, green: 0.12, blue: 0.055)
+            let labelInk = Color(rgb: skin == .studio ? 0x451f0e : 0x20211e)
             context.draw(Text("VT").font(.system(size: 18, weight: .semibold, design: .serif))
                 .tracking(0.6).foregroundStyle(labelInk), at: CGPoint(x: center.x, y: center.y - 15))
             context.fill(ring(5), with: .color(.black.opacity(0.30)))
-            context.fill(ring(2.7), with: .color(ink))
+            context.fill(ring(2.7), with: .color(Color(rgb: 0x0d1013)))
             for y in [13.0, 16.0, 19.0] {
                 let width = y == 19 ? 10.0 : 23.0
                 let mark = CGRect(x: center.x - width / 2, y: center.y + y, width: width, height: 0.55)

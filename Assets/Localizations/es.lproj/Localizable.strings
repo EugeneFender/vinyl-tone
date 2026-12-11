@@ -80,3 +80,16 @@
 "helpTroubleshootText" = "Comprueba que la fuente seleccionada esté reproduciendo audio y que la salida correcta esté seleccionada en los ajustes de sonido. En Acceso al audio, permite que Vinyl Tone grabe el audio del sistema y vuelve a abrir la aplicación. Es posible que parte del contenido protegido no se pueda capturar.";
 "helpLanguage" = "Idioma de la interfaz";
 "helpLanguageText" = "Usa el botón con el globo de la ventana principal para cambiar de idioma. El cambio se aplica al instante y se recuerda al volver a abrir Vinyl Tone.";
+"appearance" = "Apariencia";
+"skinStudio" = "Estudio";
+"materialStudio" = "Bronce sobre gris carbón";
+"skinGraphite" = "Grafito";
+"materialGraphite" = "Grafito mate y borde plateado";
+"skinPorcelain" = "Porcelana";
+"materialPorcelain" = "Marfil brillante y detalles coral";
+"skinChrome" = "Cromo";
+"materialChrome" = "Metal cepillado y brazo lineal";
+"skinWalnut" = "Nogal";
+"materialWalnut" = "Veta de nogal y latón cálido";
+"helpAppearance" = "Apariencia";
+"helpAppearanceText" = "Usa el botón de la paleta junto al selector de idioma para elegir un estilo. La aplicación recuerda tu elección. Los estilos cambian el aspecto de la interfaz y del tocadiscos y conservan tus ajustes de audio.";

@@ -8,6 +8,7 @@ Vinyl Tone is a native macOS app that gives system audio or a single app the sou
 - A turntable that starts and stops with audio processing and respects Reduce Motion.
 - A Now Playing panel for the active macOS media session, independent of the selected audio source.
 - A live language switcher for English, Russian, Spanish and Simplified Chinese, plus built-in help.
+- Five interface skins with different finishes and tonearm designs.
 
 ## Install and use
 
@@ -16,9 +17,19 @@ Vinyl Tone is a native macOS app that gives system audio or a single app the sou
 3. Click **Enable** and allow macOS to record system audio. Start playback in the selected source.
 4. Press **⌘P** or click **Disable** to return to regular playback.
 
-Use the globe beside the power button to change the interface language. Click **?** or choose **Help → Vinyl Tone Help** for the getting-started guide and troubleshooting. **Audio Access** opens the recording permission settings.
+Use the palette to switch skins. Use the globe beside the power button to change the interface language. Click **?** or choose **Help → Vinyl Tone Help** for the getting-started guide and troubleshooting. **Audio Access** opens the recording permission settings.
 
 Audio is processed in memory. Some protected content may be unavailable for capture.
+
+## Interface skins
+
+| Skin | Finish |
+| --- | --- |
+| Studio | Dark finish with amber accents |
+| Graphite | Dark graphite finish |
+| Porcelain | Glossy light finish |
+| Chrome | Brushed silver finish |
+| Walnut | Walnut-colored wood grain |
 
 ## Build locally
 

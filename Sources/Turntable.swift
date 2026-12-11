@@ -72,6 +72,7 @@ private final class TurntableAnimation: ObservableObject {
 
 struct TurntableView<Record: View>: View {
     let engaged: Bool
+    let skin: StudioSkin
     let record: Record
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var animation = TurntableAnimation()
@@ -82,12 +83,21 @@ struct TurntableView<Record: View>: View {
                 ? TurntableMotion.Frame(progress: engaged ? 1 : 0, angle: 0)
                 : animation.frame()
             ZStack(alignment: .topLeading) {
+                if skin != .studio {
+                    DeckSurface(skin: skin)
+                        .equatable()
+                        .shadow(color: .black.opacity(0.27), radius: 7, y: 5)
+                }
                 record
-                    .frame(width: 261, height: 261)
+                    .frame(width: skin == .studio ? 261 : 252, height: skin == .studio ? 261 : 252)
                     .rotationEffect(.degrees(frame.angle))
                     .shadow(color: .black.opacity(0.58), radius: 15, y: 10)
                     .position(x: 135, y: 145)
-                Tonearm(swing: frame.swing, lowering: frame.lowering)
+                if skin == .chrome {
+                    LinearTonearm(swing: frame.swing, lowering: frame.lowering)
+                } else {
+                    Tonearm(skin: skin, swing: frame.swing, lowering: frame.lowering)
+                }
             }
             .frame(width: 305, height: 286)
         }
@@ -97,6 +107,7 @@ struct TurntableView<Record: View>: View {
 }
 
 private struct Tonearm: View {
+    let skin: StudioSkin
     let swing: Double
     let lowering: Double
 
@@ -124,16 +135,17 @@ private struct Tonearm: View {
             arm.translateBy(x: pivot.x, y: pivot.y)
             arm.rotate(by: .degrees(20.8 * swing))
             let lift = lowering * 3
+            let bend = skin == .porcelain ? 5.0 : 18.0
             var tube = Path()
             tube.move(to: CGPoint(x: 0, y: -14))
             tube.addLine(to: CGPoint(x: 0, y: 105))
-            tube.addQuadCurve(to: CGPoint(x: 10, y: 143), control: CGPoint(x: 0, y: 125))
-            tube.addLine(to: CGPoint(x: 18, y: 163 + lift))
+            tube.addQuadCurve(to: CGPoint(x: bend * 0.55, y: 143), control: CGPoint(x: 0, y: 125))
+            tube.addLine(to: CGPoint(x: bend, y: 163 + lift))
             let shadow = StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round)
             arm.stroke(tube.offsetBy(dx: 3 - 2 * lowering, dy: 5 - 3 * lowering),
                        with: .color(.black.opacity(0.55)), style: shadow)
             arm.stroke(tube, with: .linearGradient(
-                Gradient(colors: [Color(white: 0.73), Color(white: 0.36), Color(white: 0.63)]),
+                Gradient(colors: skin.armColors),
                 startPoint: CGPoint(x: -6, y: 0), endPoint: CGPoint(x: 18, y: 139)
             ), style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
             arm.stroke(tube.offsetBy(dx: -1.1, dy: 0), with: .color(.white.opacity(0.36)),
@@ -144,15 +156,55 @@ private struct Tonearm: View {
             arm.fill(circle(center: .zero, radius: 6), with: .color(Color(white: 0.52)))
             arm.stroke(circle(center: .zero, radius: 6), with: .color(.white.opacity(0.3)), lineWidth: 1)
 
-            arm.translateBy(x: 18, y: 161 + lift)
-            arm.rotate(by: .degrees(-16))
+            arm.translateBy(x: bend, y: 161 + lift)
+            arm.rotate(by: .degrees(skin == .porcelain ? -5 : -16))
             arm.fill(Path(roundedRect: CGRect(x: -10, y: 0, width: 20, height: 24), cornerRadius: 4),
                      with: .color(Color(red: 0.12, green: 0.13, blue: 0.14)))
             arm.stroke(Path(roundedRect: CGRect(x: -10, y: 0, width: 20, height: 24), cornerRadius: 4),
                        with: .color(.white.opacity(0.25)), lineWidth: 1)
             arm.fill(Path(roundedRect: CGRect(x: -7, y: 16, width: 14, height: 7), cornerRadius: 2),
-                     with: .color(Color(red: 0.83, green: 0.50, blue: 0.28)))
+                     with: .color(skin.labelColors[1]))
             arm.fill(circle(center: CGPoint(x: 0, y: 6), radius: 1.6), with: .color(Color(white: 0.58)))
+        }
+    }
+}
+
+
+private struct LinearTonearm: View {
+    let swing: Double
+    let lowering: Double
+
+    var body: some View {
+        Canvas { context, _ in
+            let x = 282.0
+            let y = 168.0 + 5 * swing
+            let reach = 18.0 + 19 * swing
+            let tip = CGPoint(x: x - reach, y: y + 2 * lowering)
+            let rail = Path(roundedRect: CGRect(x: x - 7, y: 34, width: 14, height: 204), cornerRadius: 3)
+            context.fill(rail, with: .color(Color(rgb: 0x24343e)))
+            context.stroke(rail, with: .color(.white.opacity(0.62)), lineWidth: 0.7)
+
+            let groove = Path(CGRect(x: x - 1, y: 39, width: 2, height: 194))
+            context.fill(groove, with: .color(Color(rgb: 0x849299)))
+            let carriage = Path(roundedRect: CGRect(x: x - 14, y: y - 8, width: 25, height: 17), cornerRadius: 3)
+            let silver = Gradient(colors: StudioSkin.chrome.armColors)
+            let start = CGPoint(x: x - 14, y: y - 8)
+            let end = CGPoint(x: x + 4, y: y + 8)
+            context.fill(carriage, with: .linearGradient(silver, startPoint: start, endPoint: end))
+            context.stroke(carriage, with: .color(.black.opacity(0.62)), lineWidth: 0.8)
+
+            var arm = Path()
+            arm.move(to: CGPoint(x: x - 6, y: y))
+            arm.addLine(to: CGPoint(x: tip.x + 4, y: tip.y))
+            context.stroke(arm.offsetBy(dx: 1, dy: 2.6 - 1.9 * lowering),
+                           with: .color(.black.opacity(0.34)), lineWidth: 7)
+            context.stroke(arm, with: .linearGradient(silver, startPoint: start, endPoint: end),
+                           style: StrokeStyle(lineWidth: 6, lineCap: .round))
+            let pickup = Path(roundedRect: CGRect(x: tip.x - 6, y: tip.y - 4, width: 14, height: 8), cornerRadius: 1.5)
+            context.fill(pickup, with: .color(Color(rgb: 0x18242b)))
+            context.stroke(pickup, with: .color(.white.opacity(0.43)), lineWidth: 0.65)
+            context.fill(Path(CGRect(x: tip.x - 4, y: tip.y - 1.6, width: 4, height: 3.2)),
+                         with: .color(Color(rgb: 0x83b1ba)))
         }
     }
 }
