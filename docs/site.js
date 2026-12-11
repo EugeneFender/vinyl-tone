@@ -1,10 +1,6 @@
-import { translations } from './languages.js';
+import { translations } from './languages.js?v=3';
 
 const languageSelect = document.querySelector('#language');
-const choices = document.querySelector('.choices');
-const buttons = [...choices.querySelectorAll('button')];
-const skinImage = document.querySelector('#skin-image');
-const skinCaption = document.querySelector('#skin-caption');
 const defaultTitle = document.title;
 const languageKey = 'vinyl-tone-language';
 const translatedFields = [
@@ -20,7 +16,6 @@ const translatedFields = [
 })));
 
 let locale = 'ru';
-let selectedSkin = 'walnut';
 
 function preferredLanguage() {
   const explicit = new URLSearchParams(window.location.search).get('lang');
@@ -43,20 +38,6 @@ function preferredLanguage() {
   return 'ru';
 }
 
-function renderSkin() {
-  const { skins, skinAlt } = translations[locale];
-  const [name, description] = skins[selectedSkin];
-  for (const button of buttons) {
-    button.textContent = skins[button.dataset.skin][0];
-    button.setAttribute('aria-pressed', String(button.dataset.skin === selectedSkin));
-  }
-
-  const imagePath = `assets/${selectedSkin}.webp`;
-  if (skinImage.getAttribute('src') !== imagePath) skinImage.src = imagePath;
-  skinImage.alt = skinAlt.replace('{skin}', name);
-  skinCaption.textContent = description;
-}
-
 function renderLanguage(language) {
   locale = language;
   const strings = translations[locale];
@@ -73,10 +54,7 @@ function renderLanguage(language) {
     }
   }
 
-  for (const brand of document.querySelectorAll('.brand')) {
-    brand.href = `./?lang=${locale}`;
-  }
-  renderSkin();
+  document.querySelector('.home').href = `./?lang=${locale}`;
 }
 
 languageSelect.addEventListener('change', () => {
@@ -91,16 +69,8 @@ languageSelect.addEventListener('change', () => {
   }
 });
 
-choices.addEventListener('click', (event) => {
-  const button = event.target.closest('button[data-skin]');
-  if (!button) return;
-  selectedSkin = button.dataset.skin;
-  renderSkin();
-});
-
 renderLanguage(preferredLanguage());
 languageSelect.closest('label').hidden = false;
-choices.hidden = false;
 
 async function updateDownload() {
   try {
