@@ -5,21 +5,40 @@ struct VinylToneApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var player = Player()
     @StateObject private var media = NowPlaying()
+    @AppStorage("interfaceLanguage") private var language = AppLanguage.system
 
     var body: some Scene {
-        Window("Vinyl Tone", id: "main") {
-            StudioView(player: player, media: media)
-                .preferredColorScheme(.dark)
+        let strings = AppStrings(language)
+        Group {
+            Window("Vinyl Tone", id: "main") {
+                StudioView(player: player, media: media, language: $language, strings: strings)
+                    .environment(\.locale, strings.locale)
+                    .preferredColorScheme(.dark)
+                    .onChange(of: language) { _, choice in
+                        DispatchQueue.main.async { refreshLocalizedCommands(using: AppStrings(choice)) }
+                    }
+            }
+            .windowStyle(.hiddenTitleBar)
+            .windowResizability(.contentSize)
+
+            Window(strings[.helpTitle], id: "help") {
+                HelpView(strings: strings, openAudioPrivacy: player.openAudioPrivacy)
+                    .navigationTitle(strings[.helpTitle])
+                    .environment(\.locale, strings.locale)
+                    .preferredColorScheme(.dark)
+            }
+            .windowResizability(.contentSize)
         }
-        .windowStyle(.hiddenTitleBar)
-        .windowResizability(.contentSize)
         .commands {
             CommandGroup(replacing: .newItem) {}
-            CommandMenu("Звук") {
-                Button(player.enabled ? "Выключить обработку" : "Включить обработку") { player.toggle() }
+            CommandMenu(strings[.sound]) {
+                Button(strings[player.enabled ? .disableProcessing : .enableProcessing]) { player.toggle() }
                     .keyboardShortcut("p", modifiers: [.command])
-                Button("Сбросить эквалайзер") { player.resetEqualizer() }
+                    .id(language)
+                Button(strings[.resetEQ]) { player.resetEqualizer() }
+                    .id(language)
             }
+            HelpCommands(language: language, strings: strings)
         }
     }
 }
@@ -39,6 +58,9 @@ private let brass = Color(red: 1, green: 0.72, blue: 0.40)
 private struct StudioView: View {
     @ObservedObject var player: Player
     @ObservedObject var media: NowPlaying
+    @Binding var language: AppLanguage
+    let strings: AppStrings
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         VStack(spacing: 20) {
@@ -88,8 +110,15 @@ private struct StudioView: View {
                 .tracking(-0.7)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
+            languageMenu
+            Button { openWindow(id: "help") } label: {
+                headerIcon("questionmark.circle")
+            }
+            .buttonStyle(.plain)
+            .help(strings[.helpTitle])
+            .accessibilityLabel(strings[.help])
             Button { player.toggle() } label: {
-                Label(player.enabled ? "Выключить" : "Включить", systemImage: "power")
+                Label(player.enabled ? strings[.disable] : strings[.enable], systemImage: "power")
                     .font(.system(size: 13, weight: .semibold))
                     .frame(width: 130, height: 36)
                     .foregroundStyle(player.enabled ? brass : Color(red: 0.15, green: 0.09, blue: 0.04))
@@ -98,8 +127,45 @@ private struct StudioView: View {
             }
             .buttonStyle(.plain)
             .keyboardShortcut("p", modifiers: .command)
-            .help(player.enabled ? "Выключить обработку звука" : "Включить обработку звука")
+            .help(player.enabled ? strings[.disableProcessing] : strings[.enableProcessing])
         }
+    }
+
+    private var languageMenu: some View {
+        Menu {
+            ForEach(AppLanguage.allCases) { choice in
+                Button { language = choice } label: {
+                    if language == choice {
+                        Label(choice.title(in: strings), systemImage: "checkmark")
+                    } else {
+                        Text(choice.title(in: strings))
+                    }
+                }
+            }
+        } label: {
+            headerIcon("globe")
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(strings[.languageMenu])
+        .accessibilityLabel(strings[.languageMenu])
+        .accessibilityValue(language.title(in: strings))
+    }
+
+    private func headerIcon(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 15, weight: .medium))
+            .foregroundStyle(brass)
+            .frame(width: 34, height: 36)
+            .background(brass.opacity(0.07), in: RoundedRectangle(cornerRadius: 9))
+            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(rule))
+            .contentShape(Rectangle())
+    }
+
+    private func sourceName(_ source: AudioSource) -> String {
+        if source == .system { return strings[.systemAudio] }
+        return source.name.isEmpty ? strings[.application] : source.name
     }
 
     private var turntable: some View {
@@ -127,11 +193,11 @@ private struct StudioView: View {
             Rectangle().fill(rule).frame(height: 1)
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text("Входной сигнал")
+                    Text(strings[.inputLevel])
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(muted)
                     Spacer()
-                    Text(player.level > 0.001 ? "\(Int(20 * log10(player.level))) dB" : "— dB")
+                    Text(strings.format(.decibel, player.level > 0.001 ? strings.number(Double(Int(20 * log10(player.level)))) : "—"))
                         .font(.system(size: 11, weight: .medium, design: .monospaced))
                         .foregroundStyle(player.level > 0.001 ? brass : muted)
                 }
@@ -151,12 +217,12 @@ private struct StudioView: View {
 
     private var sourcePanel: some View {
         VStack(alignment: .leading, spacing: 9) {
-            section("Источник", symbol: "waveform")
+            section(strings[.source], symbol: "waveform")
             Menu {
                 ForEach(player.sources) { source in
                     Button { player.select(source) } label: {
-                        if source.id == player.selection.id { Label(source.name, systemImage: "checkmark") }
-                        else { Text(source.name) }
+                        if source.id == player.selection.id { Label(sourceName(source), systemImage: "checkmark") }
+                        else { Text(sourceName(source)) }
                     }
                 }
             } label: {
@@ -164,7 +230,7 @@ private struct StudioView: View {
                     Image(systemName: player.selection == .system ? "speaker.wave.2" : "macwindow")
                         .font(.system(size: 13))
                         .foregroundStyle(brass)
-                    Text(player.selection.name)
+                    Text(sourceName(player.selection))
                         .font(.system(size: 13, weight: .medium))
                         .lineLimit(1)
                     Spacer()
@@ -180,8 +246,8 @@ private struct StudioView: View {
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
-            .accessibilityLabel("Источник звука")
-            .accessibilityValue(player.selection.name)
+            .accessibilityLabel(strings[.audioSource])
+            .accessibilityValue(sourceName(player.selection))
         }
         .padding(14)
         .modifier(Panel())
@@ -189,13 +255,13 @@ private struct StudioView: View {
 
     private var effectPanel: some View {
         VStack(alignment: .leading, spacing: 12) {
-            section("Винил", symbol: "record.circle")
+            section(strings[.vinyl], symbol: "record.circle")
             VStack(alignment: .leading, spacing: 7) {
                 HStack(spacing: 4) {
                     ForEach(VinylProfile.allCases) { profile in
                         let selected = profile == player.profile
                         Button { player.settings.profile = profile.rawValue } label: {
-                            Text(profile.title)
+                            Text(strings[profile.title])
                                 .font(.system(size: 12, weight: selected ? .semibold : .medium))
                                 .foregroundStyle(selected ? brass : muted)
                                 .frame(maxWidth: .infinity)
@@ -211,13 +277,13 @@ private struct StudioView: View {
                 .padding(3)
                 .background(inset, in: RoundedRectangle(cornerRadius: 9))
                 .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(rule))
-                Text(player.profile.detail)
+                Text(strings[player.profile.detail])
                     .font(.system(size: 11))
                     .foregroundStyle(muted)
             }
             HStack(spacing: 19) {
-                adjustment("Окраска", value: $player.settings.amount, range: 0...1, step: 0.01)
-                adjustment("Шум пластинки", value: $player.settings.noise, range: 0...1, step: 0.01)
+                adjustment(strings[.coloration], value: $player.settings.amount, range: 0...1, step: 0.01)
+                adjustment(strings[.recordNoise], value: $player.settings.noise, range: 0...1, step: 0.01)
             }
         }
         .padding(14)
@@ -227,17 +293,17 @@ private struct StudioView: View {
     private var eqPanel: some View {
         VStack(alignment: .leading, spacing: 15) {
             HStack {
-                section("Эквалайзер", symbol: "slider.horizontal.3")
+                section(strings[.equalizer], symbol: "slider.horizontal.3")
                 Spacer()
-                Button("Сбросить") { player.resetEqualizer() }
+                Button(strings[.reset]) { player.resetEqualizer() }
                     .buttonStyle(.plain)
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(brass)
             }
             HStack(spacing: 16) {
-                adjustment("Низкие", value: $player.settings.low, range: -12...12, step: 0.5, hz: "170 Гц")
-                adjustment("Средние", value: $player.settings.mid, range: -12...12, step: 0.5, hz: "1,1 кГц")
-                adjustment("Высокие", value: $player.settings.high, range: -12...12, step: 0.5, hz: "4,2 кГц")
+                adjustment(strings[.lows], value: $player.settings.low, range: -12...12, step: 0.5, hz: strings.format(.hertz, strings.number(170)))
+                adjustment(strings[.mids], value: $player.settings.mid, range: -12...12, step: 0.5, hz: strings.format(.kilohertz, strings.number(1.1, digits: 1)))
+                adjustment(strings[.highs], value: $player.settings.high, range: -12...12, step: 0.5, hz: strings.format(.kilohertz, strings.number(4.2, digits: 1)))
             }
         }
         .padding(14)
@@ -260,7 +326,7 @@ private struct StudioView: View {
 
     private func adjustment(_ title: String, value: Binding<Double>, range: ClosedRange<Double>,
                             step: Double, hz: String? = nil) -> some View {
-        let shown = hz == nil ? "\(Int((value.wrappedValue * 100).rounded()))%" :
+        let shown = hz == nil ? strings.percent(value.wrappedValue) :
             gainText(value.wrappedValue)
         return VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 4) {
@@ -286,19 +352,17 @@ private struct StudioView: View {
     }
 
     private func gainText(_ value: Double) -> String {
-        let format = FloatingPointFormatStyle<Double>.number
-            .precision(.fractionLength(0...1)).locale(Locale(identifier: "ru_RU"))
-        let display = value.formatted(format)
-        return (value > 0 ? "+" : "") + display + " дБ"
+        let display = strings.number(value, digits: 1)
+        return strings.format(.decibel, (value > 0 ? "+" : "") + display)
     }
 
     private var statusTitle: String {
         switch player.state {
-        case .off: "Обработка выключена"
-        case .connecting: "Подключение"
-        case .waiting: "Ожидание источника"
-        case .active: "Обработка включена"
-        case .failed: "Ошибка подключения"
+        case .off: strings[.processingOff]
+        case .connecting: strings[.connecting]
+        case .waiting: strings[.waitingForSource]
+        case .active: strings[.processingOn]
+        case .failed: strings[.connectionFailed]
         }
     }
 
@@ -313,7 +377,7 @@ private struct StudioView: View {
                 .background(brass.opacity(0.09), in: RoundedRectangle(cornerRadius: 8))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text(title.isEmpty ? "Исполняется" : title)
+                Text(title.isEmpty ? strings[.nowPlaying] : title)
                     .font(.system(size: 14, weight: .semibold))
                     .lineLimit(1)
                 let detail = mediaDetail
@@ -334,10 +398,10 @@ private struct StudioView: View {
                     .frame(maxWidth: 140)
             }
             HStack(spacing: 5) {
-                transport(.previous, symbol: "backward.end.fill", label: "Предыдущий трек")
+                transport(.previous, symbol: "backward.end.fill", label: strings[.previousTrack])
                 transport(.toggle, symbol: session?.playing == true ? "pause.fill" : "play.fill",
-                          label: session?.playing == true ? "Пауза" : "Воспроизвести / пауза")
-                transport(.next, symbol: "forward.end.fill", label: "Следующий трек")
+                          label: session?.playing == true ? strings[.pause] : strings[.playPause])
+                transport(.next, symbol: "forward.end.fill", label: strings[.nextTrack])
             }
             .disabled(media.sending)
         }
@@ -347,16 +411,16 @@ private struct StudioView: View {
     }
 
     private var mediaDetail: String {
-        if media.commandFailed { return "macOS не приняла команду воспроизведения." }
+        if media.commandFailed { return strings[.mediaCommandFailed] }
         switch media.status {
-        case .connecting: return "Подключение к системной медиасессии…"
-        case .waiting: return "Запустите воспроизведение в любом плеере или браузере."
-        case .unavailable: return "Системная медиасессия недоступна."
+        case .connecting: return strings[.mediaConnecting]
+        case .waiting: return strings[.mediaWaiting]
+        case .unavailable: return strings[.mediaUnavailable]
         case .active(let session):
             let detail = [session.artist, session.album].compactMap { $0 }.filter { !$0.isEmpty }
                 .joined(separator: " · ")
             if !detail.isEmpty { return detail }
-            return session.playing == false ? "На паузе" : "Системная медиасессия macOS"
+            return session.playing == false ? strings[.mediaPaused] : strings[.mediaSession]
         }
     }
 
@@ -384,11 +448,11 @@ private struct StudioView: View {
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 10)
-            Button("Доступ к аудио") { player.openAudioPrivacy() }
+            Button(strings[.audioAccess]) { player.openAudioPrivacy() }
                 .font(.system(size: 11, weight: .medium))
                 .buttonStyle(.plain)
                 .foregroundStyle(brass)
-                .help("Открыть настройки доступа к записи системного звука")
+                .help(strings[.audioAccessHelp])
         }
         .frame(minHeight: 22)
     }
@@ -401,12 +465,12 @@ private struct StudioView: View {
 
     private var footerText: String {
         switch player.state {
-        case .off: "При первом включении macOS запросит доступ к системному звуку."
-        case .connecting: "Подключение к текущему выходу macOS."
-        case .waiting: "Откройте выбранное приложение и запустите воспроизведение."
+        case .off: strings[.firstAccess]
+        case .connecting: strings[.connectingOutput]
+        case .waiting: strings[.openAndPlay]
         case .active:
-            player.level > 0.001 ? "Воспроизведение через текущий выход macOS." : "Запустите воспроизведение в выбранном источнике."
-        case .failed(let message): message
+            player.level > 0.001 ? strings[.playingThroughOutput] : strings[.playSelectedSource]
+        case .failed(let error): error.message(in: strings)
         }
     }
 }

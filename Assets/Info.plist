@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleDevelopmentRegion</key><string>ru</string>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleDisplayName</key><string>Vinyl Tone</string>
     <key>CFBundleExecutable</key><string>VinylTone</string>
     <key>CFBundleIconFile</key><string>VinylTone.icns</string>
@@ -10,12 +10,12 @@
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
     <key>CFBundleName</key><string>Vinyl Tone</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>1.2</string>
-    <key>CFBundleVersion</key><string>4</string>
+    <key>CFBundleShortVersionString</key><string>1.3</string>
+    <key>CFBundleVersion</key><string>5</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.music</string>
     <key>LSMinimumSystemVersion</key><string>14.2</string>
     <key>NSAudioCaptureUsageDescription</key>
-    <string>Vinyl Tone обрабатывает выбранный системный звук в реальном времени и выводит его через ваши динамики или наушники.</string>
+    <string>Vinyl Tone processes the selected system audio in real time and plays it through your speakers or headphones.</string>
     <key>NSHighResolutionCapable</key><true/>
 </dict>
 </plist>

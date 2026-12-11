@@ -1,31 +1,43 @@
 # Vinyl Tone
 
-Нативный процессор системного звука для macOS 14.2 и новее. Универсальное приложение работает на Apple Silicon и Intel. Для сборки достаточно Command Line Tools for Xcode с SDK macOS 14.4 или новее.
+[Русский](README.ru.md)
 
-## Использование
+Vinyl Tone is a native macOS app that gives system audio or a single app the sound of a record. It applies the effect in real time through the current audio output.
 
-1. Откройте DMG и перетащите **Vinyl Tone** в **Applications**.
-2. Запустите приложение и выберите весь системный звук или отдельное запущенное приложение.
-3. Нажмите **Включить** и предоставьте доступ к записи системного звука. Если запрос пропущен, откройте настройки через **Доступ к аудио**, включите разрешение и перезапустите Vinyl Tone.
-4. Включите воспроизведение в выбранном источнике. **Окраска** управляет фильтрами, насыщением и лёгкими колебаниями тона. **Шум пластинки** отдельно регулирует фон и щелчки. Трёхполосный эквалайзер работает независимо от настройки окраски.
-5. Чтобы вернуть обычное воспроизведение, нажмите **Выключить** или закройте окно. Сочетание **⌘P** переключает обработку.
+- Three vinyl presets with adjustable coloration and record noise, plus a three-band equalizer.
+- A turntable that starts and stops with audio processing and respects Reduce Motion.
+- A Now Playing panel for the active macOS media session, independent of the selected audio source.
+- A live language switcher for English, Russian, Spanish and Simplified Chinese, plus built-in help.
 
-При включении игла опускается на пластинку, затем пластинка разгоняется до 33⅓ оборота в минуту. При выключении движение идёт в обратной последовательности. Интерфейс учитывает настройку macOS «Уменьшение движения».
+## Install and use
 
-## Управление медиа
+1. Open `Vinyl Tone.dmg` and drag the app to **Applications**.
+2. Choose **System Audio** or a running app under **Source**.
+3. Click **Enable** and allow macOS to record system audio. Start playback in the selected source.
+4. Press **⌘P** or click **Disable** to return to regular playback.
 
-Запустите воспроизведение в любом приложении или браузере, которое регистрирует медиасессию в macOS. Панель **Исполняется** показывает активную системную сессию, а кнопки управляют тем же плеером, что и системные медиаклавиши. Источник для виниловой обработки выбирается отдельно.
+Use the globe beside the power button to change the interface language. Click **?** or choose **Help → Vinyl Tone Help** for the getting-started guide and troubleshooting. **Audio Access** opens the recording permission settings.
 
-Для чтения и управления медиасессией используется включённый [MediaRemote Adapter](https://github.com/ungive/mediaremote-adapter) по BSD 3-Clause. Он обращается к внутреннему интерфейсу macOS, поэтому обновление системы может повлиять на совместимость. Разрешение на захват системного аудио применяется только к звуковой обработке.
+Audio is processed in memory. Some protected content may be unavailable for capture.
 
-Звук обрабатывается в памяти и воспроизводится через текущий выход macOS. При переключении устройства Vinyl Tone заново подключает маршрут. Защищённое аудио может быть недоступно для захвата.
+## Build locally
 
-## Сборка
+The app supports macOS 14.2 or later on Apple silicon and compatible Intel Macs. Building requires Command Line Tools for Xcode with the macOS 14.4 SDK or later.
 
 ```sh
-./build.sh
+./build.sh            # .build/Vinyl Tone.dmg
+./build.sh --app-only # .build/Vinyl Tone.app
 ```
 
-Результат находится в `.build/Vinyl Tone.dmg`. Аргумент `--app-only` собирает только приложение. `VINYL_BUILD_DIR` меняет каталог сборки, `VINYL_DMG_PATH` задаёт путь образа, а `VINYL_SIGN_IDENTITY` указывает сертификат Developer ID Application при его наличии. Сборка по умолчанию подписана локальной ad hoc подписью. Для распространения с проверкой Gatekeeper потребуется Developer ID и нотариализация.
+Set `VINYL_BUILD_DIR` to change the build directory or `VINYL_DMG_PATH` to choose the disk image path. The default build is ad hoc signed. For distribution with Gatekeeper verification, set `VINYL_SIGN_IDENTITY` to a Developer ID Application certificate and notarize the release.
 
-Интерфейс использует SwiftUI, маршрутизация — Core Audio Process Tap. DSP работает в C внутри единственного аудиоколбэка, без виртуального драйвера.
+## Project layout
+
+| Path | Contents |
+| --- | --- |
+| [Sources](Sources) | SwiftUI interface, Core Audio routing and C signal processing |
+| [Assets/Localizations](Assets/Localizations) | Interface, help and permission strings for all four languages |
+| [Vendor/MediaRemoteAdapter](Vendor/MediaRemoteAdapter) | Bundled system media adapter and its BSD 3-Clause license |
+| [build.sh](build.sh) | Universal app and DMG build |
+
+The media adapter reads the macOS Now Playing session and sends the same playback commands as the system media controls. It uses an internal macOS interface, so compatibility can change after system updates. The audio effect runs through Core Audio Process Tap independently of the media panel.

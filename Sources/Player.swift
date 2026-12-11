@@ -5,19 +5,19 @@ enum VinylProfile: Int32, CaseIterable, Identifiable {
     case hiFi, warm, vintage
 
     var id: Int32 { rawValue }
-    var title: String {
+    var title: TextKey {
         switch self {
-        case .hiFi: "Hi-Fi"
-        case .warm: "Тёплый"
-        case .vintage: "Винтаж"
+        case .hiFi: .hiFi
+        case .warm: .warm
+        case .vintage: .vintage
         }
     }
 
-    var detail: String {
+    var detail: TextKey {
         switch self {
-        case .hiFi: "Лёгкая окраска и широкая полоса"
-        case .warm: "Мягкие верха и плотный низ"
-        case .vintage: "Узкая полоса и заметное плавание тона"
+        case .hiFi: .hiFiDetail
+        case .warm: .warmDetail
+        case .vintage: .vintageDetail
         }
     }
 }
@@ -25,7 +25,7 @@ enum VinylProfile: Int32, CaseIterable, Identifiable {
 @MainActor
 final class Player: ObservableObject {
     enum State: Equatable {
-        case off, connecting, waiting, active, failed(String)
+        case off, connecting, waiting, active, failed(RouteError)
     }
 
     @Published private(set) var state = State.off
@@ -54,7 +54,7 @@ final class Player: ObservableObject {
         refreshSources()
         if let id = defaults.string(forKey: "sourceID"), id != AudioSource.system.id {
             selection = sources.first { $0.id == id } ??
-                AudioSource(id: id, name: defaults.string(forKey: "sourceName") ?? "Приложение",
+                AudioSource(id: id, name: defaults.string(forKey: "sourceName") ?? "",
                             pid: nil, bundleID: nil, path: nil)
         }
         if let values = defaults.dictionary(forKey: "vinylSettings") as? [String: Double] {
@@ -168,7 +168,7 @@ final class Player: ObservableObject {
                 }
             } catch {
                 engine.stop()
-                result = .failed(error.localizedDescription)
+                result = .failed(error as? RouteError ?? RouteError(.connectionFailed))
             }
             let signal = Double(engine.level)
             let status = result

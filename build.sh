@@ -36,6 +36,9 @@ xcrun clang -isysroot "$sdk" -arch arm64 -arch x86_64 -mmacosx-version-min=14.2 
   -install_name '@rpath/MediaRemoteAdapter.framework/Versions/A/MediaRemoteAdapter' \
   -o "$framework_version/MediaRemoteAdapter"
 cp "$project_dir/Assets/Info.plist" "$app/Contents/Info.plist"
+for localization in "$project_dir"/Assets/Localizations/*.lproj; do
+    /usr/bin/ditto "$localization" "$app/Contents/Resources/${localization##*/}"
+done
 
 xcrun swift -module-cache-path "$build_dir/module-cache" "$project_dir/Assets/DrawIcon.swift" \
   "$app/Contents/Resources/VinylTone.icns"

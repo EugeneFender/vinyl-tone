@@ -2,7 +2,7 @@ import AppKit
 import CoreAudio
 
 struct AudioSource: Identifiable, Equatable {
-    static let system = AudioSource(id: "system", name: "Системный звук", pid: nil, bundleID: nil, path: nil)
+    static let system = AudioSource(id: "system", name: "", pid: nil, bundleID: nil, path: nil)
     let id: String
     let name: String
     let pid: pid_t?
@@ -19,10 +19,18 @@ struct VinylSettings {
     var high: Double = 0
 }
 
-struct RouteError: LocalizedError {
-    let errorDescription: String?
-    init(_ message: String, _ status: OSStatus? = nil) {
-        errorDescription = status.map { "\(message) (Core Audio: \($0))." } ?? message
+struct RouteError: Error, Equatable {
+    let key: TextKey
+    let status: OSStatus?
+
+    init(_ key: TextKey, _ status: OSStatus? = nil) {
+        self.key = key
+        self.status = status
+    }
+
+    func message(in strings: AppStrings) -> String {
+        if let status { return strings.format(.errorWithStatus, strings[key], status) }
+        return strings[key]
     }
 }
 
@@ -82,16 +90,16 @@ struct AudioRoute: Equatable {
         let deviceStatus = read(systemObject, kAudioHardwarePropertyDefaultOutputDevice, into: &device)
         guard deviceStatus == noErr, device != kAudioObjectUnknown,
               let uid = string(device, kAudioDevicePropertyDeviceUID) else {
-            throw RouteError("Устройство вывода недоступно. Проверьте настройки звука.")
+            throw RouteError(.errorOutputUnavailable)
         }
         var rate = 0.0
         let rateStatus = read(device, kAudioDevicePropertyNominalSampleRate, into: &rate)
         guard rateStatus == noErr, rate > 0 else {
-            throw RouteError("Не удалось получить частоту устройства вывода", rateStatus)
+            throw RouteError(.errorReadSampleRate, rateStatus)
         }
         if source == .system {
             guard let ownProcess = processObject(ProcessInfo.processInfo.processIdentifier) else {
-                throw RouteError("Core Audio не смог исключить Vinyl Tone из системного захвата.")
+                throw RouteError(.errorExcludeSelf)
             }
             return AudioRoute(device: device, uid: uid, rate: rate, processes: [ownProcess], source: source)
         }
@@ -131,9 +139,9 @@ final class AudioEngine: @unchecked Sendable {
             description.name = "Vinyl Tone Audio"
             description.isPrivate = true
             description.muteBehavior = .mutedWhenTapped
-            try check(AudioHardwareCreateProcessTap(description, &tap), "Не удалось подключиться к источнику звука")
+            try check(AudioHardwareCreateProcessTap(description, &tap), .errorCreateTap)
             guard let tapUID = AudioRoute.string(tap, kAudioTapPropertyUID) else {
-                throw RouteError("Не удалось открыть канал системного звука.")
+                throw RouteError(.errorOpenTap)
             }
             let composition: [String: Any] = [
                 kAudioAggregateDeviceNameKey: "Vinyl Tone",
@@ -145,28 +153,28 @@ final class AudioEngine: @unchecked Sendable {
                 kAudioAggregateDeviceTapListKey: [[kAudioSubTapUIDKey: tapUID, kAudioSubTapDriftCompensationKey: true]]
             ]
             try check(AudioHardwareCreateAggregateDevice(composition as CFDictionary, &aggregate),
-                      "Не удалось соединить источник с устройством вывода")
+                      .errorAggregate)
             let outputs = AudioRoute.objects(aggregate, kAudioDevicePropertyStreams, scope: kAudioObjectPropertyScopeOutput)
-            guard !outputs.isEmpty else { throw RouteError("Устройство вывода не предоставляет аудиоканалы.") }
+            guard !outputs.isEmpty else { throw RouteError(.errorNoOutputChannels) }
             let inputs = AudioRoute.objects(aggregate, kAudioDevicePropertyStreams, scope: kAudioObjectPropertyScopeInput)
-            guard let lastInput = inputs.last else { throw RouteError("Канал системного звука недоступен.") }
+            guard let lastInput = inputs.last else { throw RouteError(.errorNoInputChannels) }
             for stream in outputs + [lastInput] {
                 var format = AudioStreamBasicDescription()
                 try check(AudioRoute.read(stream, kAudioStreamPropertyVirtualFormat, into: &format),
-                          "Не удалось прочитать формат звука")
+                          .errorReadFormat)
                 guard format.mFormatID == kAudioFormatLinearPCM, format.mBitsPerChannel == 32,
                       format.mFormatFlags & kAudioFormatFlagIsFloat != 0 else {
-                    throw RouteError("Устройство вывода использует неподдерживаемый формат звука.")
+                    throw RouteError(.errorUnsupportedFormat)
                 }
             }
             // Keep only the tap stream enabled for this IOProc, including on duplex hardware.
-            guard let state = vinyl_create(route.rate) else { throw RouteError("Не удалось запустить звуковой фильтр.") }
+            guard let state = vinyl_create(route.rate) else { throw RouteError(.errorDSP) }
             dsp = state
             configure(settings)
             try check(vinyl_register(aggregate, state, &ioProc),
-                      "Не удалось подготовить обработку звука")
+                      .errorPrepareProcessing)
             if inputs.count > 1, let ioProc { try disablePhysicalInputs(count: inputs.count, proc: ioProc) }
-            try check(AudioDeviceStart(aggregate, ioProc), "Не удалось запустить обработку звука")
+            try check(AudioDeviceStart(aggregate, ioProc), .errorStartProcessing)
             self.route = route
         } catch {
             stop()
@@ -188,7 +196,7 @@ final class AudioEngine: @unchecked Sendable {
                                                  mScope: kAudioObjectPropertyScopeInput,
                                                  mElement: kAudioObjectPropertyElementMain)
         try check(AudioObjectSetPropertyData(aggregate, &address, 0, nil, UInt32(bytes), storage),
-                  "Не удалось изолировать системный звук от входов устройства")
+                  .errorIsolateInput)
     }
 
     func stop() {
@@ -220,7 +228,7 @@ final class AudioEngine: @unchecked Sendable {
 
     var level: Float { dsp.map(vinyl_level) ?? 0 }
 
-    private func check(_ status: OSStatus, _ message: String) throws {
+    private func check(_ status: OSStatus, _ message: TextKey) throws {
         if status != noErr { throw RouteError(message, status) }
     }
 }
