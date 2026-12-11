@@ -126,4 +126,4 @@
 "ampKT88Detail" = "Carácter push-pull con respuesta amplia, recorte equilibrado y compresión moderada.";
 "ampEL84Detail" = "Medios altos más brillantes, graves más ligeros y mayor compresión en los pasajes fuertes.";
 "helpAmp" = "Amplificador a válvulas";
-"helpAmpText" = "Abre el bloque bajo el disco para elegir un modelo y ajustar la saturación. Usa el bypass para comparar el sonido. El amplificador se inserta después del efecto de vinilo y del ecualizador. Los modelos se inspiran en circuitos clásicos.";
+"helpAmpText" = "Abre el bloque bajo el disco para elegir un modelo y ajustar la saturación. Usa el bypass para comparar el sonido. El amplificador se inserta después del efecto de vinilo y del ecualizador. Los modelos se inspiran en circuitos clásicos. La ilustración muestra cómo se encienden las válvulas cuando el amplificador está activo y se apagan al pasar a bypass.";

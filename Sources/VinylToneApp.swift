@@ -58,6 +58,9 @@ private struct StudioView: View {
     @StateObject private var amplifier = AmplifierPresentation()
     @Environment(\.openWindow) private var openWindow
     private var palette: StudioPalette { skin.palette }
+    private var tubePower: TubePower {
+        TubePower(model: player.settings.tube.model, enabled: player.enabled && player.settings.tube.enabled)
+    }
 
     var body: some View {
         VStack(spacing: 20) {
@@ -77,12 +80,13 @@ private struct StudioView: View {
             footer
         }
         .task { await media.observe() }
+        .onChange(of: tubePower, initial: true) { _, power in amplifier.follow(power) }
         .sheet(isPresented: $equalizer.presented) {
             EqualizerEditor(player: player, presentation: equalizer, skin: skin, strings: strings)
                 .environment(\.locale, strings.locale)
         }
         .sheet(isPresented: $amplifier.presented) {
-            AmplifierEditor(settings: $player.settings.tube, skin: skin, strings: strings) {
+            AmplifierEditor(settings: $player.settings.tube, presentation: amplifier, skin: skin, strings: strings) {
                 amplifier.presented = false
             }
             .environment(\.locale, strings.locale)
@@ -194,7 +198,7 @@ private struct StudioView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityHidden(true)
 
-            AmplifierStrip(settings: $player.settings.tube, skin: skin, strings: strings) {
+            AmplifierStrip(settings: $player.settings.tube, presentation: amplifier, skin: skin, strings: strings) {
                 amplifier.presented = true
             }
 

@@ -30,6 +30,8 @@ Open the equalizer by clicking its graph or the adjustment button. Each of the f
 
 Click the tube amplifier strip below the record to open its controls. Select a model, adjust **Saturation**, and use the strip’s plug button to insert or bypass the stage. The stage runs after Vinyl and EQ. If audio processing is off, the selected stage takes effect when processing is enabled again.
 
+Each model has its own illustrated chassis. The tubes warm up and gently flicker while that stage is in the active chain, then fade as it cools. The glow is visual and follows the macOS Reduce Motion preference.
+
 | Profile | Voicing |
 | --- | --- |
 | 300B SET | Asymmetric saturation, stronger even harmonics, and softer highs |

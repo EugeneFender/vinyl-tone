@@ -35,10 +35,29 @@ struct TubeSettings: Codable {
 @MainActor
 final class AmplifierPresentation: ObservableObject {
     @Published var presented = false
+    @Published private(set) var thermals = TubeThermals()
+    @Published private(set) var animatingTubes = false
+    private var cooldownTask: Task<Void, Never>?
+
+    func follow(_ power: TubePower) {
+        guard power != thermals.power else { return }
+        cooldownTask?.cancel()
+        let time = ProcessInfo.processInfo.systemUptime
+        thermals.update(power, at: time)
+        animatingTubes = thermals.isAnimating(at: time)
+        if !power.enabled, animatingTubes {
+            cooldownTask = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(TubeThermals.cooldown))
+                guard !Task.isCancelled else { return }
+                self?.animatingTubes = false
+            }
+        }
+    }
 }
 
 struct AmplifierStrip: View {
     @Binding var settings: TubeSettings
+    let presentation: AmplifierPresentation
     let skin: StudioSkin
     let strings: AppStrings
     let open: () -> Void
@@ -49,9 +68,10 @@ struct AmplifierStrip: View {
         HStack(spacing: 7) {
             Button(action: open) {
                 HStack(spacing: 8) {
-                    TubeSymbol(glowing: settings.enabled, palette: palette)
-                        .frame(width: 17, height: 23)
-                        .accessibilityHidden(true)
+                    TubeLighting(presentation: presentation) {
+                        TubeSymbol(intensity: $0[0], palette: palette)
+                    }
+                    .frame(width: 17, height: 23)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(strings[.ampTitle])
                             .font(.system(size: 11, weight: .semibold))
@@ -80,6 +100,7 @@ struct AmplifierStrip: View {
 
 struct AmplifierEditor: View {
     @Binding var settings: TubeSettings
+    let presentation: AmplifierPresentation
     let skin: StudioSkin
     let strings: AppStrings
     let done: () -> Void
@@ -89,14 +110,19 @@ struct AmplifierEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 17) {
             HStack(spacing: 10) {
-                TubeSymbol(glowing: settings.enabled, palette: palette)
-                    .frame(width: 19, height: 27)
-                    .accessibilityHidden(true)
+                TubeLighting(presentation: presentation) {
+                    TubeSymbol(intensity: $0[0], palette: palette)
+                }
+                .frame(width: 19, height: 27)
                 Text(strings[.ampTitle])
                     .font(.system(size: 22, weight: .semibold))
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 BypassKey(settings: $settings, skin: skin, strings: strings)
+            }
+
+            TubeLighting(presentation: presentation) { glow in
+                TubeChassis(model: settings.model, glow: glow)
             }
 
             Label(strings[.ampSignalChain], systemImage: "point.3.connected.trianglepath.dotted")
@@ -169,7 +195,7 @@ private struct BypassKey: View {
 }
 
 private struct TubeSymbol: View {
-    let glowing: Bool
+    let intensity: Double
     let palette: StudioPalette
 
     var body: some View {
@@ -178,21 +204,21 @@ private struct TubeSymbol: View {
             let glass = CGRect(x: size.width * 0.15, y: 1, width: size.width * 0.70, height: size.height * 0.79)
             let outline = Path(roundedRect: glass, cornerRadius: size.width * 0.29)
             let warmth = Color(rgb: 0xffa762)
-            if glowing {
-                context.fill(outline, with: .radialGradient(Gradient(colors: [warmth.opacity(0.53), warmth.opacity(0.04)]),
+            if intensity > 0 {
+                context.fill(outline, with: .radialGradient(Gradient(colors: [warmth.opacity(0.70 * intensity), warmth.opacity(0.04 * intensity)]),
                                                            center: CGPoint(x: x, y: glass.midY + 2),
                                                            startRadius: 1, endRadius: size.width * 0.55))
             }
-            context.stroke(outline, with: .color(glowing ? warmth : palette.secondary), lineWidth: 0.9)
+            context.stroke(outline, with: .color(intensity > 0 ? warmth.opacity(0.35 + 0.65 * intensity) : palette.secondary), lineWidth: 0.9)
             var filament = Path()
             filament.move(to: CGPoint(x: x - 2.3, y: glass.maxY - 2))
             filament.addLine(to: CGPoint(x: x - 2.3, y: glass.midY))
             filament.addLine(to: CGPoint(x: x + 2.3, y: glass.midY))
             filament.addLine(to: CGPoint(x: x + 2.3, y: glass.maxY - 2))
-            context.stroke(filament, with: .color(glowing ? warmth : palette.secondary.opacity(0.70)), lineWidth: 1)
+            context.stroke(filament, with: .color(intensity > 0 ? warmth.opacity(0.35 + 0.65 * intensity) : palette.secondary.opacity(0.70)), lineWidth: 1)
             context.fill(Path(roundedRect: CGRect(x: glass.minX - 1, y: glass.maxY - 1,
                                                   width: glass.width + 2, height: 3), cornerRadius: 0.8),
-                         with: .color(glowing ? warmth : palette.secondary))
+                         with: .color(intensity > 0 ? warmth.opacity(0.35 + 0.65 * intensity) : palette.secondary))
         }
     }
 }
