@@ -54,6 +54,7 @@ private struct StudioView: View {
     @Binding var language: AppLanguage
     @Binding var skin: StudioSkin
     let strings: AppStrings
+    @StateObject private var equalizer = EqualizerPresentation()
     @Environment(\.openWindow) private var openWindow
     private var palette: StudioPalette { skin.palette }
 
@@ -75,6 +76,10 @@ private struct StudioView: View {
             footer
         }
         .task { await media.observe() }
+        .sheet(isPresented: $equalizer.presented) {
+            EqualizerEditor(player: player, presentation: equalizer, skin: skin, strings: strings)
+                .environment(\.locale, strings.locale)
+        }
         .padding(.horizontal, 30)
         .padding(.top, 34)
         .padding(.bottom, 18)
@@ -114,14 +119,10 @@ private struct StudioView: View {
             .help(strings[.helpTitle])
             .accessibilityLabel(strings[.help])
             Button { player.toggle() } label: {
-                Label(player.enabled ? strings[.disable] : strings[.enable], systemImage: "power")
-                    .font(.system(size: 13, weight: .semibold))
-                    .frame(width: 130, height: 36)
-                    .foregroundStyle(player.enabled ? palette.accent : palette.onButton)
-                    .background(player.enabled ? palette.accent.opacity(0.10) : palette.button, in: RoundedRectangle(cornerRadius: 10))
-                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(palette.accent.opacity(0.35)))
+                DeckPowerLabel(skin: skin, enabled: player.enabled,
+                               title: strings[player.enabled ? .disable : .enable])
             }
-            .buttonStyle(.plain)
+            .buttonStyle(DeckKeyStyle(skin: skin, active: player.enabled, prominent: !player.enabled))
             .keyboardShortcut("p", modifiers: .command)
             .help(player.enabled ? strings[.disableProcessing] : strings[.enableProcessing])
         }
@@ -259,14 +260,10 @@ private struct StudioView: View {
                         Button { player.settings.profile = profile.rawValue } label: {
                             Text(strings[profile.title])
                                 .font(.system(size: 12, weight: selected ? .semibold : .medium))
-                                .foregroundStyle(selected ? palette.accent : palette.secondary)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 27)
-                                .background(selected ? palette.accent.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 6))
-                                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(selected ? palette.accent.opacity(0.19) : .clear))
-                                .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(DeckKeyStyle(skin: skin, active: selected))
                         .accessibilityAddTraits(selected ? .isSelected : [])
                     }
                 }
@@ -278,8 +275,12 @@ private struct StudioView: View {
                     .foregroundStyle(palette.secondary)
             }
             HStack(spacing: 19) {
-                adjustment(strings[.coloration], value: $player.settings.amount, range: 0...1, step: 0.01)
-                adjustment(strings[.recordNoise], value: $player.settings.noise, range: 0...1, step: 0.01)
+                DeckAdjustment(skin: skin, title: strings[.coloration],
+                               renderedValue: strings.percent(player.settings.amount),
+                               position: $player.settings.amount, accessibilityStep: 0.01)
+                DeckAdjustment(skin: skin, title: strings[.recordNoise],
+                               renderedValue: strings.percent(player.settings.noise),
+                               position: $player.settings.noise, accessibilityStep: 0.01)
             }
         }
         .padding(14)
@@ -287,20 +288,32 @@ private struct StudioView: View {
     }
 
     private var eqPanel: some View {
-        VStack(alignment: .leading, spacing: 15) {
-            HStack {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
                 section(strings[.equalizer], symbol: "slider.horizontal.3")
-                Spacer()
-                Button(strings[.reset]) { player.resetEqualizer() }
-                    .buttonStyle(.plain)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(palette.accent)
+                Spacer(minLength: 4)
+                EqualizerPresetMenu(player: player, strings: strings)
+                Button { equalizer.presented = true } label: {
+                    Image(systemName: "slider.horizontal.3")
+                        .font(.system(size: 12, weight: .semibold))
+                        .frame(width: 30, height: 24)
+                }
+                .buttonStyle(DeckKeyStyle(skin: skin))
+                .help(strings[.eqEdit])
+                .accessibilityLabel(strings[.eqEdit])
             }
-            HStack(spacing: 16) {
-                adjustment(strings[.lows], value: $player.settings.low, range: -12...12, step: 0.5, hz: strings.format(.hertz, strings.number(170)))
-                adjustment(strings[.mids], value: $player.settings.mid, range: -12...12, step: 0.5, hz: strings.format(.kilohertz, strings.number(1.1, digits: 1)))
-                adjustment(strings[.highs], value: $player.settings.high, range: -12...12, step: 0.5, hz: strings.format(.kilohertz, strings.number(4.2, digits: 1)))
+
+            Button { equalizer.presented = true } label: {
+                EqualizerPlot(bands: player.settings.bands, sampleRate: player.sampleRate, skin: skin, strings: strings)
+                    .equatable()
+                    .frame(height: 83)
+                    .padding(6)
+                    .background(palette.inset, in: RoundedRectangle(cornerRadius: 8))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(palette.border))
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel(strings[.eqEdit])
         }
         .padding(14)
         .frame(maxHeight: .infinity, alignment: .top)
@@ -318,38 +331,6 @@ private struct StudioView: View {
                 .foregroundStyle(palette.accent)
                 .frame(width: 18)
         }
-    }
-
-    private func adjustment(_ title: String, value: Binding<Double>, range: ClosedRange<Double>,
-                            step: Double, hz: String? = nil) -> some View {
-        let shown = hz == nil ? strings.percent(value.wrappedValue) :
-            gainText(value.wrappedValue)
-        return VStack(alignment: .leading, spacing: 5) {
-            HStack(spacing: 4) {
-                Text(title).foregroundStyle(palette.text)
-                Spacer(minLength: 2)
-                Text(shown)
-                    .monospacedDigit()
-                    .foregroundStyle(palette.accent)
-            }
-            .font(.system(size: 11, weight: .medium))
-            .accessibilityHidden(true)
-            Slider(value: value, in: range, step: step) { Text(title) }
-                .labelsHidden()
-                .controlSize(.small)
-                .accessibilityValue(shown)
-            if let hz {
-                Text(hz)
-                    .font(.system(size: 10))
-                    .foregroundStyle(palette.secondary)
-            }
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    private func gainText(_ value: Double) -> String {
-        let display = strings.number(value, digits: 1)
-        return strings.format(.decibel, (value > 0 ? "+" : "") + display)
     }
 
     private var statusTitle: String {
@@ -424,10 +405,13 @@ private struct StudioView: View {
         Button {
             Task { await media.control(command) }
         } label: {
-            TransportIcon(symbol: symbol, primary: command == .toggle, palette: palette)
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .semibold))
+                .frame(width: skin == .chrome ? 38 : 34, height: 29)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(DeckKeyStyle(skin: skin, active: command == .toggle, prominent: command == .toggle))
         .disabled(media.session?.commandID(for: command) == nil)
+        .opacity(media.session?.commandID(for: command) == nil ? 0.45 : 1)
         .help(label)
         .accessibilityLabel(label)
     }
@@ -468,23 +452,6 @@ private struct StudioView: View {
             player.level > 0.001 ? strings[.playingThroughOutput] : strings[.playSelectedSource]
         case .failed(let error): error.message(in: strings)
         }
-    }
-}
-
-private struct TransportIcon: View {
-    let symbol: String
-    let primary: Bool
-    let palette: StudioPalette
-    @Environment(\.isEnabled) private var enabled
-
-    var body: some View {
-        Image(systemName: symbol)
-            .font(.system(size: 13, weight: .semibold))
-            .frame(width: 34, height: 31)
-            .foregroundStyle(!enabled ? palette.secondary.opacity(0.45) : primary ? palette.onButton : palette.accent)
-            .background(enabled && primary ? palette.button : palette.accent.opacity(enabled ? 0.08 : 0.035),
-                        in: RoundedRectangle(cornerRadius: 7))
-            .contentShape(Rectangle())
     }
 }
 

@@ -10,15 +10,6 @@ struct AudioSource: Identifiable, Equatable {
     let path: String?
 }
 
-struct VinylSettings {
-    var profile: Int32 = 0
-    var amount: Double = 0.65
-    var noise: Double = 0.28
-    var low: Double = 0
-    var mid: Double = 0
-    var high: Double = 0
-}
-
 struct RouteError: Error, Equatable {
     let key: TextKey
     let status: OSStatus?
@@ -222,8 +213,10 @@ final class AudioEngine: @unchecked Sendable {
 
     func configure(_ settings: VinylSettings) {
         guard let dsp else { return }
-        vinyl_configure(dsp, settings.profile, Float(settings.amount), Float(settings.noise),
-                        Float(settings.low), Float(settings.mid), Float(settings.high))
+        let bands = settings.bands.map(\.parameters)
+        bands.withUnsafeBufferPointer {
+            vinyl_configure(dsp, settings.profile, Float(settings.amount), Float(settings.noise), $0.baseAddress, $0.count)
+        }
     }
 
     var level: Float { dsp.map(vinyl_level) ?? 0 }

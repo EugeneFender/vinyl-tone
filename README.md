@@ -4,11 +4,11 @@
 
 Vinyl Tone is a native macOS app that gives system audio or a single app the sound of a record. It applies the effect in real time through the current audio output.
 
-- Three vinyl presets with adjustable coloration and record noise, plus a three-band equalizer.
+- Three vinyl presets with adjustable coloration and record noise, plus a five-band parametric equalizer.
 - A turntable that starts and stops with audio processing and respects Reduce Motion.
 - A Now Playing panel for the active macOS media session, independent of the selected audio source.
 - A live language switcher for English, Russian, Spanish and Simplified Chinese, plus built-in help.
-- Five interface skins with different finishes and tonearm designs.
+- Five interface skins with distinct controls, finishes and tonearms.
 
 ## Install and use
 
@@ -21,15 +21,19 @@ Use the palette to switch skins. Use the globe beside the power button to change
 
 Audio is processed in memory. Some protected content may be unavailable for capture.
 
+## Parametric equalizer
+
+Open the equalizer by clicking its graph or the adjustment button. Each of the five bands has its own filter type, on/off switch, frequency (20 Hz–20 kHz), gain (±12 dB) and Q (0.25–8). Choose a bell, low shelf or high shelf. The plot shows the combined EQ response independently of the vinyl coloration. Drag the controls or enter exact values. Six presets cover Flat, Deep Bass, Vocal Clarity, Warm Tone, Air and Rock.
+
 ## Interface skins
 
-| Skin | Finish |
+| Skin | Finish and controls |
 | --- | --- |
-| Studio | Dark finish with amber accents |
-| Graphite | Dark graphite finish |
-| Porcelain | Glossy light finish |
-| Chrome | Brushed silver finish |
-| Walnut | Walnut-colored wood grain |
+| Studio | Dark finish, amber accents and horizontal sliders |
+| Graphite | Dark graphite finish, vertical faders and square keys |
+| Porcelain | Glossy light finish, thin sliders and a recessed switch |
+| Chrome | Brushed silver finish, rectangular buttons and ribbed thumbwheels |
+| Walnut | Walnut-colored wood grain, brass dials and a rocker switch |
 
 ## Build locally
 

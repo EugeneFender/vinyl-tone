@@ -7,10 +7,11 @@
 #include <string.h>
 
 #define DELAY_LENGTH 4096
-#define PI 3.14159265358979323846f
+#define PI 3.14159265358979323846
+#define DEFAULT_Q 0.7071067811865476
 
-typedef struct { float b0, b1, b2, a1, a2; } Coefficients;
-typedef struct { float z1, z2; } FilterState;
+typedef struct { double b0, b1, b2, a1, a2; } Coefficients;
+typedef struct { double z1, z2; } FilterState;
 typedef enum { HIGH_PASS, LOW_PASS, LOW_SHELF, BELL, HIGH_SHELF } FilterKind;
 
 typedef struct {
@@ -23,13 +24,22 @@ static const Profile profiles[] = {
     {115,  5600, 0.66f, 0.00065f, 1.00f, 0.5f, -3.5f }
 };
 
+typedef struct {
+    Coefficients filters[VINYL_EQ_BANDS];
+    FilterState history[2][VINYL_EQ_BANDS];
+    unsigned count;
+} Equalizer;
+
 struct VinylDSP {
     double rate;
-    _Atomic uint64_t settings;
-    uint64_t applied;
+    _Atomic uint64_t revision, settings, bands[VINYL_EQ_BANDS];
+    uint64_t applied_revision, applied_settings, applied_bands[VINYL_EQ_BANDS];
     _Atomic float level;
-    Coefficients filters[5];
-    FilterState history[2][5];
+    Coefficients filters[4];
+    FilterState history[2][4];
+    Equalizer equalizers[2];
+    unsigned active_eq, fade_left, fade_length;
+    bool initialized_eq;
     float delay[2][DELAY_LENGTH];
     unsigned cursor;
     uint32_t random;
@@ -38,35 +48,61 @@ struct VinylDSP {
     float phase_step, flutter_step;
 };
 
-static unsigned encode(float value, float scale, float offset) {
-    return (unsigned)lroundf(value * scale + offset);
+static float clamp(float value, float lower, float upper) {
+    return fminf(upper, fmaxf(lower, value));
+}
+
+static uint64_t encode_band(VinylEQBand band) {
+    if (!band.enabled || fabsf(band.gain) < 0.05f) return 0;
+    return (uint64_t)lroundf(clamp(band.frequency, 20, 20000))
+        | (uint64_t)lroundf(clamp(band.gain, -12, 12) * 10 + 120) << 16
+        | (uint64_t)lroundf(clamp(band.q, 0.25f, 8) * 100) << 24
+        | (uint64_t)(band.kind >= 0 && band.kind <= 2 ? band.kind : 0) << 34;
+}
+
+static VinylEQBand decode_band(uint64_t word) {
+    return (VinylEQBand){
+        .kind = (int)((word >> 34) & 3),
+        .frequency = (float)(word & 65535),
+        .gain = ((float)((word >> 16) & 255) - 120) / 10,
+        .q = (float)((word >> 24) & 1023) / 100,
+        .enabled = word != 0
+    };
 }
 
 void vinyl_configure(VinylDSP *dsp, int profile, float amount, float noise,
-                     float low, float mid, float high) {
+                     const VinylEQBand *bands, size_t count) {
     uint64_t settings = (uint64_t)(profile >= 0 && profile < 3 ? profile : 0)
-        | (uint64_t)encode(amount, 100, 0) << 2
-        | (uint64_t)encode(noise, 100, 0) << 9
-        | (uint64_t)encode(low, 10, 120) << 16
-        | (uint64_t)encode(mid, 10, 120) << 24
-        | (uint64_t)encode(high, 10, 120) << 32;
-    atomic_store_explicit(&dsp->settings, settings, memory_order_relaxed);
+        | (uint64_t)lroundf(clamp(amount, 0, 1) * 100) << 2
+        | (uint64_t)lroundf(clamp(noise, 0, 1) * 100) << 9;
+
+    // Configuration has a single writer on the control queue. The render callback
+    // keeps the previous complete snapshot if the writer is in the middle of an update.
+    atomic_fetch_add(&dsp->revision, 1);
+    atomic_store(&dsp->settings, settings);
+    for (size_t i = 0; i < VINYL_EQ_BANDS; i++) {
+        atomic_store(&dsp->bands[i], i < count ? encode_band(bands[i]) : 0);
+    }
+    atomic_fetch_add(&dsp->revision, 1);
 }
 
 VinylDSP *vinyl_create(double rate) {
-    if (rate < 8000 || rate > 384000) return NULL;
+    if (!isfinite(rate) || rate < 8000 || rate > 384000) return NULL;
     VinylDSP *dsp = calloc(1, sizeof(*dsp));
     if (!dsp) return NULL;
     dsp->rate = rate;
     dsp->random = 0x93ad621c;
-    dsp->applied = UINT64_MAX;
+    dsp->applied_revision = UINT64_MAX;
+    dsp->applied_settings = UINT64_MAX;
+    dsp->fade_length = (unsigned)(0.018 * rate);
     dsp->smoothing = 1 - expf(-1 / (0.025f * (float)rate));
     dsp->release = expf(-1 / (0.16f * (float)rate));
     dsp->phase_step = 0.47f / (float)rate;
     dsp->flutter_step = 4.9f / (float)rate;
+    atomic_init(&dsp->revision, 0);
     atomic_init(&dsp->settings, 0);
     atomic_init(&dsp->level, 0);
-    vinyl_configure(dsp, 0, 0, 0, 0, 0, 0);
+    for (unsigned i = 0; i < VINYL_EQ_BANDS; i++) atomic_init(&dsp->bands[i], 0);
     return dsp;
 }
 
@@ -76,28 +112,27 @@ float vinyl_level(const VinylDSP *dsp) {
     return atomic_load_explicit(&dsp->level, memory_order_relaxed);
 }
 
-static Coefficients coefficients(FilterKind kind, float hz, float gain, float rate) {
-    float w = 2 * PI * fminf(hz, rate * 0.44f) / rate;
-    float c = cosf(w), s = sinf(w), a = powf(10, gain / 40);
-    float alpha = s / 1.41421356f;
-    float b0, b1, b2, a0, a1, a2;
+static Coefficients coefficients(FilterKind kind, double hz, double gain, double q, double rate) {
+    double w = 2 * PI * fmin(hz, rate * 0.48) / rate;
+    double c = cos(w), sine = sin(w), a = pow(10, gain / 40);
+    double alpha = sine / (2 * q);
+    double b0, b1, b2, a0, a1, a2;
     switch (kind) {
     case HIGH_PASS:
     case LOW_PASS: {
-        float sign = kind == HIGH_PASS ? -1 : 1;
+        double sign = kind == HIGH_PASS ? -1 : 1;
         b0 = (1 - sign * c) / 2;
         b1 = sign * b0 * 2;
         b2 = b0; a0 = 1 + alpha; a1 = -2 * c; a2 = 1 - alpha;
         break;
     }
     case BELL:
-        alpha = s / 1.6f;
         b0 = 1 + alpha * a; b1 = -2 * c; b2 = 1 - alpha * a;
         a0 = 1 + alpha / a; a1 = b1; a2 = 1 - alpha / a;
         break;
     default: {
-        float sign = kind == LOW_SHELF ? 1 : -1;
-        float plus = a + 1, minus = a - 1, root = 2 * sqrtf(a) * alpha;
+        double sign = kind == LOW_SHELF ? 1 : -1;
+        double plus = a + 1, minus = a - 1, root = 2 * sqrt(a) * alpha;
         b0 = a * (plus - sign * minus * c + root);
         b1 = 2 * sign * a * (minus - sign * plus * c);
         b2 = a * (plus - sign * minus * c - root);
@@ -110,32 +145,82 @@ static Coefficients coefficients(FilterKind kind, float hz, float gain, float ra
     return (Coefficients){b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0};
 }
 
-static void apply_settings(VinylDSP *dsp) {
-    uint64_t settings = atomic_load_explicit(&dsp->settings, memory_order_relaxed);
-    if (settings == dsp->applied) return;
-    dsp->applied = settings;
-    Profile p = profiles[settings & 3];
-    float amount = (float)((settings >> 2) & 127) / 100;
-    float low = ((float)((settings >> 16) & 255) - 120) / 10;
-    float mid = ((float)((settings >> 24) & 255) - 120) / 10;
-    float high = ((float)((settings >> 32) & 255) - 120) / 10;
-    dsp->target_amount = amount;
-    dsp->target_noise = (float)((settings >> 9) & 127) / 100 * p.noise;
-    dsp->wow = p.wow * (float)dsp->rate;
-    dsp->drive = p.drive;
-    float rate = (float)dsp->rate;
-    dsp->filters[0] = coefficients(HIGH_PASS, p.low_cut, 0, rate);
-    dsp->filters[1] = coefficients(LOW_PASS, p.high_cut, 0, rate);
-    dsp->filters[2] = coefficients(LOW_SHELF, 170, low + p.bass * amount, rate);
-    dsp->filters[3] = coefficients(BELL, 1100, mid, rate);
-    dsp->filters[4] = coefficients(HIGH_SHELF, 4200, high + p.treble * amount, rate);
+static Coefficients band_coefficients(VinylEQBand band, double rate) {
+    FilterKind kind = band.kind == 1 ? LOW_SHELF : band.kind == 2 ? HIGH_SHELF : BELL;
+    return coefficients(kind, band.frequency, band.gain, band.q, rate);
 }
 
-static float filter(float sample, Coefficients c, FilterState *state) {
-    float output = c.b0 * sample + state->z1;
+static void apply_settings(VinylDSP *dsp) {
+    if (dsp->fade_left != 0) return;
+
+    uint64_t revision = atomic_load(&dsp->revision);
+    if ((revision & 1) || revision == dsp->applied_revision) return;
+    uint64_t settings = atomic_load(&dsp->settings);
+    uint64_t bands[VINYL_EQ_BANDS];
+    for (unsigned i = 0; i < VINYL_EQ_BANDS; i++) bands[i] = atomic_load(&dsp->bands[i]);
+    if (revision != atomic_load(&dsp->revision)) return;
+    dsp->applied_revision = revision;
+
+    if (settings != dsp->applied_settings) {
+        dsp->applied_settings = settings;
+        Profile p = profiles[settings & 3];
+        float amount = (float)((settings >> 2) & 127) / 100;
+        dsp->target_amount = amount;
+        dsp->target_noise = (float)((settings >> 9) & 127) / 100 * p.noise;
+        dsp->wow = p.wow * (float)dsp->rate;
+        dsp->drive = p.drive;
+        dsp->filters[0] = coefficients(HIGH_PASS, p.low_cut, 0, DEFAULT_Q, dsp->rate);
+        dsp->filters[1] = coefficients(LOW_PASS, p.high_cut, 0, DEFAULT_Q, dsp->rate);
+        dsp->filters[2] = coefficients(LOW_SHELF, 170, p.bass * amount, DEFAULT_Q, dsp->rate);
+        dsp->filters[3] = coefficients(HIGH_SHELF, 4200, p.treble * amount, DEFAULT_Q, dsp->rate);
+    }
+
+    if (!dsp->initialized_eq || memcmp(bands, dsp->applied_bands, sizeof(bands)) != 0) {
+        unsigned slot = dsp->initialized_eq ? dsp->active_eq ^ 1 : dsp->active_eq;
+        Equalizer *equalizer = &dsp->equalizers[slot];
+        memset(equalizer, 0, sizeof(*equalizer));
+        for (unsigned i = 0; i < VINYL_EQ_BANDS; i++) {
+            VinylEQBand band = decode_band(bands[i]);
+            if (band.enabled) equalizer->filters[equalizer->count++] = band_coefficients(band, dsp->rate);
+        }
+        memcpy(dsp->applied_bands, bands, sizeof(bands));
+        if (dsp->initialized_eq) dsp->fade_left = dsp->fade_length;
+        dsp->initialized_eq = true;
+    }
+}
+
+static double filter(double sample, Coefficients c, FilterState *state) {
+    double output = c.b0 * sample + state->z1;
     state->z1 = c.b1 * sample - c.a1 * output + state->z2;
     state->z2 = c.b2 * sample - c.a2 * output;
     return output;
+}
+
+static double equalize(Equalizer *eq, double sample, unsigned channel) {
+    for (unsigned i = 0; i < eq->count; i++) sample = filter(sample, eq->filters[i], &eq->history[channel][i]);
+    return sample;
+}
+
+void vinyl_eq_response(const VinylEQBand *bands, size_t count, double sample_rate,
+                       const double *frequencies, float *decibels, size_t points) {
+    Coefficients filters[VINYL_EQ_BANDS];
+    unsigned length = 0;
+    for (size_t i = 0; i < count && i < VINYL_EQ_BANDS; i++) {
+        VinylEQBand band = decode_band(encode_band(bands[i]));
+        if (band.enabled) filters[length++] = band_coefficients(band, sample_rate);
+    }
+    for (size_t i = 0; i < points; i++) {
+        double w = 2 * PI * fmin(frequencies[i], sample_rate * 0.499) / sample_rate;
+        double c1 = cos(w), c2 = cos(2 * w), s1 = sin(w), s2 = sin(2 * w);
+        double gain = 0;
+        for (unsigned j = 0; j < length; j++) {
+            Coefficients c = filters[j];
+            double num = hypot(c.b0 + c.b1 * c1 + c.b2 * c2, c.b1 * s1 + c.b2 * s2);
+            double den = hypot(1 + c.a1 * c1 + c.a2 * c2, c.a1 * s1 + c.a2 * s2);
+            gain += 20 * log10(fmax(1e-10, num) / fmax(1e-10, den));
+        }
+        decibels[i] = (float)gain;
+    }
 }
 
 static float random_sample(VinylDSP *dsp) {
@@ -159,9 +244,15 @@ static float render(VinylDSP *dsp, float input, unsigned ch, float delay, float 
     float colored = filter(sample, dsp->filters[0], &dsp->history[ch][0]);
     colored = filter(colored, dsp->filters[1], &dsp->history[ch][1]);
     sample += dsp->amount * (colored - sample);
-    for (int i = 2; i < 5; i++) sample = filter(sample, dsp->filters[i], &dsp->history[ch][i]);
-    sample /= 1 + dsp->drive * dsp->amount * fabsf(sample);
-    return fminf(1, fmaxf(-1, sample + grit));
+    for (unsigned i = 2; i < 4; i++) sample = (float)filter(sample, dsp->filters[i], &dsp->history[ch][i]);
+    double output = equalize(&dsp->equalizers[dsp->active_eq], sample, ch);
+    if (dsp->fade_left) {
+        double next = equalize(&dsp->equalizers[dsp->active_eq ^ 1], sample, ch);
+        float mix = 1 - (float)dsp->fade_left / dsp->fade_length;
+        output += (next - output) * mix;
+    }
+    output /= 1 + dsp->drive * dsp->amount * fabs(output);
+    return (float)fmin(1, fmax(-1, output + grit));
 }
 
 typedef struct {
@@ -230,6 +321,7 @@ OSStatus vinyl_io(AudioObjectID device, const AudioTimeStamp *now,
         out_l.samples[i * out_l.stride] = out_r.count ? l : 0.5f * (l + r);
         if (i < out_r.count) out_r.samples[i * out_r.stride] = r;
         dsp->cursor = (dsp->cursor + 1) & (DELAY_LENGTH - 1);
+        if (dsp->fade_left && --dsp->fade_left == 0) dsp->active_eq ^= 1;
     }
     meter = fmaxf(peak, meter * powf(dsp->release, (float)out_l.count));
     dsp->meter = meter;

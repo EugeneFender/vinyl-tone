@@ -31,6 +31,7 @@ final class Player: ObservableObject {
     @Published private(set) var state = State.off
     @Published private(set) var enabled = false
     @Published private(set) var level = 0.0
+    @Published private(set) var sampleRate = 48_000.0
     @Published private(set) var sources: [AudioSource] = [.system]
     @Published private(set) var selection: AudioSource = .system
     @Published var settings = VinylSettings() {
@@ -57,11 +58,7 @@ final class Player: ObservableObject {
                 AudioSource(id: id, name: defaults.string(forKey: "sourceName") ?? "",
                             pid: nil, bundleID: nil, path: nil)
         }
-        if let values = defaults.dictionary(forKey: "vinylSettings") as? [String: Double] {
-            settings = VinylSettings(profile: VinylProfile(rawValue: Int32(values["profile"] ?? 0))?.rawValue ?? 0,
-                                     amount: values["amount"] ?? 0.65, noise: values["noise"] ?? 0.28,
-                                     low: values["low"] ?? 0, mid: values["mid"] ?? 0, high: values["high"] ?? 0)
-        }
+        settings = VinylSettings.load(from: defaults)
         let timer = Timer(timeInterval: 0.085, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
@@ -92,13 +89,13 @@ final class Player: ObservableObject {
         }
     }
 
-    func resetEqualizer() {
-        var flat = settings
-        flat.low = 0
-        flat.mid = 0
-        flat.high = 0
-        settings = flat
+    var eqPreset: EQPreset? { EQPreset.allCases.first { $0.bands == settings.bands } }
+
+    func useEqualizerPreset(_ preset: EQPreset) {
+        settings.bands = preset.bands
     }
+
+    func resetEqualizer() { useEqualizerPreset(.flat) }
 
     func openAudioPrivacy() {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
@@ -107,8 +104,9 @@ final class Player: ObservableObject {
     }
 
     private func saveSettings() {
-        defaults.set(["profile": Double(settings.profile), "amount": settings.amount, "noise": settings.noise,
-                      "low": settings.low, "mid": settings.mid, "high": settings.high], forKey: "vinylSettings")
+        if let data = try? JSONEncoder().encode(settings) {
+            defaults.set(data, forKey: "vinylSettingsV2")
+        }
     }
 
     private func refreshSources() {
@@ -172,6 +170,7 @@ final class Player: ObservableObject {
             }
             let signal = Double(engine.level)
             let status = result
+            let rate = engine.route?.rate
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.sampling = false
@@ -181,6 +180,7 @@ final class Player: ObservableObject {
                     self.level = 0
                 }
                 if self.state != status { self.state = status }
+                if let rate, self.sampleRate != rate { self.sampleRate = rate }
                 if abs(self.level - signal) > 0.004 || signal == 0 && self.level != 0 {
                     self.level = signal
                 }

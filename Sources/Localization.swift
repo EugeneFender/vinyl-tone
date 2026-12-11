@@ -96,6 +96,27 @@ enum TextKey: String, CaseIterable {
     case materialWalnut
     case helpAppearance
     case helpAppearanceText
+    case eqParametric
+    case eqPreset
+    case eqCustom
+    case eqFlat
+    case eqBass
+    case eqVocals
+    case eqWarm
+    case eqAir
+    case eqRock
+    case eqEdit
+    case eqBand
+    case eqShape
+    case eqBell
+    case eqLowShelf
+    case eqHighShelf
+    case eqBandEnabled
+    case eqFrequency
+    case eqGain
+    case eqQ
+    case eqWidthHint
+    case eqDone
 }
 
 enum AppLanguage: String, CaseIterable, Identifiable {
