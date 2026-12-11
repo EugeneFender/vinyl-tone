@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key><string>ru</string>
+    <key>CFBundleDisplayName</key><string>Vinyl Tone</string>
+    <key>CFBundleExecutable</key><string>VinylTone</string>
+    <key>CFBundleIconFile</key><string>VinylTone.icns</string>
+    <key>CFBundleIdentifier</key><string>app.vinyltone.studio</string>
+    <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+    <key>CFBundleName</key><string>Vinyl Tone</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>1.1</string>
+    <key>CFBundleVersion</key><string>2</string>
+    <key>LSApplicationCategoryType</key><string>public.app-category.music</string>
+    <key>LSMinimumSystemVersion</key><string>14.2</string>
+    <key>NSAudioCaptureUsageDescription</key>
+    <string>Vinyl Tone обрабатывает выбранный системный звук в реальном времени и выводит его через ваши динамики или наушники.</string>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>Vinyl Tone показывает текущий трек и управляет воспроизведением в выбранном плеере.</string>
+    <key>NSHighResolutionCapable</key><true/>
+</dict>
+</plist>

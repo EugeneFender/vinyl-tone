@@ -1,0 +1,158 @@
+import SwiftUI
+
+struct TurntableMotion {
+    static let transitionDuration = 0.95
+    private static let turnStart = 0.63
+    private static let degreesPerSecond = 200.0
+
+    private var progress = 0.0
+    private var angle = 0.0
+    private var anchor = 0.0
+    private var engaged = false
+
+    struct Frame {
+        var progress: Double
+        var angle: Double
+
+        var swing: Double { TurntableMotion.smooth((progress - 0.05) / 0.38) }
+        var lowering: Double { TurntableMotion.smooth((progress - 0.43) / 0.20) }
+    }
+
+    mutating func setEngaged(_ value: Bool, at time: Double) {
+        let current = frame(at: time)
+        progress = current.progress
+        angle = current.angle
+        anchor = time
+        engaged = value
+    }
+
+    func frame(at time: Double) -> Frame {
+        let duration = Self.transitionDuration
+        let elapsed = max(0, time - anchor)
+        let direction = engaged ? 1.0 : -1.0
+        let position = progress + direction * elapsed / duration
+        let clamped = min(1, max(0, position))
+        let ramp = direction * duration * (Self.integral(clamped) - Self.integral(progress))
+        let fullSpeed = engaged ? max(0, position - 1) * duration : 0
+        let rotation = (angle + (ramp + fullSpeed) * Self.degreesPerSecond).truncatingRemainder(dividingBy: 360)
+        return Frame(progress: clamped, angle: rotation)
+    }
+
+    private static func smooth(_ value: Double) -> Double {
+        let t = min(1, max(0, value))
+        return t * t * (3 - 2 * t)
+    }
+
+    private static func integral(_ progress: Double) -> Double {
+        let span = 1 - turnStart
+        let t = max(0, (progress - turnStart) / span)
+        return span * t * t * t * (1 - t / 2)
+    }
+}
+
+@MainActor
+private final class TurntableAnimation: ObservableObject {
+    @Published private(set) var parked = true
+    private var motion = TurntableMotion()
+
+    func frame() -> TurntableMotion.Frame {
+        motion.frame(at: ProcessInfo.processInfo.systemUptime)
+    }
+
+    func update(engaged: Bool) async {
+        motion.setEngaged(engaged, at: ProcessInfo.processInfo.systemUptime)
+        if engaged {
+            parked = false
+        } else if !parked {
+            try? await Task.sleep(for: .seconds(TurntableMotion.transitionDuration + 0.04))
+            if !Task.isCancelled { parked = true }
+        }
+    }
+}
+
+struct TurntableView<Record: View>: View {
+    let engaged: Bool
+    let record: Record
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @StateObject private var animation = TurntableAnimation()
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || animation.parked)) { _ in
+            let frame = reduceMotion
+                ? TurntableMotion.Frame(progress: engaged ? 1 : 0, angle: 0)
+                : animation.frame()
+            ZStack(alignment: .topLeading) {
+                record
+                    .frame(width: 261, height: 261)
+                    .rotationEffect(.degrees(frame.angle))
+                    .shadow(color: .black.opacity(0.58), radius: 15, y: 10)
+                    .position(x: 135, y: 145)
+                Tonearm(swing: frame.swing, lowering: frame.lowering)
+            }
+            .frame(width: 305, height: 286)
+        }
+        .task(id: engaged) { await animation.update(engaged: engaged) }
+        .accessibilityHidden(true)
+    }
+}
+
+private struct Tonearm: View {
+    let swing: Double
+    let lowering: Double
+
+    var body: some View {
+        Canvas { context, _ in
+            let pivot = CGPoint(x: 263, y: 49)
+            let rest = CGPoint(x: 272, y: 170)
+            func circle(center: CGPoint, radius: CGFloat) -> Path {
+                Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius,
+                                       width: 2 * radius, height: 2 * radius))
+            }
+
+            context.fill(circle(center: rest, radius: 9), with: .color(.black.opacity(0.65)))
+            context.stroke(circle(center: rest, radius: 9), with: .color(.white.opacity(0.12)), lineWidth: 1)
+            context.fill(circle(center: pivot, radius: 24).offsetBy(dx: 0, dy: 5), with: .color(.black.opacity(0.55)))
+            context.fill(circle(center: pivot, radius: 22), with: .linearGradient(
+                Gradient(colors: [Color(white: 0.29), Color(white: 0.10)]),
+                startPoint: CGPoint(x: 251, y: 29), endPoint: CGPoint(x: 275, y: 71)
+            ))
+            context.stroke(circle(center: pivot, radius: 22), with: .color(.white.opacity(0.19)), lineWidth: 1)
+            context.fill(circle(center: pivot, radius: 14), with: .color(Color(white: 0.11)))
+            context.stroke(circle(center: pivot, radius: 14), with: .color(.white.opacity(0.08)), lineWidth: 1)
+
+            var arm = context
+            arm.translateBy(x: pivot.x, y: pivot.y)
+            arm.rotate(by: .degrees(20.8 * swing))
+            let lift = lowering * 3
+            var tube = Path()
+            tube.move(to: CGPoint(x: 0, y: -14))
+            tube.addLine(to: CGPoint(x: 0, y: 105))
+            tube.addQuadCurve(to: CGPoint(x: 10, y: 143), control: CGPoint(x: 0, y: 125))
+            tube.addLine(to: CGPoint(x: 18, y: 163 + lift))
+            let shadow = StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round)
+            arm.stroke(tube.offsetBy(dx: 3 - 2 * lowering, dy: 5 - 3 * lowering),
+                       with: .color(.black.opacity(0.55)), style: shadow)
+            arm.stroke(tube, with: .linearGradient(
+                Gradient(colors: [Color(white: 0.73), Color(white: 0.36), Color(white: 0.63)]),
+                startPoint: CGPoint(x: -6, y: 0), endPoint: CGPoint(x: 18, y: 139)
+            ), style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
+            arm.stroke(tube.offsetBy(dx: -1.1, dy: 0), with: .color(.white.opacity(0.36)),
+                       style: StrokeStyle(lineWidth: 0.9, lineCap: .round))
+            arm.fill(Path(roundedRect: CGRect(x: -9, y: -27, width: 18, height: 29), cornerRadius: 5),
+                     with: .linearGradient(Gradient(colors: [Color(white: 0.39), Color(white: 0.13)]),
+                                           startPoint: CGPoint(x: -9, y: -23), endPoint: CGPoint(x: 9, y: -1)))
+            arm.fill(circle(center: .zero, radius: 6), with: .color(Color(white: 0.52)))
+            arm.stroke(circle(center: .zero, radius: 6), with: .color(.white.opacity(0.3)), lineWidth: 1)
+
+            arm.translateBy(x: 18, y: 161 + lift)
+            arm.rotate(by: .degrees(-16))
+            arm.fill(Path(roundedRect: CGRect(x: -10, y: 0, width: 20, height: 24), cornerRadius: 4),
+                     with: .color(Color(red: 0.12, green: 0.13, blue: 0.14)))
+            arm.stroke(Path(roundedRect: CGRect(x: -10, y: 0, width: 20, height: 24), cornerRadius: 4),
+                       with: .color(.white.opacity(0.25)), lineWidth: 1)
+            arm.fill(Path(roundedRect: CGRect(x: -7, y: 16, width: 14, height: 7), cornerRadius: 2),
+                     with: .color(Color(red: 0.83, green: 0.50, blue: 0.28)))
+            arm.fill(circle(center: CGPoint(x: 0, y: 6), radius: 1.6), with: .color(Color(white: 0.58)))
+        }
+    }
+}
