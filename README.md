@@ -6,7 +6,7 @@ Vinyl Tone is a native macOS app that gives system audio or a single app the sou
 
 - Three vinyl presets with adjustable coloration and record noise, plus a five-band parametric equalizer.
 - A turntable that starts and stops with audio processing and respects Reduce Motion.
-- A Now Playing panel for the active macOS media session, independent of the selected audio source.
+- A Now Playing panel for the active macOS media session, independent of the selected audio source. Cover art appears in the panel and on the spinning record when the player supplies it.
 - A live language switcher for English, Russian, Spanish and Simplified Chinese, plus built-in help.
 - Five interface skins with distinct controls, finishes and tonearms.
 

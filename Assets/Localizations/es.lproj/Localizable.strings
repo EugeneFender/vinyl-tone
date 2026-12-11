@@ -75,7 +75,7 @@
 "helpEffects" = "Vinilo y ecualizador";
 "helpEffectsText" = "Hi-Fi conserva un rango amplio, Cálido suaviza los agudos y refuerza los graves, y Vintage estrecha el rango y acentúa la variación de tono. Coloración ajusta la intensidad del preajuste. El ruido del vinilo y la ecualización se ajustan por separado. El ecualizador de cinco bandas incluye ajustes predefinidos y deja elegir la frecuencia, la ganancia, el Q y el tipo de filtro de cada banda. La curva muestra su respuesta sin el efecto de vinilo.";
 "helpMedia" = "Controles multimedia del sistema";
-"helpMediaText" = "En reproducción sigue la sesión multimedia activa de macOS, la misma que controlan las teclas multimedia. Funciona con independencia de la fuente del efecto de vinilo. Los datos y botones disponibles dependen de lo que el reproductor comparta con macOS.";
+"helpMediaText" = "En reproducción sigue la sesión multimedia activa de macOS, la misma que controlan las teclas multimedia. Funciona con independencia de la fuente del efecto de vinilo. Los datos y botones disponibles dependen de lo que el reproductor comparta con macOS. Si el reproductor comparte la portada, se muestra en el panel y en la etiqueta del disco.";
 "helpTroubleshoot" = "Si no se oye el audio";
 "helpTroubleshootText" = "Comprueba que la fuente seleccionada esté reproduciendo audio y que la salida correcta esté seleccionada en los ajustes de sonido. En Acceso al audio, permite que Vinyl Tone grabe el audio del sistema y vuelve a abrir la aplicación. Es posible que parte del contenido protegido no se pueda capturar.";
 "helpLanguage" = "Idioma de la interfaz";

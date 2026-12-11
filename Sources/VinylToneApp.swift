@@ -182,7 +182,7 @@ private struct StudioView: View {
                     .fill(palette.accent.opacity(player.state == .active ? 0.16 : 0.09))
                     .frame(width: 223, height: 223)
                     .blur(radius: 34)
-                TurntableView(engaged: player.enabled, skin: skin, record: RecordView(skin: skin))
+                TurntableView(engaged: player.enabled, skin: skin, record: RecordView(skin: skin, artwork: media.artwork))
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityHidden(true)
@@ -347,12 +347,7 @@ private struct StudioView: View {
         let session = media.session
         let title = session?.title ?? ""
         return HStack(spacing: 13) {
-            Image(systemName: "music.note")
-                .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(palette.accent)
-                .frame(width: 38, height: 38)
-                .background(palette.accent.opacity(0.09), in: RoundedRectangle(cornerRadius: 8))
-                .accessibilityHidden(true)
+            mediaThumbnail
             VStack(alignment: .leading, spacing: 3) {
                 Text(title.isEmpty ? strings[.nowPlaying] : title)
                     .font(.system(size: 14, weight: .semibold))
@@ -387,13 +382,32 @@ private struct StudioView: View {
         .modifier(Panel(palette: palette))
     }
 
+    private var mediaThumbnail: some View {
+        let shape = RoundedRectangle(cornerRadius: 8)
+        return ZStack {
+            shape.fill(palette.accent.opacity(0.09))
+            if let artwork = media.artwork {
+                Image(decorative: artwork, scale: 1)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                Image(systemName: "music.note")
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(palette.accent)
+            }
+        }
+        .frame(width: 38, height: 38)
+        .clipShape(shape)
+        .accessibilityHidden(true)
+    }
+
     private var mediaDetail: String {
         if media.commandFailed { return strings[.mediaCommandFailed] }
         switch media.status {
         case .connecting: return strings[.mediaConnecting]
         case .waiting: return strings[.mediaWaiting]
         case .unavailable: return strings[.mediaUnavailable]
-        case .active(let session):
+        case .active(let session, _):
             let detail = [session.artist, session.album].compactMap { $0 }.filter { !$0.isEmpty }
                 .joined(separator: " · ")
             if !detail.isEmpty { return detail }
@@ -489,6 +503,7 @@ private struct Meter: View {
 
 private struct RecordView: View {
     let skin: StudioSkin
+    let artwork: CGImage?
 
     var body: some View {
         Canvas { context, size in
@@ -541,17 +556,28 @@ private struct RecordView: View {
             let label = radius * 0.31
             context.fill(ring(label), with: .linearGradient(Gradient(colors: skin.labelColors), startPoint: CGPoint(x: center.x - label, y: center.y - label),
             endPoint: CGPoint(x: center.x + label, y: center.y + label)))
-            context.stroke(ring(label - 4), with: .color(.black.opacity(0.26)), lineWidth: 0.6)
-            let labelInk = Color(rgb: skin == .studio ? 0x451f0e : 0x20211e)
-            context.draw(Text("VT").font(.system(size: 18, weight: .semibold, design: .serif))
-                .tracking(0.6).foregroundStyle(labelInk), at: CGPoint(x: center.x, y: center.y - 15))
+            if let artwork {
+                var printContext = context
+                printContext.clip(to: ring(label))
+                let scale = 2 * label / CGFloat(min(artwork.width, artwork.height))
+                let width = CGFloat(artwork.width) * scale
+                let height = CGFloat(artwork.height) * scale
+                let bounds = CGRect(x: center.x - width / 2, y: center.y - height / 2, width: width, height: height)
+                printContext.draw(Image(decorative: artwork, scale: 1).interpolation(.high), in: bounds)
+                context.stroke(ring(label - 0.5), with: .color(.white.opacity(0.19)), lineWidth: 0.7)
+            } else {
+                context.stroke(ring(label - 4), with: .color(.black.opacity(0.26)), lineWidth: 0.6)
+                let labelInk = Color(rgb: skin == .studio ? 0x451f0e : 0x20211e)
+                context.draw(Text("VT").font(.system(size: 18, weight: .semibold, design: .serif))
+                    .tracking(0.6).foregroundStyle(labelInk), at: CGPoint(x: center.x, y: center.y - 15))
+                for y in [13.0, 16.0, 19.0] {
+                    let width = y == 19 ? 10.0 : 23.0
+                    let mark = CGRect(x: center.x - width / 2, y: center.y + y, width: width, height: 0.55)
+                    context.fill(Path(mark), with: .color(labelInk.opacity(0.60)))
+                }
+            }
             context.fill(ring(5), with: .color(.black.opacity(0.30)))
             context.fill(ring(2.7), with: .color(Color(rgb: 0x0d1013)))
-            for y in [13.0, 16.0, 19.0] {
-                let width = y == 19 ? 10.0 : 23.0
-                let mark = CGRect(x: center.x - width / 2, y: center.y + y, width: width, height: 0.55)
-                context.fill(Path(mark), with: .color(labelInk.opacity(0.60)))
-            }
         }
     }
 }

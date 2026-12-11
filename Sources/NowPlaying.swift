@@ -1,4 +1,5 @@
 import AppKit
+import ImageIO
 import SwiftUI
 
 enum MediaCommand {
@@ -7,8 +8,8 @@ enum MediaCommand {
     case next
 }
 
-struct SystemMedia: Decodable, Equatable {
-    struct Command: Decodable, Equatable {
+struct SystemMedia: Decodable, Equatable, Sendable {
+    struct Command: Decodable, Equatable, Sendable {
         let id: Int
         let enabled: Bool?
     }
@@ -40,7 +41,56 @@ struct SystemMedia: Decodable, Equatable {
 private struct MediaUpdate: Decodable {
     let type: String
     let diff: Bool
-    let payload: SystemMedia
+    let payload: Payload
+
+    struct Payload: Decodable {
+        let session: SystemMedia
+        let artworkData: String?
+
+        private enum CodingKeys: CodingKey { case artworkData }
+
+        init(from decoder: Decoder) throws {
+            session = try SystemMedia(from: decoder)
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            artworkData = try? container.decodeIfPresent(String.self, forKey: .artworkData)
+        }
+    }
+}
+
+private actor MediaStreamDecoder {
+    private let decoder = JSONDecoder()
+    private var encodedArtwork: String?
+    private var thumbnail: CGImage?
+
+    func decode(_ line: String) -> (session: SystemMedia, artwork: CGImage?)? {
+        guard let update = try? decoder.decode(MediaUpdate.self, from: Data(line.utf8)),
+              update.type == "data", !update.diff else { return nil }
+
+        let session = update.payload.session
+        let encoded = update.payload.artworkData.flatMap { value in
+            value.utf8.count <= 12 * 1024 * 1024 ? value : nil
+        }
+        let artwork = session.sourceIdentifier == nil ? nil : encoded
+        if artwork != encodedArtwork {
+            encodedArtwork = artwork
+            thumbnail = artwork.flatMap(Self.makeThumbnail)
+        }
+        return (session, thumbnail)
+    }
+
+    private static func makeThumbnail(_ encoded: String) -> CGImage? {
+        guard let data = Data(base64Encoded: encoded),
+              let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary)
+        else { return nil }
+
+        let options = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: 256
+        ] as CFDictionary
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options)
+    }
 }
 
 @MainActor
@@ -48,7 +98,7 @@ final class NowPlaying: ObservableObject {
     enum Status {
         case connecting
         case waiting
-        case active(SystemMedia)
+        case active(SystemMedia, artwork: CGImage?)
         case unavailable
     }
 
@@ -59,7 +109,12 @@ final class NowPlaying: ObservableObject {
     private var observing = false
 
     var session: SystemMedia? {
-        if case .active(let session) = status { return session }
+        if case .active(let session, _) = status { return session }
+        return nil
+    }
+
+    var artwork: CGImage? {
+        if case .active(_, let artwork) = status { return artwork }
         return nil
     }
 
@@ -77,8 +132,7 @@ final class NowPlaying: ObservableObject {
         status = .connecting
         defer { observing = false }
 
-        guard let process = makeProcess(["stream", "--no-diff", "--no-artwork",
-                                         "--allow-missing-title", "--debounce=100"]) else {
+        guard let process = makeProcess(["stream", "--no-diff", "--allow-missing-title", "--debounce=100"]) else {
             status = .unavailable
             return
         }
@@ -88,18 +142,17 @@ final class NowPlaying: ObservableObject {
             try process.run()
             defer { if process.isRunning { process.terminate() } }
             try await withTaskCancellationHandler {
-                let decoder = JSONDecoder()
+                let decoder = MediaStreamDecoder()
                 for try await line in pipe.fileHandleForReading.bytes.lines {
                     try Task.checkCancellation()
-                    guard let update = try? decoder.decode(MediaUpdate.self, from: Data(line.utf8)),
-                          update.type == "data", !update.diff else { continue }
-                    let current = update.payload
-                    if current.sourceIdentifier == nil {
+                    guard let update = await decoder.decode(line) else { continue }
+                    try Task.checkCancellation()
+                    if update.session.sourceIdentifier == nil {
                         status = .waiting
                         commandFailed = false
-                    } else if current != session {
-                        if current.sourceIdentifier != session?.sourceIdentifier { commandFailed = false }
-                        status = .active(current)
+                    } else if update.session != session || update.artwork !== artwork {
+                        if update.session.sourceIdentifier != session?.sourceIdentifier { commandFailed = false }
+                        status = .active(update.session, artwork: update.artwork)
                     }
                 }
             } onCancel: {

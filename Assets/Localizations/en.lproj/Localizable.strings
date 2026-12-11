@@ -75,7 +75,7 @@
 "helpEffects" = "Vinyl and Equalizer";
 "helpEffectsText" = "Hi-Fi keeps a wide frequency range, Warm softens highs and fills out the bass, and Vintage adds more pitch drift with a narrower range. Coloration sets the strength of the preset. Record Noise and equalization have their own controls. The five-band equalizer has presets and lets you set each band’s frequency, gain, Q and filter type. The curve shows the equalizer response separately from the vinyl effect.";
 "helpMedia" = "System Playback Controls";
-"helpMediaText" = "Now Playing follows the active macOS media session, the same one your media keys control. It works independently of the source selected for vinyl processing. Available metadata and buttons depend on what the active player publishes to macOS.";
+"helpMediaText" = "Now Playing follows the active macOS media session, the same one your media keys control. It works independently of the source selected for vinyl processing. Available metadata and buttons depend on what the active player publishes to macOS. Cover art appears in the panel and on the record label when the player shares it.";
 "helpTroubleshoot" = "If You Hear No Audio";
 "helpTroubleshootText" = "Check that the selected source is playing and that the intended output is selected in Sound settings. In Audio Access, allow Vinyl Tone to record system audio, then reopen the app. Some protected content may be unavailable for capture.";
 "helpLanguage" = "Interface Language";
