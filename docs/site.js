@@ -109,16 +109,19 @@ async function updateDownload() {
 
     const release = await response.json();
     const tag = release.tag_name;
-    if (typeof tag !== 'string' || !/^v\d+\.\d+(\.\d+)?$/.test(tag)) return;
+    if (release.draft || release.prerelease || typeof tag !== 'string' || !/^v\d+\.\d+(\.\d+)?$/.test(tag)) return;
+
+    const versionLabel = document.querySelector('[data-version]');
+    if (tag.localeCompare(versionLabel.textContent, 'en', { numeric: true }) < 0) return;
 
     const filename = `VinylTone-${tag.slice(1)}.dmg`;
     const url = `https://github.com/EugeneFender/vinyl-tone/releases/download/${tag}/${filename}`;
-    if (!release.assets?.some((asset) => asset.browser_download_url === url)) return;
+    if (!release.assets?.some((asset) => asset.state === 'uploaded' && asset.browser_download_url === url)) return;
 
-    document.querySelector('[data-version]').textContent = tag;
+    versionLabel.textContent = tag;
     for (const link of document.querySelectorAll('[data-download]')) link.href = url;
   } catch {
-    // The built-in release link remains available when the API is unreachable.
+    // The plain GitHub latest-release link still works when the API is unavailable.
   }
 }
 

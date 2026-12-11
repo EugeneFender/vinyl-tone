@@ -7,7 +7,7 @@
   <meta name="description" content="Виниловая окраска, параметрический эквалайзер и ламповые усилители для системного звука macOS." data-i18n-content="description">
   <meta property="og:title" content="Vinyl Tone — характер винила для вашего Mac" data-i18n-content="pageTitle">
   <meta property="og:description" content="Виниловая окраска, пятиполосный эквалайзер и ламповые усилители в одном приложении для macOS." data-i18n-content="description">
-  <meta property="og:image" content="https://eugenefender.github.io/vinyl-tone/assets/walnut.webp">
+  <meta property="og:image" content="https://eugenefender.github.io/vinyl-tone/assets/workspace.webp">
   <meta property="og:type" content="website">
   <link rel="canonical" href="https://eugenefender.github.io/vinyl-tone/">
   <link rel="icon" href="assets/icon.png" type="image/png">
@@ -42,14 +42,27 @@
         <h1 id="headline" data-i18n="headline">Характер винила для вашего Mac</h1>
         <p class="lede" data-i18n="intro">Добавьте виниловую окраску к звуку всего Mac или отдельного приложения. Настройте эквалайзер и подключите ламповый усилитель.</p>
         <div class="actions">
-          <a class="button primary" data-download href="https://github.com/EugeneFender/vinyl-tone/releases/download/v1.8/VinylTone-1.8.dmg" data-i18n="download">Скачать для macOS</a>
+          <a class="button primary" data-download href="https://github.com/EugeneFender/vinyl-tone/releases/latest" data-i18n="download">Скачать для macOS</a>
           <a class="text-link" href="https://github.com/EugeneFender/vinyl-tone/releases/latest" data-i18n="changelog">Что нового</a>
         </div>
-        <p class="requirements"><span data-version>v1.8</span><span>macOS 14.2+</span><span data-i18n="architecture">Сборка для Apple silicon и Intel</span></p>
+        <p class="requirements"><span data-version>v2.0.2</span><span>macOS 14.2+</span><span data-i18n="architecture">Сборка для Apple silicon и Intel</span></p>
       </div>
       <figure class="hero-visual">
-        <img src="assets/turntable.webp" width="770" height="725" alt="Виртуальная пластинка и тонарм на ореховом корпусе Vinyl Tone" data-i18n-alt="turntableAlt" fetchpriority="high">
+        <img src="assets/turntable.webp" width="915" height="858" alt="Виртуальная пластинка и тонарм на ореховом корпусе Vinyl Tone" data-i18n-alt="turntableAlt" fetchpriority="high">
         <figcaption data-i18n="turntableCaption">Проигрыватель в скине «Орех»</figcaption>
+      </figure>
+    </section>
+    <section class="workspace shell" id="workspace" aria-labelledby="workspace-title">
+      <div class="workspace-intro">
+        <h2 id="workspace-title" data-i18n="workspaceTitle">Вся студия на одном экране</h2>
+        <p class="lede" data-i18n="workspaceIntro">На большом экране проигрыватель, полный пятиполосный эквалайзер и ламповый усилитель помещаются рядом, без прокрутки.</p>
+      </div>
+      <figure class="workspace-shot">
+        <a href="assets/workspace.webp">
+          <img src="assets/workspace.webp" width="1600" height="998" loading="lazy"
+            alt="Открыть полноэкранный вид Vinyl Tone с проигрывателем, эквалайзером и усилителем"
+            data-i18n-alt="workspaceAlt">
+        </a>
       </figure>
     </section>
     <section class="band" id="sound" aria-labelledby="sound-title">
@@ -59,18 +72,18 @@
           <h2 id="sound-title" data-i18n="soundTitle">Настройте каждый слой звука</h2>
         </div>
         <ol class="chain">
-          <li><h3 data-i18n="vinylTitle">Виниловая окраска</h3><p data-i18n="vinylBody">Три пресета и отдельные регуляторы окраски и шума пластинки.</p></li>
+          <li><h3 data-i18n="vinylTitle">Виниловая окраска</h3><p data-i18n="vinylBody">Три пресета и отдельные регуляторы окраски и шума. Пластинка разгоняется, затем игла опускается и движется к центру.</p></li>
           <li><h3 data-i18n="eqTitle">Параметрический EQ</h3><p data-i18n="eqBody">Пять полос. Настраивайте частоту, усиление и добротность Q или выберите готовый пресет.</p></li>
           <li><h3 data-i18n="ampTitle">Ламповый усилитель</h3><p data-i18n="ampBody">300B SET, KT88 Push-Pull и EL84 Chime. Регулируйте насыщение или переводите каскад в обход.</p></li>
         </ol>
-        <div class="detail-grid">
-          <figure class="detail eq">
-            <img src="assets/equalizer.webp" width="980" height="789" alt="Редактор пяти полос и график отклика эквалайзера" data-i18n-alt="eqAlt" loading="lazy">
-          </figure>
-          <figure class="detail tubes">
-            <div class="tube-caption"><p class="label" data-i18n="tubeStage">Ламповый каскад</p><p data-i18n="tubeAnimation">При включении лампы постепенно разгораются и мягко мерцают. При обходе — остывают.</p></div>
-            <img src="assets/amplifiers.webp" width="1408" height="236" alt="Три корпуса ламповых усилителей Vinyl Tone с прогретыми лампами" data-i18n-alt="ampsAlt" loading="lazy">
-          </figure>
+        <div class="tube-caption">
+          <h3 data-i18n="tubeStage">Прогрев ламп</h3>
+          <p data-i18n="tubeAnimation">Нити накала постепенно разгораются и мягко мерцают. Тёплый свет отражается в стекле и металле, а при обходе усилителя плавно гаснет.</p>
+        </div>
+        <div class="tube-gallery" role="group" aria-label="Три ламповых усилителя Vinyl Tone" data-i18n-aria-label="ampGallery">
+          <figure><img src="assets/amp-300b.webp" width="948" height="316" alt="" loading="lazy"><figcaption>300B SET</figcaption></figure>
+          <figure><img src="assets/amp-kt88.webp" width="948" height="316" alt="" loading="lazy"><figcaption>KT88 Push-Pull</figcaption></figure>
+          <figure><img src="assets/amp-el84.webp" width="948" height="316" alt="" loading="lazy"><figcaption>EL84 Chime</figcaption></figure>
         </div>
       </div>
     </section>
@@ -78,7 +91,7 @@
       <div class="skins-copy">
         <p class="label" data-i18n="skinKicker">Пять оформлений</p>
         <h2 id="skins-title" data-i18n="skinTitle">Выберите свой проигрыватель</h2>
-        <p class="lede" data-i18n="skinIntro">Каждый скин меняет корпус, тонарм и элементы управления. Переключайте оформление, чтобы сравнить их.</p>
+        <p class="lede" data-i18n="skinIntro">Орех, шлифованный металл, фарфор и тёмные покрытия. У каждого скина свой тонарм и свои регуляторы. Переключайте скины, чтобы рассмотреть детали.</p>
         <div class="choices" role="group" aria-label="Скины Vinyl Tone" data-i18n-aria-label="skinGroup" hidden>
           <button type="button" data-skin="walnut" aria-pressed="true">Орех</button>
           <button type="button" data-skin="graphite" aria-pressed="false">Графит</button>
@@ -89,7 +102,7 @@
         <p class="skin-caption" id="skin-caption" aria-live="polite">Деревянный корпус, латунные ручки и клавиша питания.</p>
       </div>
       <figure class="skin-window">
-        <img id="skin-image" src="assets/walnut.webp" width="1200" height="967" alt="Интерфейс Vinyl Tone в скине «Орех»" loading="lazy">
+        <img id="skin-image" src="assets/walnut.webp" width="646" height="788" alt="Интерфейс Vinyl Tone в скине «Орех»" loading="lazy">
       </figure>
     </section>
     <section class="band install" id="install" aria-labelledby="install-title">
@@ -97,14 +110,20 @@
         <div>
           <p class="label" data-i18n="installation">Установка</p>
           <h2 id="install-title" data-i18n="installTitle">Первое включение</h2>
-          <a class="button primary" data-download href="https://github.com/EugeneFender/vinyl-tone/releases/download/v1.8/VinylTone-1.8.dmg" data-i18n="installDownload">Скачать DMG</a>
+          <a class="button primary" data-download href="https://github.com/EugeneFender/vinyl-tone/releases/latest" data-i18n="installDownload">Скачать DMG</a>
           <p class="note" data-i18n="installNote">Требуется macOS 14.2 или новее. Работу аудиообработки на физическом Intel Mac ещё предстоит проверить.</p>
         </div>
-        <ol class="steps">
-          <li data-i18n="installStep1">Откройте DMG и перетащите Vinyl Tone в папку «Программы».</li>
-          <li data-i18n="installStep2">Выберите «Системный звук» или отдельное запущенное приложение.</li>
-          <li data-i18n="installStep3">Нажмите «Включить» и разрешите захват системного звука в macOS.</li>
-        </ol>
+        <div>
+          <ol class="steps">
+            <li data-i18n="installStep1">Откройте DMG и перетащите Vinyl Tone в папку «Программы».</li>
+            <li data-i18n="installStep2">Выберите «Системный звук» или отдельное запущенное приложение.</li>
+            <li data-i18n="installStep3">Нажмите «Включить» и разрешите захват системного звука в macOS.</li>
+          </ol>
+          <aside class="update-note">
+            <h3 data-i18n="updateTitle">Уведомления об обновлениях</h3>
+            <p data-i18n="updateIntro">Установите Vinyl Tone 2.0.2 один раз, чтобы получать уведомления о следующих версиях. Приложение проверяет релизы при запуске. В меню Vinyl Tone доступна команда «Проверить обновления…». Установка выполняется вручную.</p>
+          </aside>
+        </div>
       </div>
     </section>
   </main>
