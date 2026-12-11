@@ -71,3 +71,7 @@ Set `VINYL_BUILD_DIR` to change the build directory or `VINYL_DMG_PATH` to choos
 | [build.sh](build.sh) | Universal app and DMG build |
 
 The media adapter reads the macOS Now Playing session and sends the same playback commands as the system media controls. It uses an internal macOS interface, so compatibility can change after system updates. The audio effect runs through Core Audio Process Tap independently of the media panel.
+
+## License
+
+Vinyl Tone is available under the [MIT License](LICENSE). The bundled MediaRemoteAdapter is distributed under its [BSD 3-Clause License](Vendor/MediaRemoteAdapter/LICENSE). Both licenses are included in the DMG and the app bundle.

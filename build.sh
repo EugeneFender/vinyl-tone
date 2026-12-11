@@ -16,6 +16,7 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$framework_version/Res
 ln -sfn A "$framework/Versions/Current"
 ln -sfn Versions/Current/MediaRemoteAdapter "$framework/MediaRemoteAdapter"
 ln -sfn Versions/Current/Resources "$framework/Resources"
+cp "$project_dir/LICENSE" "$app/Contents/Resources/LICENSE"
 cp "$adapter/bin/mediaremote-adapter.pl" "$app/Contents/Resources/"
 cp "$adapter/LICENSE" "$framework_version/Resources/LICENSE"
 cat > "$framework_version/Resources/Info.plist" <<'PLIST'
@@ -74,6 +75,8 @@ fi
 
 mkdir -p "$stage"
 ditto "$app" "$stage/Vinyl Tone.app"
+cp "$project_dir/LICENSE" "$stage/LICENSE.txt"
+cp "$adapter/LICENSE" "$stage/MediaRemoteAdapter-LICENSE.txt"
 ln -sfn /Applications "$stage/Applications"
 dmg="${VINYL_DMG_PATH:-$build_dir/Vinyl Tone.dmg}"
 hdiutil create -ov -volname 'Vinyl Tone' -srcfolder "$stage" -fs HFS+ -format UDZO "$dmg"
