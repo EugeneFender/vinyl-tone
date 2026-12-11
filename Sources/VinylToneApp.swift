@@ -167,8 +167,10 @@ private struct StudioView: View {
     }
 
     private func expandedStudio(size: CGSize) -> some View {
-        let deckWidth = (size.width - 18) * 0.46
-        let shortRack = size.height < 775
+        let columnWidth = size.width - 18
+        let deckWidth = columnWidth * 0.46
+        let rackWidth = columnWidth - deckWidth
+        let tightSpacing = size.height < 715
 
         return HStack(alignment: .top, spacing: 18) {
             VStack(spacing: 9) {
@@ -183,7 +185,6 @@ private struct StudioView: View {
 
                 sourcePanel.fixedSize(horizontal: false, vertical: true)
                 platter(expanded: true)
-                    .frame(maxHeight: 500)
                     .padding(.horizontal, 6)
                     .layoutPriority(-1)
                 effectPanel.fixedSize(horizontal: false, vertical: true)
@@ -205,14 +206,14 @@ private struct StudioView: View {
 
             VStack(spacing: 12) {
                 EqualizerEditor(player: player, presentation: equalizer, skin: skin, strings: strings,
-                                embeddedPlotHeight: shortRack ? 90 : 120)
+                                embedded: true, tightSpacing: tightSpacing)
                     .modifier(Panel(palette: palette))
                 AmplifierEditor(settings: $player.settings.tube, presentation: amplifier, skin: skin, strings: strings,
-                                embeddedChassisHeight: shortRack ? 94 : 118)
+                                embeddedChassisLimit: (rackWidth - 30) / TubeChassis.aspectRatio,
+                                tightSpacing: tightSpacing)
                     .modifier(Panel(palette: palette))
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity)
+            .frame(width: rackWidth, height: size.height, alignment: .top)
         }
         .frame(height: size.height, alignment: .top)
     }
@@ -343,7 +344,7 @@ private struct StudioView: View {
                               animation: turntableAnimation, showsDeck: expanded || skin != .studio)
             }
             .scaleEffect(scale)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
         }
         .accessibilityHidden(true)
     }

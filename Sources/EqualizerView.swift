@@ -38,13 +38,13 @@ struct EqualizerEditor: View {
     @ObservedObject var presentation: EqualizerPresentation
     let skin: StudioSkin
     let strings: AppStrings
-    var embeddedPlotHeight: CGFloat? = nil
+    var embedded = false
+    var tightSpacing = false
 
-    private var embedded: Bool { embeddedPlotHeight != nil }
     private var palette: StudioPalette { skin.palette }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: embedded ? 10 : 16) {
+        VStack(alignment: .leading, spacing: tightSpacing ? 7 : (embedded ? 10 : 16)) {
             HStack(spacing: 10) {
                 Text(strings[.eqParametric])
                     .font(.system(size: embedded ? 17 : 23, weight: .semibold))
@@ -60,7 +60,7 @@ struct EqualizerEditor: View {
             EqualizerPlot(bands: player.settings.bands, sampleRate: player.sampleRate, skin: skin, strings: strings,
                           selectedBand: presentation.selectedBand)
                 .equatable()
-                .frame(height: embeddedPlotHeight ?? 218)
+                .frame(minHeight: embedded ? 62 : 218, maxHeight: embedded ? .infinity : 218)
                 .padding(10)
                 .background(palette.inset, in: RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(palette.border))
@@ -100,7 +100,8 @@ struct EqualizerEditor: View {
                 }
             }
         }
-        .padding(embedded ? 15 : 24)
+        .padding(.horizontal, embedded ? 15 : 24)
+        .padding(.vertical, tightSpacing ? 11 : (embedded ? 15 : 24))
         .frame(width: embedded ? nil : 660)
         .frame(maxWidth: embedded ? .infinity : nil, alignment: .leading)
         .background(embedded ? Color.clear : palette.background)

@@ -21,7 +21,7 @@ struct TubeLighting<Content: View>: View {
 struct TubeChassis: View {
     let model: TubeModel
     let glow: [Double]
-    var height: CGFloat = 170
+    static let aspectRatio: CGFloat = 3
 
     var body: some View {
         Canvas { context, size in
@@ -36,7 +36,6 @@ struct TubeChassis: View {
             }
             ChassisPortrait(model: model).light(in: drawing, glow: glow)
         }
-        .frame(height: height)
         .accessibilityHidden(true)
     }
 }

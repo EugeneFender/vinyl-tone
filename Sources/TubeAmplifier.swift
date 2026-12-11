@@ -103,14 +103,15 @@ struct AmplifierEditor: View {
     let presentation: AmplifierPresentation
     let skin: StudioSkin
     let strings: AppStrings
-    var embeddedChassisHeight: CGFloat? = nil
+    var embeddedChassisLimit: CGFloat? = nil
+    var tightSpacing = false
     var done: (() -> Void)? = nil
 
-    private var embedded: Bool { embeddedChassisHeight != nil }
+    private var embedded: Bool { embeddedChassisLimit != nil }
     private var palette: StudioPalette { skin.palette }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: embedded ? 9 : 17) {
+        VStack(alignment: .leading, spacing: tightSpacing ? 6 : (embedded ? 9 : 17)) {
             HStack(spacing: 10) {
                 TubeLighting(presentation: presentation) {
                     TubeSymbol(intensity: $0[0], palette: palette)
@@ -124,8 +125,9 @@ struct AmplifierEditor: View {
             }
 
             TubeLighting(presentation: presentation) { glow in
-                TubeChassis(model: settings.model, glow: glow, height: embeddedChassisHeight ?? 170)
+                TubeChassis(model: settings.model, glow: glow)
             }
+            .frame(minHeight: embedded ? 62 : 170, maxHeight: embeddedChassisLimit ?? 170)
 
             Label(strings[.ampSignalChain], systemImage: "point.3.connected.trianglepath.dotted")
                 .font(.system(size: 11))
@@ -167,7 +169,8 @@ struct AmplifierEditor: View {
                 }
             }
         }
-        .padding(embedded ? 15 : 23)
+        .padding(.horizontal, embedded ? 15 : 23)
+        .padding(.vertical, tightSpacing ? 11 : (embedded ? 15 : 23))
         .frame(width: embedded ? nil : 492)
         .frame(maxWidth: embedded ? .infinity : nil, alignment: .leading)
         .background(embedded ? Color.clear : palette.background)
