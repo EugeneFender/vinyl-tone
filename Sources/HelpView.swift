@@ -34,7 +34,7 @@ func refreshLocalizedCommands(using strings: AppStrings) {
         update(sound.submenu?.items ?? [], keys: [.enableProcessing, .disableProcessing, .resetEQ])
     }
     for menuItem in menu.items where !soundTitles.contains(menuItem.title) {
-        update(menuItem.submenu?.items ?? [], keys: [.helpTitle])
+        update(menuItem.submenu?.items ?? [], keys: [.helpTitle, .checkForUpdates, .updateChecking])
     }
 }
 

@@ -130,3 +130,15 @@
 "toggleFullScreen" = "Alternar pantalla completa";
 "helpFullScreen" = "Pantalla completa";
 "helpFullScreenText" = "Pulsa el botón verde de la ventana de macOS o el botón de pantalla completa de la cabecera. En una ventana ancha, el tocadiscos, el ecualizador paramétrico y el amplificador de válvulas aparecen juntos. En una ventana pequeña, abre el ecualizador y el amplificador desde sus controles compactos.";
+
+"checkForUpdates" = "Buscar actualizaciones…";
+"updateChecking" = "Buscando actualizaciones…";
+"updateAvailable" = "Actualización disponible";
+"updateAvailableText" = "Ya puedes descargar Vinyl Tone %@.";
+"updateDownload" = "Descargar DMG";
+"updateLater" = "Más tarde";
+"updateUpToDate" = "Vinyl Tone está al día";
+"updateUpToDateText" = "Tienes instalada la versión actual de Vinyl Tone %@.";
+"updateFailed" = "No se pudieron buscar actualizaciones";
+"updateFailedText" = "Vinyl Tone no pudo consultar la última versión en GitHub. Inténtalo más tarde.";
+"updateOK" = "Aceptar";

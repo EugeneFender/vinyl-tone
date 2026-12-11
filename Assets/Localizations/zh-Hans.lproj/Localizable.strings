@@ -130,3 +130,15 @@
 "toggleFullScreen" = "切换全屏";
 "helpFullScreen" = "全屏模式";
 "helpFullScreenText" = "点击 macOS 窗口的绿色按钮或顶部的全屏按钮。窗口足够宽时，唱盘、参数均衡器和电子管放大器会同时显示。窗口较小时，可从紧凑面板打开均衡器和放大器。";
+
+"checkForUpdates" = "检查更新…";
+"updateChecking" = "正在检查更新…";
+"updateAvailable" = "有新版本";
+"updateAvailableText" = "Vinyl Tone %@ 已可下载。";
+"updateDownload" = "下载 DMG";
+"updateLater" = "稍后";
+"updateUpToDate" = "Vinyl Tone 已是最新版本";
+"updateUpToDateText" = "当前使用的是 Vinyl Tone %@。";
+"updateFailed" = "无法检查更新";
+"updateFailedText" = "Vinyl Tone 无法从 GitHub 获取最新版本。请稍后重试。";
+"updateOK" = "好";

@@ -130,3 +130,15 @@
 "toggleFullScreen" = "Toggle Full Screen";
 "helpFullScreen" = "Full Screen";
 "helpFullScreenText" = "Use the green macOS window button or the full-screen button in the header. In a wide window, the turntable, parametric equalizer and tube amplifier appear together. In a smaller window, open the equalizer and amplifier from their compact controls.";
+
+"checkForUpdates" = "Check for Updates…";
+"updateChecking" = "Checking for Updates…";
+"updateAvailable" = "Update Available";
+"updateAvailableText" = "Vinyl Tone %@ is available to download.";
+"updateDownload" = "Download DMG";
+"updateLater" = "Later";
+"updateUpToDate" = "Vinyl Tone Is Up to Date";
+"updateUpToDateText" = "You’re running Vinyl Tone %@.";
+"updateFailed" = "Couldn’t Check for Updates";
+"updateFailedText" = "Vinyl Tone couldn’t get the latest release from GitHub. Try again later.";
+"updateOK" = "OK";

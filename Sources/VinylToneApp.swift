@@ -6,6 +6,8 @@ struct VinylToneApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var player = Player()
     @StateObject private var media = NowPlaying()
+    @StateObject private var updates = AppUpdates()
+    @Environment(\.openWindow) private var openWindow
     @AppStorage("studioSkin") private var skin = StudioSkin.studio
     @AppStorage("interfaceLanguage") private var language = AppLanguage.system
 
@@ -14,6 +16,7 @@ struct VinylToneApp: App {
         Group {
             Window("Vinyl Tone", id: "main") {
                 StudioView(player: player, media: media, language: $language, skin: $skin, strings: strings)
+                    .modifier(UpdateNotices(updates: updates, strings: strings))
                     .environment(\.locale, strings.locale)
                     .preferredColorScheme(skin.palette.scheme)
                     .onChange(of: language) { _, choice in
@@ -34,6 +37,14 @@ struct VinylToneApp: App {
         }
         .commands {
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(after: .appInfo) {
+                Button(strings[updates.checkingManually ? .updateChecking : .checkForUpdates]) {
+                    openWindow(id: "main")
+                    updates.checkManually()
+                }
+                .disabled(updates.checkingManually)
+                .id(language)
+            }
             CommandMenu(strings[.sound]) {
                 Button(strings[player.enabled ? .disableProcessing : .enableProcessing]) { player.toggle() }
                     .keyboardShortcut("p", modifiers: [.command])
@@ -48,6 +59,31 @@ struct VinylToneApp: App {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+}
+
+private struct UpdateNotices: ViewModifier {
+    @ObservedObject var updates: AppUpdates
+    let strings: AppStrings
+    @Environment(\.openURL) private var openURL
+
+    func body(content: Content) -> some View {
+        let presented = Binding(
+            get: { updates.notice != nil },
+            set: { if !$0 { updates.dismiss() } }
+        )
+        content
+            .task { updates.checkAtLaunch() }
+            .alert(updates.notice.map { strings[$0.title] } ?? "", isPresented: presented, presenting: updates.notice) { notice in
+                if case .available(let release) = notice {
+                    Button(strings[.updateDownload]) { openURL(release.downloadURL) }
+                    Button(strings[.updateLater], role: .cancel) {}
+                } else {
+                    Button(strings[.updateOK], role: .cancel) {}
+                }
+            } message: { notice in
+                Text(notice.message(in: strings))
+            }
+    }
 }
 
 private struct StudioView: View {

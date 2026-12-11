@@ -24,6 +24,8 @@ Audio is processed in memory. Some protected content may be unavailable for capt
 
 Use the green macOS window button or the full-screen button in the header. In a wide window, the turntable has its own power, source, playback and vinyl controls, with the full equalizer and tube amplifier alongside it. In a smaller window, open the equalizer and amplifier from their compact controls.
 
+Vinyl Tone checks GitHub Releases at launch and shows each newer release once. Use **Vinyl Tone → Check for Updates…** to check again. The download button opens the official DMG in your browser for manual installation.
+
 ## Parametric equalizer
 
 Open the equalizer by clicking its graph or the adjustment button. Each of the five bands has its own filter type, on/off switch, frequency (20 Hz–20 kHz), gain (±12 dB) and Q (0.25–8). Choose a bell, low shelf or high shelf. The plot shows the combined EQ response independently of the vinyl coloration. Drag the controls or enter exact values. Six presets cover Flat, Deep Bass, Vocal Clarity, Warm Tone, Air and Rock.

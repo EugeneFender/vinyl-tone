@@ -130,3 +130,15 @@
 "toggleFullScreen" = "Переключить полноэкранный режим";
 "helpFullScreen" = "Полноэкранный режим";
 "helpFullScreenText" = "Нажмите зелёную кнопку окна macOS или кнопку полноэкранного режима в шапке. В широком окне проигрыватель, параметрический эквалайзер и ламповый усилитель видны одновременно. В небольшом окне эквалайзер и усилитель открываются из компактных панелей.";
+
+"checkForUpdates" = "Проверить обновления…";
+"updateChecking" = "Проверка обновлений…";
+"updateAvailable" = "Доступна новая версия";
+"updateAvailableText" = "Vinyl Tone %@ можно скачать.";
+"updateDownload" = "Скачать DMG";
+"updateLater" = "Позже";
+"updateUpToDate" = "Vinyl Tone обновлён";
+"updateUpToDateText" = "У вас установлена актуальная версия Vinyl Tone %@.";
+"updateFailed" = "Не удалось проверить обновления";
+"updateFailedText" = "Vinyl Tone не смог получить данные о релизе с GitHub. Попробуйте позже.";
+"updateOK" = "ОК";

@@ -6,6 +6,17 @@ enum TextKey: String, CaseIterable {
     case help
     case helpTitle
     case toggleFullScreen
+    case checkForUpdates
+    case updateChecking
+    case updateAvailable
+    case updateAvailableText
+    case updateDownload
+    case updateLater
+    case updateUpToDate
+    case updateUpToDateText
+    case updateFailed
+    case updateFailedText
+    case updateOK
     case helpFullScreen
     case helpFullScreenText
     case sound
