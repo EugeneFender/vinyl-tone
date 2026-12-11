@@ -43,6 +43,7 @@ private struct StudioView: View {
     var body: some View {
         VStack(spacing: 20) {
             header
+            mediaPanel
             HStack(alignment: .top, spacing: 16) {
                 turntable
                     .frame(width: 342)
@@ -54,7 +55,6 @@ private struct StudioView: View {
                 .frame(maxWidth: .infinity)
             }
             .fixedSize(horizontal: false, vertical: true)
-            if let track = media.track { mediaPanel(track) }
             footer
         }
         .onChange(of: player.selection, initial: true) { _, source in media.follow(source) }
@@ -302,39 +302,47 @@ private struct StudioView: View {
         }
     }
 
-    private func mediaPanel(_ track: NowPlayingTrack) -> some View {
-        HStack(spacing: 13) {
+    private var mediaPanel: some View {
+        let track = media.track
+        let title = track?.title ?? ""
+        let detail = mediaDetail
+        return HStack(spacing: 13) {
             Image(systemName: "music.note")
                 .font(.system(size: 17, weight: .medium))
                 .foregroundStyle(brass)
                 .frame(width: 38, height: 38)
                 .background(brass.opacity(0.09), in: RoundedRectangle(cornerRadius: 8))
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(track.title)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title.isEmpty ? "Плеер" : title)
                     .font(.system(size: 14, weight: .semibold))
                     .lineLimit(1)
-                let subtitle = [track.artist, track.album].filter { !$0.isEmpty }.joined(separator: " · ")
-                if !subtitle.isEmpty {
-                    Text(subtitle)
+                if !detail.isEmpty {
+                    Text(detail)
                         .font(.system(size: 11))
                         .foregroundStyle(muted)
-                        .lineLimit(1)
+                        .lineLimit(2)
                 }
             }
             .accessibilityElement(children: .combine)
             Spacer(minLength: 10)
-            Text(track.app.title)
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(muted)
-                .lineLimit(1)
+            if let track {
+                Text(track.app.title)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(muted)
+                    .lineLimit(1)
+                    .fixedSize()
+            } else if !media.needsPermission.isEmpty {
+                mediaAccess
+            }
             HStack(spacing: 5) {
                 transport(.previous, symbol: "backward.end.fill", label: "Предыдущий трек")
-                    .disabled(!track.canGoBack)
-                transport(.toggle, symbol: track.playing ? "pause.fill" : "play.fill",
-                          label: track.playing ? "Пауза" : "Воспроизвести")
+                    .disabled(track?.canGoBack != true)
+                transport(.toggle, symbol: track?.playing == true ? "pause.fill" : "play.fill",
+                          label: track?.playing == true ? "Пауза" : "Воспроизвести")
+                    .disabled(track?.canToggle != true)
                 transport(.next, symbol: "forward.end.fill", label: "Следующий трек")
-                    .disabled(!track.canGoForward)
+                    .disabled(track?.canGoForward != true)
             }
             .disabled(media.pending)
         }
@@ -343,17 +351,68 @@ private struct StudioView: View {
         .modifier(Panel())
     }
 
+    private var mediaDetail: String {
+        if let failure = media.failure { return failure }
+        if let track = media.track {
+            let detail = [track.artist, track.album].filter { !$0.isEmpty }.joined(separator: " · ")
+            if !detail.isEmpty { return detail }
+            if track.title.isEmpty { return track.playing ? "Воспроизведение" : "Плеер подключён" }
+            return ""
+        }
+        if media.pending { return "Ожидание разрешения macOS…" }
+        if let app = media.needsPermission.first {
+            if media.needsPermission.count > 1 { return "Разрешите доступ к плееру." }
+            return app == .yandex
+                ? "Для Яндекс Музыки включите «Универсальный доступ»."
+                : "Разрешите автоматизацию для \(app.title)."
+        }
+        if let app = media.runningApps.first {
+            return app == .yandex
+                ? "Откройте окно Яндекс Музыки и запустите трек."
+                : "Запустите трек в \(app.title)."
+        }
+        if player.selection == .system { return "Откройте Apple Music, Spotify или Яндекс Музыку." }
+        if let selected = MediaApp(rawValue: player.selection.id) { return "Откройте \(selected.title)." }
+        return "Для выбранного источника управление плеером недоступно."
+    }
+
+    @ViewBuilder
+    private var mediaAccess: some View {
+        if let app = media.needsPermission.first, media.needsPermission.count == 1 {
+            HStack(spacing: 8) {
+                Button("Подключить") { media.requestAccess(app) }
+                    .buttonStyle(.bordered)
+                    .disabled(media.pending)
+                Button { media.openSettings(for: app) } label: {
+                    Image(systemName: "gearshape")
+                }
+                .buttonStyle(.borderless)
+                .help("Открыть настройки разрешения")
+                .accessibilityLabel("Открыть настройки разрешения")
+            }
+            .controlSize(.small)
+            .fixedSize()
+        } else {
+            Menu("Подключить") {
+                ForEach(media.needsPermission) { app in
+                    Button(app.title) { media.requestAccess(app) }
+                }
+                Divider()
+                ForEach(media.needsPermission) { app in
+                    Button("Настройки для \(app.title)…") { media.openSettings(for: app) }
+                }
+            }
+            .controlSize(.small)
+            .fixedSize()
+            .disabled(media.pending)
+        }
+    }
+
     private func transport(_ command: MediaCommand, symbol: String, label: String) -> some View {
         Button {
             media.control(command)
         } label: {
-            Image(systemName: symbol)
-                .font(.system(size: 13, weight: .semibold))
-                .frame(width: 34, height: 31)
-                .foregroundStyle(command == .toggle ? ink : brass)
-                .background(command == .toggle ? brass : brass.opacity(0.08),
-                            in: RoundedRectangle(cornerRadius: 7))
-                .contentShape(Rectangle())
+            TransportIcon(symbol: symbol, primary: command == .toggle)
         }
         .buttonStyle(.plain)
         .help(label)
@@ -366,38 +425,12 @@ private struct StudioView: View {
                 .font(.system(size: 12))
                 .foregroundStyle(brass.opacity(0.80))
                 .accessibilityHidden(true)
-            Text(media.failure ?? footerText)
+            Text(footerText)
                 .font(.system(size: 11))
                 .foregroundStyle(muted)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 10)
-            if !media.needsPermission.isEmpty {
-                Menu("Подключить плеер") {
-                    ForEach(media.needsPermission) { app in
-                        Button(app.title) { media.requestAccess(app) }
-                    }
-                    if media.needsPermission.contains(.yandex) {
-                        Button("Настройки универсального доступа…") {
-                            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-                                NSWorkspace.shared.open(url)
-                            }
-                        }
-                    }
-                    if media.needsPermission.contains(where: { $0 != .yandex }) {
-                        Button("Настройки автоматизации…") {
-                        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation") {
-                                NSWorkspace.shared.open(url)
-                            }
-                        }
-                    }
-                }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(brass)
-                .disabled(media.pending)
-            }
             Button("Доступ к аудио") { player.openAudioPrivacy() }
                 .font(.system(size: 11, weight: .medium))
                 .buttonStyle(.plain)
@@ -422,6 +455,22 @@ private struct StudioView: View {
             player.level > 0.001 ? "Воспроизведение через текущий выход macOS." : "Запустите воспроизведение в выбранном источнике."
         case .failed(let message): message
         }
+    }
+}
+
+private struct TransportIcon: View {
+    let symbol: String
+    let primary: Bool
+    @Environment(\.isEnabled) private var enabled
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: 13, weight: .semibold))
+            .frame(width: 34, height: 31)
+            .foregroundStyle(!enabled ? muted.opacity(0.45) : primary ? ink : brass)
+            .background(enabled && primary ? brass : brass.opacity(enabled ? 0.08 : 0.035),
+                        in: RoundedRectangle(cornerRadius: 7))
+            .contentShape(Rectangle())
     }
 }
 

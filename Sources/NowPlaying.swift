@@ -30,6 +30,7 @@ struct NowPlayingTrack: Equatable, Sendable {
     let artist: String
     let album: String
     let playing: Bool
+    var canToggle = true
     var canGoBack = true
     var canGoForward = true
 }
@@ -58,15 +59,18 @@ private struct MediaTarget: Sendable {
     func track() -> NowPlayingTrack? {
         if app == .yandex { return YandexPlayer(pid: pid).track() }
         let root = NSAppleEventDescriptor.null()
-        guard let state = property("pPlS", of: root)?.enumCodeValue,
-              state == fourCC("kPSP") || state == fourCC("kPSp"),
-              let track = specifier("pTrk", of: root),
-              let title = property("pnam", of: track)?.stringValue, !title.isEmpty else { return nil }
+        guard let state = property("pPlS", of: root)?.enumCodeValue else { return nil }
+        let playing = state == fourCC("kPSP")
+        let paused = state == fourCC("kPSp")
+        guard playing || paused || state == fourCC("kPSS") else { return nil }
 
-        return NowPlayingTrack(app: app, title: title,
+        guard playing || paused, let track = specifier("pTrk", of: root) else {
+            return NowPlayingTrack(app: app, title: "", artist: "", album: "", playing: playing,
+                                   canGoBack: false, canGoForward: false)
+        }
+        return NowPlayingTrack(app: app, title: property("pnam", of: track)?.stringValue ?? "",
                                artist: property("pArt", of: track)?.stringValue ?? "",
-                               album: property("pAlb", of: track)?.stringValue ?? "",
-                               playing: state == fourCC("kPSP"))
+                               album: property("pAlb", of: track)?.stringValue ?? "", playing: playing)
     }
 
     func send(_ command: MediaCommand) -> Bool {
@@ -106,6 +110,7 @@ private struct MediaTarget: Sendable {
 @MainActor
 final class NowPlaying: ObservableObject {
     @Published private(set) var track: NowPlayingTrack?
+    @Published private(set) var runningApps: [MediaApp] = []
     @Published private(set) var needsPermission: [MediaApp] = []
     @Published private(set) var pending = false
     @Published private(set) var failure: String?
@@ -130,6 +135,7 @@ final class NowPlaying: ObservableObject {
         generation += 1
         selectedSource = source
         track = nil
+        runningApps = []
         needsPermission = []
         failure = nil
         refresh()
@@ -152,6 +158,13 @@ final class NowPlaying: ObservableObject {
                 }
                 self.refresh()
             }
+        }
+    }
+
+    func openSettings(for app: MediaApp) {
+        let pane = app == .yandex ? "Privacy_Accessibility" : "Privacy_Automation"
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)") {
+            NSWorkspace.shared.open(url)
         }
     }
 
@@ -182,8 +195,13 @@ final class NowPlaying: ObservableObject {
     private func refresh() {
         guard !refreshing, !pending else { return }
         let apps = selectedSource.id == AudioSource.system.id ? MediaApp.allCases
-            : MediaApp.allCases.filter { $0.rawValue == selectedSource.bundleID }
+            : MediaApp.allCases.filter { $0.rawValue == selectedSource.bundleID || $0.id == selectedSource.id }
         let targets = apps.compactMap { target($0) }
+        let running = targets.map(\.app)
+        if runningApps != running {
+            runningApps = running
+            failure = nil
+        }
         if targets.isEmpty {
             if track != nil { track = nil }
             if !needsPermission.isEmpty { needsPermission = [] }
@@ -209,7 +227,8 @@ final class NowPlaying: ObservableObject {
             let newlyPlaying = tracks.first { $0.playing && $0.app != previous?.app }
             let current = tracks.first { $0.app == previous?.app }
             let selection = previous?.playing == false ? newlyPlaying ?? current : current
-            let playing = selection?.playing == true ? selection : tracks.first { $0.playing } ?? current ?? tracks.first
+            let playing = selection?.playing == true ? selection
+                : tracks.first { $0.playing } ?? tracks.first { !$0.title.isEmpty } ?? current ?? tracks.first
             let required = approvals
             DispatchQueue.main.async {
                 guard let self else { return }
@@ -221,7 +240,7 @@ final class NowPlaying: ObservableObject {
                 if self.track != playing { self.track = playing }
                 if self.needsPermission != required {
                     self.needsPermission = required
-                    if playing != nil { self.failure = nil }
+                    if required.isEmpty { self.failure = nil }
                 }
             }
         }

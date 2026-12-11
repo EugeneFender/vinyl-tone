@@ -33,12 +33,11 @@ struct YandexPlayer {
                 element.name.contains(where: { $0.isLetter || $0.isNumber })
         }
         let title = trackLink.map { $0.textContent.isEmpty ? $0.name : $0.textContent } ?? texts.first?.name ?? ""
-        guard !title.isEmpty else { return nil }
         let artistLinks = elements.filter { $0.role == Self.linkRole && $0.path.contains("/artist/") }
         let artists = artistLinks.map { $0.textContent.isEmpty ? $0.name : $0.textContent }.filter { !$0.isEmpty }
         let artist = artists.isEmpty ? texts.first(where: { $0.name != title })?.name ?? "" : artists.joined(separator: ", ")
         return NowPlayingTrack(app: .yandex, title: title, artist: artist, album: "", playing: toggle.playing,
-                               canGoBack: elements.contains { $0.command == .previous && $0.enabled },
+                               canToggle: toggle.enabled, canGoBack: elements.contains { $0.command == .previous && $0.enabled },
                                canGoForward: elements.contains { $0.command == .next && $0.enabled })
     }
 
@@ -63,8 +62,28 @@ struct YandexPlayer {
             if ["AXLandmarkRegion", kAXGroupRole].contains(role), Self.names.contains(Self.label(item)) {
                 return item
             }
+            if role == kAXHeadingRole, Self.names.contains(Self.label(item)),
+               let region = regionAroundHeading(item, deadline: deadline) { return region }
             // The player is rendered after the main content in the desktop window.
             stack.append(contentsOf: Self.children(item))
+        }
+        return nil
+    }
+
+    private func regionAroundHeading(_ heading: AXUIElement, deadline: TimeInterval) -> AXUIElement? {
+        var child = heading
+        // Some Chromium versions expose the player's heading without its landmark.
+        for _ in 0..<5 {
+            guard let value = Self.attribute(child, kAXParentAttribute),
+                  CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
+            let parent = value as! AXUIElement
+            guard Self.attribute(parent, kAXRoleAttribute) as? String == kAXGroupRole else { return nil }
+            let elements = regionElements(parent, deadline: deadline)
+            if elements.contains(where: { $0.command == .toggle }),
+               elements.contains(where: { $0.command == .previous || $0.command == .next }) {
+                return parent
+            }
+            child = parent
         }
         return nil
     }
