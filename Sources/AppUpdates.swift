@@ -29,6 +29,7 @@ struct AppRelease: Sendable {
 
     private static let repository = "EugeneFender/vinyl-tone"
     private static let endpoint = URL(string: "https://api.github.com/repos/\(repository)/releases/latest")!
+    private static let latestPage = URL(string: "https://github.com/\(repository)/releases/latest")!
 
     private struct Payload: Decodable {
         struct Asset: Decodable {
@@ -43,29 +44,73 @@ struct AppRelease: Sendable {
     }
 
     static func fetchLatest() async throws -> Self {
-        var request = URLRequest(url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 12)
-        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        request.setValue("Vinyl-Tone", forHTTPHeaderField: "User-Agent")
         let session = URLSession(configuration: .ephemeral)
         defer { session.finishTasksAndInvalidate() }
+
+        var request = request(to: endpoint)
+        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         let (data, response) = try await session.data(for: request)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
-        return try decode(data)
+        if (response as? HTTPURLResponse)?.statusCode == 200 {
+            return try decode(data)
+        }
+
+        // The shared network may have exhausted GitHub's unauthenticated API limit.
+        // The public release redirect can identify the same stable tag without the API.
+        let page = try await head(latestPage, using: session)
+        let release = try fromReleasePage(page)
+        let asset = try await head(release.downloadURL, using: session)
+        guard asset.scheme == "https",
+              let host = asset.host,
+              ["github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"].contains(host)
+        else { throw URLError(.badServerResponse) }
+        return release
     }
 
     static func decode(_ data: Data) throws -> Self {
         let payload = try JSONDecoder().decode(Payload.self, from: data)
-        let number = String(payload.tag_name.dropFirst())
-        guard !payload.draft, !payload.prerelease, payload.tag_name.hasPrefix("v"),
-              let version = ReleaseVersion(number)
-        else { throw URLError(.cannotParseResponse) }
-
-        let expected = "https://github.com/\(repository)/releases/download/\(payload.tag_name)/VinylTone-\(number).dmg"
-        guard payload.assets.contains(where: { $0.state == "uploaded" && $0.browser_download_url == expected }),
-              let url = URL(string: expected)
-        else { throw URLError(.cannotParseResponse) }
-        return Self(number: number, version: version, downloadURL: url)
+        guard !payload.draft, !payload.prerelease else { throw URLError(.cannotParseResponse) }
+        let release = try Self(tag: payload.tag_name)
+        guard payload.assets.contains(where: {
+            $0.state == "uploaded" && $0.browser_download_url == release.downloadURL.absoluteString
+        }) else { throw URLError(.cannotParseResponse) }
+        return release
     }
+
+    static func fromReleasePage(_ url: URL) throws -> Self {
+        let prefix = "/\(repository)/releases/tag/"
+        guard url.scheme == "https", url.host == "github.com", url.port == nil,
+              url.user == nil, url.password == nil, url.query == nil, url.fragment == nil,
+              url.path.hasPrefix(prefix)
+        else { throw URLError(.cannotParseResponse) }
+        return try Self(tag: String(url.path.dropFirst(prefix.count)))
+    }
+
+    private init(tag: String) throws {
+        let number = String(tag.dropFirst())
+        guard tag.hasPrefix("v"), let version = ReleaseVersion(number),
+              let url = URL(string: "https://github.com/\(Self.repository)/releases/download/\(tag)/VinylTone-\(number).dmg")
+        else { throw URLError(.cannotParseResponse) }
+        self.number = number
+        self.version = version
+        downloadURL = url
+    }
+
+    private static func request(to url: URL) -> URLRequest {
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 8)
+        request.setValue("Vinyl-Tone", forHTTPHeaderField: "User-Agent")
+        return request
+    }
+
+    private static func head(_ url: URL, using session: URLSession) async throws -> URL {
+        var request = request(to: url)
+        request.httpMethod = "HEAD"
+        let (_, response) = try await session.data(for: request)
+        guard let response = response as? HTTPURLResponse, (200..<300).contains(response.statusCode),
+              let result = response.url
+        else { throw URLError(.badServerResponse) }
+        return result
+    }
+
 }
 
 @MainActor
