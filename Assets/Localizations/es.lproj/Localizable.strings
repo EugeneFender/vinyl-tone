@@ -144,7 +144,7 @@
 "updateOK" = "Aceptar";
 
 "roomTitle" = "Tocadiscos y vista 3D";
-"roomHelp" = "Arrastra la aguja al disco para activar el procesamiento o devuélvela al soporte para desactivarlo. Haz clic en el disco para cambiar de color. Abre la vista 3D con el cubo o ⌘3. Arrastra para cambiar el ángulo. Haz doble clic o pulsa Esc para volver. Haz clic derecho para elegir entre 17 acabados, como vinilo líquido, mármol y un disco con la portada de la canción.";
+"roomHelp" = "Arrastra la aguja al disco para activar el procesamiento o devuélvela al soporte para desactivarlo. Haz clic en el disco para cambiar de color. Abre la vista 3D con el cubo o ⌘3. Arrastra para cambiar el ángulo. Haz doble clic o pulsa Esc para volver. Haz clic derecho para elegir entre 17 acabados, como vinilo líquido, mármol y un disco con la portada de la canción. Coloca el puntero sobre un detalle y acerca la vista con la rueda del ratón o separando dos dedos en el trackpad.";
 "discBlack" = "Negro";
 "discOxblood" = "Burdeos";
 "discAmber" = "Ámbar";

@@ -11,7 +11,7 @@ Vinyl Tone is a native macOS app that gives system audio or a single app the sou
 - Five optional tube amplifier voicings with saturation control and bypass.
 - Five interface skins with distinct controls, finishes and tonearms.
 
-Drag the cartridge onto the record to start processing, or back to its rest to stop. Click the record to change its color. Right-click to choose from 17 finishes, including liquid vinyl, marble and a picture disc with the current cover art. Press ⌘3 for 3D view. Drag to change the camera angle. Press Esc to return to the controls.
+Drag the cartridge onto the record to start processing, or back to its rest to stop. Click the record to change its color. Right-click to choose from 17 finishes, including liquid vinyl, marble and a picture disc with the current cover art. Press ⌘3 for 3D view. Drag to change the camera angle. Point at a detail and zoom in with the scroll wheel or spread two fingers on the trackpad. Press Esc to return to the controls.
 
 With processing and the tube stage enabled, the tubes respond to the output signal. The 6L6 Reserve needle follows the combined stereo RMS in both views. Its scale is illustrative. For calibrated dBFS readings use the stereo meter. Reduce Motion disables these animations.
 

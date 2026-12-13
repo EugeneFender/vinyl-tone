@@ -144,7 +144,7 @@
 "updateOK" = "OK";
 
 "roomTitle" = "Turntable and 3D view";
-"roomHelp" = "Drag the cartridge onto the record to start processing or back to its rest to stop. Click the record to change its color. Use the cube or ⌘3 for 3D view. Drag to look around. Double-click or press Esc to return. Right-click to choose from 17 finishes, including liquid vinyl, marble and a picture disc with the current cover art.";
+"roomHelp" = "Drag the cartridge onto the record to start processing or back to its rest to stop. Click the record to change its color. Use the cube or ⌘3 for 3D view. Drag to look around. Double-click or press Esc to return. Right-click to choose from 17 finishes, including liquid vinyl, marble and a picture disc with the current cover art. Point at a detail and zoom in with the scroll wheel or spread two fingers on the trackpad.";
 "discBlack" = "Black";
 "discOxblood" = "Oxblood";
 "discAmber" = "Amber";

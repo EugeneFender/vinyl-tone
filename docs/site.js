@@ -1,4 +1,4 @@
-import { translations } from './languages.js?v=7';
+import { translations } from './languages.js?v=8';
 
 const languageSelect = document.querySelector('#language');
 const defaultTitle = document.title;
