@@ -87,7 +87,7 @@ private actor MediaStreamDecoder {
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceShouldCacheImmediately: true,
-            kCGImageSourceThumbnailMaxPixelSize: 256
+            kCGImageSourceThumbnailMaxPixelSize: 1024
         ] as CFDictionary
         return CGImageSourceCreateThumbnailAtIndex(source, 0, options)
     }

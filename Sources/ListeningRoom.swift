@@ -38,6 +38,7 @@ final class RoomView: SCNView {
     private var animated = false
     private var clock: AnyCancellable?
     private var illumination: RoomLighting?
+    private var artwork: RoomArtwork?
 
     override func layout() {
         super.layout()
@@ -60,8 +61,12 @@ final class RoomView: SCNView {
     }
 
     override func mouseDragged(with event: NSEvent) {
-        yaw = min(0.46, max(-0.46, yaw - event.deltaX * 0.004))
-        elevation = min(0.98, max(0.22, elevation + event.deltaY * 0.004))
+        orbit(yaw: yaw - event.deltaX * 0.004, elevation: elevation + event.deltaY * 0.004)
+    }
+
+    func orbit(yaw: CGFloat, elevation: CGFloat) {
+        self.yaw = min(0.46, max(-0.46, yaw))
+        self.elevation = min(0.98, max(0.22, elevation))
         positionCamera()
     }
 
@@ -80,7 +85,7 @@ final class RoomView: SCNView {
         if next > zoom, bounds.height > 0, bounds.width > 0 {
             // Anchor zoom on the focal plane. SceneKit hit tests can refer to the
             // previous frame while several trackpad events are being delivered.
-            let distance = 15.2 * max(1, 1.6 * bounds.height / bounds.width) / zoom
+            let distance = framing.distance / zoom
             let scale = 2 * distance * tan(CGFloat.pi / 12) / bounds.height
             let dx = (point.x - bounds.midX) * scale
             let dy = (point.y - bounds.midY) * scale * (isFlipped ? -1 : 1)
@@ -98,14 +103,34 @@ final class RoomView: SCNView {
         positionCamera()
     }
 
+    // Balance the top of the sleeve and the near feet within the vertical field
+    // of view. Keep the original framing whenever both already fit.
+    private var framing: (distance: CGFloat, lift: CGFloat) {
+        let base = 15.2 * max(1, 1.6 * bounds.height / bounds.width)
+        guard let artwork, !artwork.stand.isHidden else { return (base, 0) }
+        let slope = 0.94 * tan(CGFloat.pi / 12)
+        var top: CGFloat = 0
+        var bottom: CGFloat = 0
+        for p in artwork.upperCorners + [SCNVector3(-5.2, 0, 2.58), SCNVector3(5.2, 0, 1.4)] {
+            let depth = p.x*sin(yaw) + p.z*cos(yaw)
+            let up = (p.y-1.1)*cos(elevation) - depth*sin(elevation)
+            let towardEye = (p.y-1.1)*sin(elevation) + depth*cos(elevation)
+            top = max(top, up + slope*towardEye)
+            bottom = max(bottom, -up + slope*towardEye)
+        }
+        let distance = max(base, (top+bottom)/(2*slope))
+        return (distance, max(0, top - slope*distance))
+    }
+
     private func positionCamera() {
-        guard bounds.height > 0 else { return }
-        let aspect = bounds.width / bounds.height
-        let distance = 15.2 * max(1, 1.6 / aspect) / zoom
-        lens.position = SCNVector3(focus.x + distance * sin(yaw) * cos(elevation),
-                                   focus.y + distance * sin(elevation),
-                                   focus.z + distance * cos(yaw) * cos(elevation))
-        lens.look(at: focus)
+        guard bounds.height > 0, bounds.width > 0 else { return }
+        let frame = framing
+        let distance = frame.distance / zoom
+        let horizontal = distance*cos(elevation) - frame.lift*sin(elevation)
+        lens.position = SCNVector3(focus.x + horizontal*sin(yaw),
+                                   focus.y + distance*sin(elevation) + frame.lift*cos(elevation),
+                                   focus.z + horizontal*cos(yaw))
+        lens.eulerAngles = SCNVector3(-elevation, yaw, 0)
     }
 
     func updateLighting() {
@@ -115,9 +140,14 @@ final class RoomView: SCNView {
 
     func configure(_ state: ListeningRoom, animate: Bool) {
         if let previous, previous.skin == state.skin, previous.model == state.model,
-           previous.pressing == state.pressing, previous.artwork === state.artwork,
+           previous.pressing == state.pressing,
            previous.spinning == state.spinning, previous.glowing == state.glowing,
            animated == animate {
+            if previous.artwork !== state.artwork {
+                artwork?.update(state)
+                if (previous.artwork == nil) != (state.artwork == nil) { positionCamera() }
+                needsDisplay = true
+            }
             self.previous = state
             return
         }
@@ -141,6 +171,7 @@ final class RoomView: SCNView {
         room.scene.rootNode.addChildNode(lens)
         clock = nil
         illumination = room.illumination
+        artwork = room.artwork
         scene = room.scene
         pointOfView = lens
         antialiasingMode = .multisampling4X
@@ -152,6 +183,36 @@ final class RoomView: SCNView {
                 .sink { [weak self] _ in self?.updateLighting() }
         }
         positionCamera()
+    }
+}
+
+// Update only the printed surfaces so a new track never restarts platter motion.
+@MainActor
+private final class RoomArtwork {
+    static let side: CGFloat = 3.94
+    let stand = SCNNode()
+    let printMaterial = SCNMaterial()
+    let printPlane = SCNPlane(width: side, height: side)
+    var upperCorners: [SCNVector3] = []
+    let vinyl = SCNMaterial()
+
+    func update(_ state: ListeningRoom) {
+        let record = RecordView(skin: state.skin, artwork: state.artwork, pressing: state.pressing, unlit: true)
+        let renderer = ImageRenderer(content: record.frame(width: 640, height: 640))
+        renderer.scale = 2
+        let label = renderer.cgImage
+        SCNTransaction.begin()
+        SCNTransaction.disableActions = true
+        vinyl.diffuse.contents = label
+        stand.isHidden = state.artwork == nil
+        printMaterial.diffuse.contents = state.artwork
+        if let image = state.artwork {
+            // Letterbox widescreen media on the dark board without cropping its titles.
+            let unit = (Self.side - 0.014) / CGFloat(max(image.width, image.height))
+            printPlane.width = CGFloat(image.width) * unit
+            printPlane.height = CGFloat(image.height) * unit
+        }
+        SCNTransaction.commit()
     }
 }
 
@@ -183,6 +244,7 @@ private final class RoomLighting {
 private final class RoomBuilder {
     let scene = SCNScene()
     let illumination = RoomLighting()
+    let artwork = RoomArtwork()
     let state: ListeningRoom
     let animate: Bool
     private let keyPosition = SCNVector3(-6, 8, 3)
@@ -220,12 +282,53 @@ private final class RoomBuilder {
             desk.diffuse.intensity = 0.75
         }
         box(scene.rootNode, desk, 20, 0.39, 9, 0, -0.195, 0, bevel: 0.07)
+        box(scene.rootNode, black, 19.8, 3, 8.8, 0, -1.89, 0, bevel: 0.04)
         light(.omni, 135, 2, 2.8, 7, warm: false)
         light(.ambient, 95, 0, 5, 0, warm: !lightRoom)
         light(.spot, state.skin == .porcelain ? 370 : 540, keyPosition.x, keyPosition.y, keyPosition.z, warm: !lightRoom)
         light(.omni, 105, fillPosition.x, fillPosition.y, fillPosition.z, warm: state.skin == .walnut)
         buildDeck()
         buildAmplifier()
+        buildSleeve()
+        artwork.update(state)
+    }
+
+    private func buildSleeve() {
+        let stand = artwork.stand
+        scene.rootNode.addChildNode(stand)
+        stand.position = SCNVector3(-2.82, 0, -2.81)
+        stand.eulerAngles.y = 0.115
+        contactShadow(stand, width: 2.9, depth: 0.78)
+        box(stand, black, 2.76, 0.14, 0.68, 0, 0.07, 0, bevel: 0.04)
+        box(stand, trim, 2.68, 0.015, 0.64, 0, 0.14, 0)
+        box(stand, black, 2.68, 0.14, 0.105, 0, 0.205, 0.117)
+        box(stand, black, 2.68, 0.38, 0.105, 0, 0.33, -0.166)
+
+        // Front and rear boards separated by a paper liner, open at the right.
+        let sleeve = SCNNode()
+        sleeve.position.y = 0.15
+        sleeve.eulerAngles.x = -0.135
+        stand.addChildNode(sleeve)
+        let side = RoomArtwork.side
+        let paper = SCNMaterial()
+        finish(paper, NSColor(white: 0.86, alpha: 1), metal: 0, roughness: 0.84)
+        box(sleeve, black, side, side, 0.021, 0, side/2, -0.031, bevel: 0.009)
+        box(sleeve, paper, side-0.044, side-0.035, 0.025, 0.016, side/2, 0, bevel: 0.006)
+        box(sleeve, black, side, side, 0.021, 0, side/2, 0.031, bevel: 0.009)
+        box(sleeve, black, 0.041, side, 0.084, -side/2+0.019, side/2, 0)
+        let print = artwork.printMaterial
+        finish(print, NSColor.black, metal: 0, roughness: 0.64)
+        print.diffuse.intensity = 0.87
+        print.shaderModifiers = [.fragment: """
+            float u = _surface.diffuseTexcoord.x;
+            float fold = (u - 0.016) * 490.0;
+            _output.color.rgb *= 1.0 - 0.21*exp(-fold*fold);
+            _output.color.rgb += 0.038*exp(-(fold+1.7)*(fold+1.7));
+            """]
+        part(sleeve, artwork.printPlane, print, 0, side/2, 0.045)
+        artwork.upperCorners = [-side/2, side/2].map {
+            sleeve.convertPosition(SCNVector3($0, side, 0), to: nil)
+        }
     }
 
     private func photo(_ name: String) -> NSImage {
@@ -546,12 +649,8 @@ private final class RoomBuilder {
                 drum(deck, steel, 1.924, 0.012, -0.46, y, 0)
             }
         }
-        let renderer = ImageRenderer(content: RecordView(skin: state.skin, artwork: state.artwork,
-                                                        pressing: state.pressing, unlit: true).frame(width: 640, height: 640))
-        renderer.scale = 2
-        let vinyl = SCNMaterial()
-        finish(vinyl, renderer.cgImage as Any? ?? NSColor.black,
-               metal: 0.13, roughness: 0.26)
+        let vinyl = artwork.vinyl
+        finish(vinyl, NSColor.black, metal: 0.13, roughness: 0.26)
         vinyl.diffuse.intensity = 0.59
         // Circular grooves have a world-space tangent independent of the rotating label.
         // The light half-vector is perpendicular to that tangent at the reflection.
