@@ -30,7 +30,8 @@ final class Player: ObservableObject {
 
     @Published private(set) var state = State.off
     @Published private(set) var enabled = false
-    @Published private(set) var level = 0.0
+    @Published private(set) var hasSignal = false
+    let meter = MeterDisplay()
     @Published private(set) var sampleRate = 48_000.0
     @Published private(set) var sources: [AudioSource] = [.system]
     @Published private(set) var selection: AudioSource = .system
@@ -59,7 +60,7 @@ final class Player: ObservableObject {
                             pid: nil, bundleID: nil, path: nil)
         }
         settings = VinylSettings.load(from: defaults)
-        let timer = Timer(timeInterval: 0.085, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
         RunLoop.main.add(timer, forMode: .common)
@@ -81,7 +82,7 @@ final class Player: ObservableObject {
             generation += 1
             enabled = false
             state = .off
-            level = 0
+            resetMeters()
             queue.async { [engine] in engine.stop() }
         } else {
             enabled = true
@@ -129,10 +130,15 @@ final class Player: ObservableObject {
         }
     }
 
+    private func resetMeters() {
+        meter.reset()
+        if hasSignal { hasSignal = false }
+    }
+
     private func reconnect() {
         generation += 1
         state = .connecting
-        level = 0
+        resetMeters()
         nextRouteCheck = .distantPast
         queue.async { [engine] in engine.stop() }
         tick()
@@ -168,7 +174,7 @@ final class Player: ObservableObject {
                 engine.stop()
                 result = .failed(error as? RouteError ?? RouteError(.connectionFailed))
             }
-            let signal = Double(engine.level)
+            let signal = engine.meters
             let status = result
             let rate = engine.route?.rate
             DispatchQueue.main.async {
@@ -177,13 +183,14 @@ final class Player: ObservableObject {
                 guard self.generation == generation else { return }
                 if case .failed = status {
                     self.enabled = false
-                    self.level = 0
+                    self.resetMeters()
                 }
                 if self.state != status { self.state = status }
                 if let rate, self.sampleRate != rate { self.sampleRate = rate }
-                if abs(self.level - signal) > 0.004 || signal == 0 && self.level != 0 {
-                    self.level = signal
-                }
+                guard status == .active else { self.resetMeters(); return }
+                self.meter.update(signal)
+                let active = self.meter.hasInput
+                if active != self.hasSignal { self.hasSignal = active }
             }
         }
     }

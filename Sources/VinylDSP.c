@@ -32,11 +32,20 @@ typedef struct {
     unsigned count;
 } Equalizer;
 
+// 30 ten-millisecond energy buckets per channel. Only the audio thread writes history.
+enum { MeterBuckets = 30, MeterChannels = 4 };
+typedef struct {
+    double history[MeterBuckets], sum, energy;
+    float peak;
+    _Atomic float rms, pending;
+} MeterChannel;
+
 struct VinylDSP {
     double rate;
     _Atomic uint64_t revision, settings, bands[VINYL_EQ_BANDS];
     uint64_t applied_revision, applied_settings, applied_bands[VINYL_EQ_BANDS];
-    _Atomic float level;
+    MeterChannel meters[MeterChannels];
+    unsigned bucket, frames, bucket_size;
     Coefficients filters[4];
     FilterState history[2][4];
     Equalizer equalizers[2];
@@ -47,7 +56,7 @@ struct VinylDSP {
     unsigned cursor;
     uint32_t random;
     float amount, target_amount, noise, target_noise, wow, drive;
-    float phase, flutter_phase, envelope, click, rumble, meter, smoothing, release;
+    float phase, flutter_phase, envelope, click, rumble, smoothing, release;
     float phase_step, flutter_step;
 };
 
@@ -107,15 +116,51 @@ VinylDSP *vinyl_create(double rate) {
     dsp->flutter_step = 4.9f / (float)rate;
     atomic_init(&dsp->revision, 0);
     atomic_init(&dsp->settings, 0);
-    atomic_init(&dsp->level, 0);
+    dsp->bucket_size = (unsigned)lround(rate / 100);
+    for (unsigned i = 0; i < MeterChannels; i++) {
+        atomic_init(&dsp->meters[i].rms, 0);
+        atomic_init(&dsp->meters[i].pending, 0);
+    }
     for (unsigned i = 0; i < VINYL_EQ_BANDS; i++) atomic_init(&dsp->bands[i], 0);
     return dsp;
 }
 
 void vinyl_destroy(VinylDSP *dsp) { free(dsp); }
 
-float vinyl_level(const VinylDSP *dsp) {
-    return atomic_load_explicit(&dsp->level, memory_order_relaxed);
+static VinylLevel collect(MeterChannel *m) {
+    float peak = atomic_exchange_explicit(&m->pending, 0, memory_order_acquire);
+    return (VinylLevel){atomic_load_explicit(&m->rms, memory_order_relaxed), peak};
+}
+
+VinylMeters vinyl_read_meters(VinylDSP *dsp) {
+    MeterChannel *m = dsp->meters;
+    return (VinylMeters){collect(m), collect(m+1), collect(m+2), collect(m+3)};
+}
+
+static void measure(MeterChannel *m, float value) {
+    if (!isfinite(value)) return;
+    m->energy += (double)value * value;
+    m->peak = fmaxf(m->peak, fabsf(value));
+}
+
+static void publish_meters(VinylDSP *dsp) {
+    for (unsigned i = 0; i < MeterChannels; i++) {
+        MeterChannel *m = &dsp->meters[i];
+        m->sum += m->energy - m->history[dsp->bucket];
+        m->history[dsp->bucket] = m->energy;
+        m->energy = 0;
+        float rms = (float)sqrt(fmax(0, m->sum) / (MeterBuckets * dsp->bucket_size));
+        atomic_store_explicit(&m->rms, rms, memory_order_relaxed);
+        // Only the reader can intervene, and it only clears the pending peak.
+        float prior = atomic_load_explicit(&m->pending, memory_order_relaxed);
+        float maximum = fmaxf(prior, m->peak);
+        if (!atomic_compare_exchange_strong_explicit(&m->pending, &prior, maximum,
+                                                     memory_order_release, memory_order_relaxed))
+            atomic_store_explicit(&m->pending, m->peak, memory_order_release);
+        m->peak = 0;
+    }
+    dsp->frames = 0;
+    dsp->bucket = (dsp->bucket + 1) % MeterBuckets;
 }
 
 static Coefficients coefficients(FilterKind kind, double hz, double gain, double q, double rate) {
@@ -300,8 +345,6 @@ OSStatus vinyl_io(AudioObjectID device, const AudioTimeStamp *now,
     Channel in_l = channel(input, channels > 1 ? channels - 2 : 0);
     Channel in_r = channels > 1 ? channel(input, channels - 1) : in_l;
     apply_settings(dsp);
-    float peak = 0;
-    float meter = dsp->meter;
     float click_decay = 1 - 85 / (float)dsp->rate;
     for (unsigned i = 0; i < out_l.count; i++) {
         float l = i < in_l.count ? in_l.samples[i * in_l.stride] : 0;
@@ -309,7 +352,8 @@ OSStatus vinyl_io(AudioObjectID device, const AudioTimeStamp *now,
         if (!isfinite(l)) l = 0;
         if (!isfinite(r)) r = 0;
         float input_peak = fmaxf(fabsf(l), fabsf(r));
-        peak = fmaxf(peak, input_peak);
+        measure(&dsp->meters[0], l);
+        measure(&dsp->meters[1], r);
         dsp->envelope = fmaxf(input_peak, dsp->envelope * dsp->release);
         dsp->amount += dsp->smoothing * (dsp->target_amount - dsp->amount);
         dsp->noise += dsp->smoothing * (dsp->target_noise - dsp->noise);
@@ -327,6 +371,10 @@ OSStatus vinyl_io(AudioObjectID device, const AudioTimeStamp *now,
         l = render(dsp, l, 0, delay, grit * (0.010f * white + 0.016f * dsp->rumble + dsp->click));
         r = render(dsp, r, 1, delay, grit * (0.009f * white + 0.020f * dsp->rumble + 0.68f * dsp->click));
         tube_process(&dsp->tube, &l, &r);
+        // Expose overs before the final safety clamp hides them.
+        measure(&dsp->meters[2], l);
+        measure(&dsp->meters[3], r);
+        if (++dsp->frames == dsp->bucket_size) publish_meters(dsp);
         l = clamp(l, -1, 1);
         r = clamp(r, -1, 1);
         out_l.samples[i * out_l.stride] = out_r.count ? l : 0.5f * (l + r);
@@ -334,9 +382,6 @@ OSStatus vinyl_io(AudioObjectID device, const AudioTimeStamp *now,
         dsp->cursor = (dsp->cursor + 1) & (DELAY_LENGTH - 1);
         if (dsp->fade_left && --dsp->fade_left == 0) dsp->active_eq ^= 1;
     }
-    meter = fmaxf(peak, meter * powf(dsp->release, (float)out_l.count));
-    dsp->meter = meter;
-    atomic_store_explicit(&dsp->level, meter, memory_order_relaxed);
     return noErr;
 }
 

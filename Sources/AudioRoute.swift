@@ -220,7 +220,7 @@ final class AudioEngine: @unchecked Sendable {
         }
     }
 
-    var level: Float { dsp.map(vinyl_level) ?? 0 }
+    var meters: VinylMeters { dsp.map(vinyl_read_meters) ?? VinylMeters() }
 
     private func check(_ status: OSStatus, _ message: TextKey) throws {
         if status != noErr { throw RouteError(message, status) }

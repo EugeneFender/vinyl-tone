@@ -28,6 +28,10 @@ Use the green macOS window button or the full-screen button in the header. In a 
 
 Vinyl Tone checks GitHub Releases at launch and shows each newer release once. Use **Vinyl Tone → Check for Updates…** to check again. The download button opens the official DMG in your browser for manual installation.
 
+## Signal levels
+
+Input is measured before processing and output after all effects, before clipping. Each channel shows 300 ms RMS in solid color and peak in a lighter shade. The peak marker holds for 1.5 s. A red dot indicates levels above 0 dBFS. Levels below −60 dBFS display as −∞.
+
 ## Parametric equalizer
 
 Open the equalizer by clicking its graph or the adjustment button. Each of the five bands has its own filter type, on/off switch, frequency (20 Hz–20 kHz), gain (±12 dB) and Q (0.25–8). Choose a bell, low shelf or high shelf. The plot shows the combined EQ response independently of the vinyl coloration. Drag the controls or enter exact values. Six presets cover Flat, Deep Bass, Vocal Clarity, Warm Tone, Air and Rock.

@@ -204,7 +204,7 @@ private struct StudioView: View {
                     .layoutPriority(-1)
                 effectPanel.fixedSize(horizontal: false, vertical: true)
                 mediaPanel.fixedSize(horizontal: false, vertical: true)
-                inputMeter
+                StereoMeter(display: player.meter, palette: palette, strings: strings)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
                     .modifier(Panel(palette: palette))
@@ -331,7 +331,7 @@ private struct StudioView: View {
             }
 
             Rectangle().fill(palette.border).frame(height: 1)
-            inputMeter
+            StereoMeter(display: player.meter, palette: palette, strings: strings)
         }
         .padding(18)
         .frame(maxHeight: .infinity)
@@ -372,22 +372,6 @@ private struct StudioView: View {
             .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
         }
         .accessibilityHidden(true)
-    }
-
-    private var inputMeter: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(strings[.inputLevel])
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(palette.secondary)
-                Spacer()
-                Text(strings.format(.decibel, player.level > 0.001 ? strings.number(Double(Int(20 * log10(player.level)))) : "—"))
-                    .font(.system(size: 11, weight: .medium, design: .monospaced))
-                    .foregroundStyle(player.level > 0.001 ? palette.accent : palette.secondary)
-            }
-            Meter(level: player.level, palette: palette)
-        }
-        .accessibilityElement(children: .combine)
     }
 
     private var sourcePanel: some View {
@@ -642,7 +626,7 @@ private struct StudioView: View {
         case .connecting: strings[.connectingOutput]
         case .waiting: strings[.openAndPlay]
         case .active:
-            player.level > 0.001 ? strings[.playingThroughOutput] : strings[.playSelectedSource]
+            player.hasSignal ? strings[.playingThroughOutput] : strings[.playSelectedSource]
         case .failed(let error): error.message(in: strings)
         }
     }
@@ -663,26 +647,5 @@ private struct Panel: ViewModifier {
                         .clipShape(RoundedRectangle(cornerRadius: 15)))
             }
             .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).strokeBorder(palette.border))
-    }
-}
-
-private struct Meter: View {
-    let level: Double
-    let palette: StudioPalette
-
-    var body: some View {
-        Canvas { context, size in
-            let count = 33
-            let width = (size.width - Double(count - 1) * 3) / Double(count)
-            let db = 20 * log10(max(0.001, level))
-            let active = max(0, Int(((db + 55) / 55 * Double(count)).rounded(.up)))
-            for index in 0..<count {
-                let bar = CGRect(x: Double(index) * (width + 3), y: 0, width: width, height: size.height)
-                let color = index < active ? palette.accent.opacity(0.59 + Double(index) / Double(count) * 0.41) : palette.border
-                context.fill(Path(roundedRect: bar, cornerRadius: 1.5), with: .color(color))
-            }
-        }
-        .frame(height: 6)
-        .accessibilityHidden(true)
     }
 }

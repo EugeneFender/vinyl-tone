@@ -26,7 +26,7 @@ enum TextKey: String, CaseIterable {
     case disableProcessing
     case resetEQ
     case reset
-    case inputLevel
+    case inputLevel, meterInput, meterOutput, meterHelp, meterTitle
     case source
     case audioSource
     case systemAudio

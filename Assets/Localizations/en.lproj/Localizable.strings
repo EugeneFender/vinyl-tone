@@ -164,3 +164,7 @@
 "discClear" = "Clear";
 "amp6L6Detail" = "Full bass with a slight treble lift. Light compression preserves drum attacks.";
 "amp6V6Detail" = "Forward mids and smooth highs. Fast compression rounds off peaks and asymmetric saturation adds even harmonics.";
+"meterInput" = "Input";
+"meterOutput" = "Output";
+"meterTitle" = "Signal levels";
+"meterHelp" = "Input is measured before processing and output after all effects, before clipping. Each channel shows 300 ms RMS in solid color and peak in a lighter shade. The peak marker holds for 1.5 s. A red dot indicates levels above 0 dBFS. Levels below −60 dBFS display as −∞.";

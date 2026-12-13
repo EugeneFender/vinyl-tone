@@ -164,3 +164,7 @@
 "discClear" = "Transparente";
 "amp6L6Detail" = "Graves con cuerpo y un ligero realce de agudos. La compresión suave conserva el ataque de la batería.";
 "amp6V6Detail" = "Medios destacados y agudos suaves. La compresión rápida suaviza los picos y la saturación añade armónicos pares.";
+"meterInput" = "Entrada";
+"meterOutput" = "Salida";
+"meterTitle" = "Niveles de señal";
+"meterHelp" = "La entrada se mide antes del procesamiento y la salida después de los efectos, antes del recorte. La barra sólida indica el RMS de 300 ms y la translúcida indica el pico de cada canal. El marcador de pico se mantiene 1,5 s. Un punto rojo indica que se superaron los 0 dBFS. Por debajo de −60 dBFS se muestra −∞.";
