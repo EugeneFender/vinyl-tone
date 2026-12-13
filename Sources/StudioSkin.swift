@@ -134,8 +134,6 @@ struct SkinPicker: View {
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(palette.accent)
                 .frame(width: 34, height: 36)
-                .background(palette.accent.opacity(0.07), in: RoundedRectangle(cornerRadius: 9))
-                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(palette.border))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -72,6 +72,7 @@ struct HelpView: View {
                     }
                 }
                 topic(.helpFullScreen, .helpFullScreenText)
+                topic(.roomTitle, .roomHelp)
                 topic(.helpEffects, .helpEffectsText)
                 topic(.helpAmp, .helpAmpText)
                 topic(.helpMedia, .helpMediaText)

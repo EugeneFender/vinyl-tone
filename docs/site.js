@@ -1,4 +1,4 @@
-import { translations } from './languages.js?v=4';
+import { translations } from './languages.js?v=5';
 
 const languageSelect = document.querySelector('#language');
 const defaultTitle = document.title;
@@ -96,3 +96,15 @@ async function updateDownload() {
 }
 
 updateDownload();
+
+const views = document.querySelector('.views');
+const viewButtons = views.querySelectorAll('button');
+for (const button of viewButtons) {
+  button.addEventListener('click', () => {
+    for (const choice of viewButtons) {
+      choice.setAttribute('aria-pressed', String(choice === button));
+      document.getElementById(choice.getAttribute('aria-controls')).hidden = choice !== button;
+    }
+  });
+}
+views.hidden = false;

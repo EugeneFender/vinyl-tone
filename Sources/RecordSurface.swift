@@ -21,9 +21,31 @@ private struct RecordGeometry {
     }
 }
 
+enum Pressing: String, CaseIterable {
+    case black, oxblood, amber, jade, cobalt, pearl, orchid
+
+    var pigment: UInt32 {
+        switch self {
+        case .black: 0x17181a
+        case .oxblood: 0xbd183e
+        case .amber: 0xfaa32a
+        case .jade: 0x22b89d
+        case .cobalt: 0x285cdf
+        case .pearl: 0xf2e6cc
+        case .orchid: 0xab59cf
+        }
+    }
+
+    var next: Self {
+        let choices = Self.allCases
+        return choices[((choices.firstIndex(of: self) ?? 0) + 1) % choices.count]
+    }
+}
+
 struct RecordView: View {
     let skin: StudioSkin
     let artwork: CGImage?
+    var pressing: Pressing = .black
 
     var body: some View {
         Canvas { context, size in
@@ -42,6 +64,13 @@ struct RecordView: View {
             ]), center: disc.center, startRadius: disc.label, endRadius: disc.radius + 2))
             context.stroke(vinyl, with: .color(.black.opacity(0.85)), lineWidth: 1.1)
             context.stroke(disc.circle(disc.radius - 1.3), with: .color(.white.opacity(0.21)), lineWidth: 0.55)
+            if pressing != .black {
+                let dye = Color(rgb: pressing.pigment)
+                context.fill(vinyl, with: .conicGradient(Gradient(colors: [
+                    dye, dye.opacity(0.65), dye, dye.opacity(0.82), dye, dye.opacity(0.52), dye
+                ]), center: disc.center, angle: .degrees(32)))
+                context.stroke(disc.circle(disc.radius - 1), with: .color(.white.opacity(0.38)), lineWidth: 1)
+            }
             drawGrooves(in: context, disc: disc)
             drawLabel(in: context, disc: disc)
         }

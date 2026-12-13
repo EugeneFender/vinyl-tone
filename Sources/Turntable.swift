@@ -31,6 +31,12 @@ struct TurntableMotion {
         engaged = value
     }
 
+    mutating func cue(_ value: Bool, at time: Double) {
+        setEngaged(value, at: time)
+        progress = value ? 0.57 : 0.10
+        tracking = 0
+    }
+
     func frame(at time: Double) -> Frame {
         let duration = Self.transitionDuration
         let elapsed = max(0, time - anchor)
@@ -65,6 +71,10 @@ final class TurntableAnimation: ObservableObject {
         motion.frame(at: ProcessInfo.processInfo.systemUptime)
     }
 
+    func cue(_ value: Bool) {
+        motion.cue(value, at: ProcessInfo.processInfo.systemUptime)
+    }
+
     func update(engaged: Bool) async {
         motion.setEngaged(engaged, at: ProcessInfo.processInfo.systemUptime)
         if engaged {
@@ -82,6 +92,19 @@ struct TurntableView<Record: View>: View {
     let record: Record
     @ObservedObject var animation: TurntableAnimation
     let showsDeck: Bool
+    let changePressing: () -> Void
+    let setPower: (Bool) -> Void
+    @GestureState private var drag: CGFloat?
+
+    private func pickup(_ swing: Double, tracking: Double) -> CGPoint {
+        if skin == .chrome {
+            return CGPoint(x: 264 - (19 + 29 * tracking) * swing, y: 168 - (5 + 20 * tracking) * swing)
+        }
+        let angle = (20.8 + 16 * tracking) * swing * .pi / 180
+        let bend = skin == .porcelain ? 6.0 : 21.0
+        return CGPoint(x: 263 + bend * cos(angle) - 174 * sin(angle),
+                       y: 49 + bend * sin(angle) + 174 * cos(angle))
+    }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -89,6 +112,9 @@ struct TurntableView<Record: View>: View {
             let frame = reduceMotion
                 ? TurntableMotion.Frame(progress: engaged ? 1 : 0, angle: 0)
                 : animation.frame()
+            let reach = skin == .chrome ? 19 + 29 * frame.tracking : 62 + 44 * frame.tracking
+            let swing = min(1, max(0, frame.swing - (drag ?? 0) / reach))
+            let lift = drag == nil ? frame.lowering : 0
             ZStack(alignment: .topLeading) {
                 if showsDeck {
                     DeckSurface(skin: skin)
@@ -105,13 +131,34 @@ struct TurntableView<Record: View>: View {
                 RecordLight(skin: skin)
                     .frame(width: diameter, height: diameter)
                     .position(x: 135, y: 145)
+                Circle().fill(.clear)
+                    .frame(width: diameter, height: diameter)
+                    .contentShape(Circle())
+                    .onTapGesture(perform: changePressing)
+                    .position(x: 135, y: 145)
                 if skin == .chrome {
-                    LinearTonearm(swing: frame.swing, lowering: frame.lowering, tracking: frame.tracking)
+                    LinearTonearm(swing: swing, lowering: lift, tracking: frame.tracking)
+                        .allowsHitTesting(false)
                 } else {
-                    Tonearm(skin: skin, swing: frame.swing, lowering: frame.lowering, tracking: frame.tracking)
+                    Tonearm(skin: skin, swing: swing, lowering: lift, tracking: frame.tracking)
+                        .allowsHitTesting(false)
                 }
+                Circle().fill(.clear)
+                    .frame(width: 40, height: 40)
+                    .contentShape(Circle())
+                    .gesture(DragGesture(minimumDistance: 3, coordinateSpace: .named("plinth"))
+                        .updating($drag) { value, offset, _ in offset = value.translation.width }
+                        .onEnded { value in
+                            let destination = frame.swing - value.translation.width / reach
+                            let target = destination >= 0.5
+                            guard abs(value.translation.width) >= 6, target != engaged else { return }
+                            animation.cue(target)
+                            setPower(target)
+                        })
+                    .position(pickup(swing, tracking: frame.tracking))
             }
             .frame(width: 305, height: 286)
+            .coordinateSpace(name: "plinth")
         }
         .accessibilityHidden(true)
     }

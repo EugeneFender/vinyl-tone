@@ -142,3 +142,6 @@
 "updateFailed" = "Couldn’t Check for Updates";
 "updateFailedText" = "Vinyl Tone couldn’t get the latest release from GitHub. Try again later.";
 "updateOK" = "OK";
+
+"roomTitle" = "Turntable and 3D view";
+"roomHelp" = "Drag the cartridge onto the record to start processing or back to its rest to stop. Click the record to change its color. Use the cube or ⌘3 for 3D view. Drag to look around. Double-click or press Esc to return.";

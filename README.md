@@ -11,6 +11,8 @@ Vinyl Tone is a native macOS app that gives system audio or a single app the sou
 - Three optional tube amplifier voicings with saturation control and bypass.
 - Five interface skins with distinct controls, finishes and tonearms.
 
+Drag the cartridge onto the record to start processing, or back to its rest to stop. Click the record to change its color. Press ⌘3 for 3D view. Drag to change the camera angle. Press Esc to return to the controls.
+
 ## Install and use
 
 1. Open `Vinyl Tone.dmg` and drag the app to **Applications**.

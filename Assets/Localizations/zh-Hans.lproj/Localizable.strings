@@ -142,3 +142,6 @@
 "updateFailed" = "无法检查更新";
 "updateFailedText" = "Vinyl Tone 无法从 GitHub 获取最新版本。请稍后重试。";
 "updateOK" = "好";
+
+"roomTitle" = "唱盘与 3D 视图";
+"roomHelp" = "将唱头拖到唱片上以开启处理，拖回支架即可关闭。点按唱片可更换颜色。点按立方体或按 ⌘3 打开 3D 视图。拖动可调整视角，连按两次或按 Esc 返回。";

@@ -94,6 +94,8 @@ private struct StudioView: View {
     let strings: AppStrings
     @StateObject private var equalizer = EqualizerPresentation()
     @StateObject private var amplifier = AmplifierPresentation()
+    @AppStorage("recordPressing") private var pressing = Pressing.black
+    @StateObject private var room = RoomPresentation()
     @StateObject private var turntableAnimation = TurntableAnimation()
     @Environment(\.openWindow) private var openWindow
     private var palette: StudioPalette { skin.palette }
@@ -103,33 +105,46 @@ private struct StudioView: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let expanded = geometry.size.width >= 1120 && geometry.size.height >= 795
-            VStack(spacing: 12) {
-                header(expanded: expanded)
-                    .fixedSize(horizontal: false, vertical: true)
-                if expanded {
-                    GeometryReader { area in
-                        expandedStudio(size: area.size)
-                    }
-                } else {
-                    mediaPanel
-                        .fixedSize(horizontal: false, vertical: true)
-                    GeometryReader { area in
-                        compactStudio(height: area.size.height)
-                    }
-                }
-                footer.fixedSize(horizontal: false, vertical: true)
+            if room.presented {
+                ListeningRoom(skin: skin, model: player.settings.tube.model, pressing: pressing,
+                              artwork: media.artwork, spinning: player.enabled, glowing: tubePower.enabled, exit: { room.presented = false })
+                    .ignoresSafeArea()
+                    .onExitCommand { room.presented = false }
+                    .accessibilityLabel(strings[.roomHelp])
+            } else {
+                workspace(geometry.size)
             }
-            .padding(.horizontal, expanded ? 32 : 26)
-            .padding(.top, 28)
-            .padding(.bottom, 12)
-            .frame(maxWidth: expanded ? 1740 : 940)
-            .frame(maxWidth: .infinity)
         }
         .frame(minWidth: 800, minHeight: 635)
         .task(id: player.enabled) { await turntableAnimation.update(engaged: player.enabled) }
         .task { await media.observe() }
         .onChange(of: tubePower, initial: true) { _, power in amplifier.follow(power) }
+        .background(palette.background.ignoresSafeArea())
+    }
+
+    private func workspace(_ size: CGSize) -> some View {
+        let expanded = size.width >= 1120 && size.height >= 795
+        return VStack(spacing: 12) {
+            header(expanded: expanded)
+                .fixedSize(horizontal: false, vertical: true)
+            if expanded {
+                GeometryReader { area in
+                    expandedStudio(size: area.size)
+                }
+            } else {
+                mediaPanel
+                    .fixedSize(horizontal: false, vertical: true)
+                GeometryReader { area in
+                    compactStudio(height: area.size.height)
+                }
+            }
+            footer.fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, expanded ? 32 : 26)
+        .padding(.top, 28)
+        .padding(.bottom, 12)
+        .frame(maxWidth: expanded ? 1740 : 940)
+        .frame(maxWidth: .infinity)
         .sheet(isPresented: $equalizer.presented) {
             EqualizerEditor(player: player, presentation: equalizer, skin: skin, strings: strings)
                 .environment(\.locale, strings.locale)
@@ -158,11 +173,11 @@ private struct StudioView: View {
             VStack(spacing: 10) {
                 sourcePanel
                 effectPanel
-                eqPanel(plotHeight: height < 435 ? 62 : 83)
+                eqPanel(plotHeight: min(108, max(62, height - 372)))
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
-        .frame(height: min(height, 455))
+        .frame(height: min(height, 480))
         .frame(maxHeight: .infinity, alignment: .center)
     }
 
@@ -220,32 +235,42 @@ private struct StudioView: View {
 
     private func header(expanded: Bool) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: "record.circle")
-                .font(.system(size: 23, weight: .light))
+            Image(systemName: "opticaldisc.fill")
+                .symbolRenderingMode(.hierarchical)
+                .font(.system(size: 30, weight: .medium))
                 .foregroundStyle(palette.accent)
                 .frame(width: 38, height: 38)
-                .background(palette.accent.opacity(0.09), in: RoundedRectangle(cornerRadius: 11))
-                .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(palette.accent.opacity(0.20)))
                 .accessibilityHidden(true)
             Text("Vinyl Tone")
-                .font(.system(size: 32, weight: .regular, design: .serif))
+                .font(.system(size: 29, weight: .medium, design: .serif))
                 .tracking(-0.7)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
-            SkinPicker(selected: $skin, strings: strings)
-            languageMenu
-            Button { openWindow(id: "help") } label: {
-                headerIcon("questionmark.circle")
+            HStack(spacing: 4) {
+                Button { room.presented = true } label: { headerIcon("cube") }
+                    .buttonStyle(.plain)
+                    .keyboardShortcut("3", modifiers: .command)
+                    .help(strings[.roomTitle] + "  ⌘3")
+                    .accessibilityLabel(strings[.roomTitle])
+                SkinPicker(selected: $skin, strings: strings)
+                Divider().frame(height: 20)
+                languageMenu
+                Button { openWindow(id: "help") } label: {
+                    headerIcon("questionmark.circle")
+                }
+                .buttonStyle(.plain)
+                .help(strings[.helpTitle])
+                .accessibilityLabel(strings[.help])
+                Button { (NSApp.keyWindow ?? NSApp.mainWindow)?.toggleFullScreen(nil) } label: {
+                    headerIcon("arrow.up.left.and.arrow.down.right")
+                }
+                .buttonStyle(.plain)
+                .help(strings[.toggleFullScreen])
+                .accessibilityLabel(strings[.toggleFullScreen])
             }
-            .buttonStyle(.plain)
-            .help(strings[.helpTitle])
-            .accessibilityLabel(strings[.help])
-            Button { (NSApp.keyWindow ?? NSApp.mainWindow)?.toggleFullScreen(nil) } label: {
-                headerIcon("arrow.up.left.and.arrow.down.right")
-            }
-            .buttonStyle(.plain)
-            .help(strings[.toggleFullScreen])
-            .accessibilityLabel(strings[.toggleFullScreen])
+            .padding(.horizontal, 5)
+            .background(palette.inset.opacity(0.75), in: RoundedRectangle(cornerRadius: 11))
+            .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(palette.border))
             if !expanded { powerButton }
         }
     }
@@ -286,9 +311,7 @@ private struct StudioView: View {
         Image(systemName: symbol)
             .font(.system(size: 15, weight: .medium))
             .foregroundStyle(palette.accent)
-            .frame(width: 34, height: 36)
-            .background(palette.accent.opacity(0.07), in: RoundedRectangle(cornerRadius: 9))
-            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(palette.border))
+            .frame(width: 36, height: 36)
             .contentShape(Rectangle())
     }
 
@@ -340,8 +363,10 @@ private struct StudioView: View {
                     .fill(palette.accent.opacity(player.state == .active ? 0.16 : 0.09))
                     .frame(width: 223, height: 223)
                     .blur(radius: 34)
-                TurntableView(engaged: player.enabled, skin: skin, record: RecordView(skin: skin, artwork: media.artwork),
-                              animation: turntableAnimation, showsDeck: expanded || skin != .studio)
+                TurntableView(engaged: player.enabled, skin: skin, record: RecordView(skin: skin, artwork: media.artwork, pressing: pressing),
+                              animation: turntableAnimation, showsDeck: expanded || skin != .studio,
+                              changePressing: { pressing = pressing.next },
+                              setPower: { if $0 != player.enabled { player.toggle() } })
             }
             .scaleEffect(scale)
             .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
@@ -469,7 +494,7 @@ private struct StudioView: View {
             .accessibilityLabel(strings[.eqEdit])
         }
         .padding(14)
-        .frame(maxHeight: .infinity, alignment: .top)
+        .frame(maxHeight: .infinity, alignment: .center)
         .modifier(Panel(palette: palette))
     }
 
@@ -601,6 +626,7 @@ private struct StudioView: View {
                 .foregroundStyle(palette.accent)
                 .help(strings[.audioAccessHelp])
         }
+        .padding(.horizontal, 4)
         .frame(minHeight: 22)
     }
 
@@ -628,8 +654,15 @@ private struct Panel: ViewModifier {
     func body(content: Content) -> some View {
         content
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(palette.panel, in: RoundedRectangle(cornerRadius: 15))
-            .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(palette.border))
+            .background {
+                RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    .fill(palette.panel)
+                    .shadow(color: .black.opacity(0.12), radius: 5, y: 3)
+                    .overlay(LinearGradient(colors: [.white.opacity(0.035), .clear],
+                                            startPoint: .top, endPoint: .bottom)
+                        .clipShape(RoundedRectangle(cornerRadius: 15)))
+            }
+            .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).strokeBorder(palette.border))
     }
 }
 

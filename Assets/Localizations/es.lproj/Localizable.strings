@@ -142,3 +142,6 @@
 "updateFailed" = "No se pudieron buscar actualizaciones";
 "updateFailedText" = "Vinyl Tone no pudo consultar la última versión en GitHub. Inténtalo más tarde.";
 "updateOK" = "Aceptar";
+
+"roomTitle" = "Tocadiscos y vista 3D";
+"roomHelp" = "Arrastra la aguja al disco para activar el procesamiento o devuélvela al soporte para desactivarlo. Haz clic en el disco para cambiar de color. Abre la vista 3D con el cubo o ⌘3. Arrastra para cambiar el ángulo. Haz doble clic o pulsa Esc para volver.";

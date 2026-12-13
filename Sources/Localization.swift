@@ -143,6 +143,7 @@ enum TextKey: String, CaseIterable {
     case ampKT88Detail
     case ampEL84Detail
     case helpAmp
+    case roomTitle, roomHelp
     case helpAmpText
 }
 

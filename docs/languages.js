@@ -1,4 +1,10 @@
 const english = {
+  deckTitle: 'Turntable',
+  controls: 'Controls',
+  room: '3D view',
+  gestures: 'Drag the cartridge onto the record to start processing, or back to its rest to stop. Click the record to change its color.',
+  roomKeys: 'Press ⌘3 for 3D view. Drag to change the camera angle. Press Esc to return to the controls.',
+  roomAlt: 'Turntable and tube amplifier in 3D',
   pageTitle: 'Vinyl Tone for macOS',
   description: 'Vinyl effects, parametric EQ and tube-amp models for macOS.',
   skip: 'Skip to content',
@@ -28,6 +34,12 @@ const english = {
 };
 
 const spanish = {
+  deckTitle: 'Tocadiscos',
+  controls: 'Controles',
+  room: 'Vista 3D',
+  gestures: 'Arrastra la aguja al disco para activar el procesamiento o al soporte para desactivarlo. Haz clic en el disco para cambiar de color.',
+  roomKeys: 'Pulsa ⌘3 para abrir la vista 3D. Arrastra para cambiar el ángulo. Pulsa Esc para volver a los controles.',
+  roomAlt: 'Tocadiscos y amplificador a válvulas en 3D',
   pageTitle: 'Vinyl Tone para macOS',
   description: 'Efectos de vinilo, ecualización paramétrica y modelos de amplificadores a válvulas para macOS.',
   skip: 'Ir al contenido',
@@ -57,6 +69,12 @@ const spanish = {
 };
 
 const simplifiedChinese = {
+  deckTitle: '唱盘',
+  controls: '控制面板',
+  room: '3D 视图',
+  gestures: '将唱头拖到唱片上以开启处理，拖回支架即可关闭。点按唱片可更换颜色。',
+  roomKeys: '按 ⌘3 打开 3D 视图。拖动可调整视角，按 Esc 返回控制面板。',
+  roomAlt: '3D 唱盘与电子管放大器',
   pageTitle: '适用于 macOS 的 Vinyl Tone',
   description: '适用于 macOS 的黑胶效果、参数均衡器和电子管放大器模型。',
   skip: '跳转到正文',
