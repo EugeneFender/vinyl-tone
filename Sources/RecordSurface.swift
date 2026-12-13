@@ -46,6 +46,7 @@ struct RecordView: View {
     let skin: StudioSkin
     let artwork: CGImage?
     var pressing: Pressing = .black
+    var unlit = false
 
     var body: some View {
         Canvas { context, size in
@@ -53,8 +54,12 @@ struct RecordView: View {
             let edge = disc.circle(disc.rim)
             let metal = skin == .studio ? [Color(rgb: 0x646461), Color(rgb: 0x23282a), Color(rgb: 0x8b8a7d)]
                 : skin.armColors
-            context.fill(edge, with: .linearGradient(Gradient(colors: metal),
-                                                     startPoint: .zero, endPoint: CGPoint(x: size.width, y: size.height)))
+            if unlit {
+                context.fill(edge, with: .color(Color(rgb: pressing.pigment)))
+            } else {
+                context.fill(edge, with: .linearGradient(Gradient(colors: metal), startPoint: .zero,
+                                                         endPoint: CGPoint(x: size.width, y: size.height)))
+            }
             context.stroke(edge, with: .color(.black.opacity(0.77)), lineWidth: 1)
             if skin == .graphite || skin == .chrome { drawStrobe(in: context, disc: disc) }
 
@@ -66,9 +71,13 @@ struct RecordView: View {
             context.stroke(disc.circle(disc.radius - 1.3), with: .color(.white.opacity(0.21)), lineWidth: 0.55)
             if pressing != .black {
                 let dye = Color(rgb: pressing.pigment)
-                context.fill(vinyl, with: .conicGradient(Gradient(colors: [
-                    dye, dye.opacity(0.65), dye, dye.opacity(0.82), dye, dye.opacity(0.52), dye
-                ]), center: disc.center, angle: .degrees(32)))
+                if unlit {
+                    context.fill(vinyl, with: .color(dye.opacity(0.84)))
+                } else {
+                    context.fill(vinyl, with: .conicGradient(Gradient(colors: [
+                        dye, dye.opacity(0.65), dye, dye.opacity(0.82), dye, dye.opacity(0.52), dye
+                    ]), center: disc.center, angle: .degrees(32)))
+                }
                 context.stroke(disc.circle(disc.radius - 1), with: .color(.white.opacity(0.38)), lineWidth: 1)
             }
             drawGrooves(in: context, disc: disc)

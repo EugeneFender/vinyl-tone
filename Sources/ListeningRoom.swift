@@ -105,6 +105,8 @@ private final class RoomBuilder {
     let scene = SCNScene()
     let state: ListeningRoom
     let animate: Bool
+    private let keyPosition = SCNVector3(-6, 8, 3)
+    private let fillPosition = SCNVector3(5, 6, -5)
     private let steel = SCNMaterial()
     private let black = SCNMaterial()
     private let trim = SCNMaterial()
@@ -136,8 +138,8 @@ private final class RoomBuilder {
         }
         box(scene.rootNode, desk, 20, 0.39, 9, 0, -0.195, 0, bevel: 0.07)
         light(.ambient, 95, 0, 5, 0, warm: !lightRoom)
-        light(.spot, state.skin == .porcelain ? 370 : 540, -6, 8, 3, warm: !lightRoom)
-        light(.omni, 105, 5, 6, -5, warm: state.skin == .walnut)
+        light(.spot, state.skin == .porcelain ? 370 : 540, keyPosition.x, keyPosition.y, keyPosition.z, warm: !lightRoom)
+        light(.omni, 105, fillPosition.x, fillPosition.y, fillPosition.z, warm: state.skin == .walnut)
         buildDeck()
         buildAmplifier()
     }
@@ -359,24 +361,41 @@ private final class RoomBuilder {
             }
         }
         let renderer = ImageRenderer(content: RecordView(skin: state.skin, artwork: state.artwork,
-                                                        pressing: state.pressing).frame(width: 640, height: 640))
+                                                        pressing: state.pressing, unlit: true).frame(width: 640, height: 640))
         renderer.scale = 2
         let vinyl = SCNMaterial()
         finish(vinyl, renderer.cgImage as Any? ?? NSColor.black,
                metal: 0.13, roughness: 0.26)
         vinyl.diffuse.intensity = 0.59
-        // Radial groove tangents scatter the key light into two narrow reflections.
+        // Circular grooves have a world-space tangent independent of the rotating label.
+        // The light half-vector is perpendicular to that tangent at the reflection.
         vinyl.shaderModifiers = [.fragment: """
-            float2 uv = _surface.diffuseTexcoord - float2(0.5);
-            float radius = length(uv);
-            float2 radial = uv / max(radius, 0.001);
-            float3 tangent = normalize(cross(_surface.normal, _surface.view));
-            float2 axis = float2(dot(tangent, _surface.tangent), dot(tangent, _surface.bitangent));
-            float sheen = pow(saturate(abs(dot(radial, axis))), 14.0);
-            float band = smoothstep(0.149, 0.16, radius) * (1.0 - smoothstep(0.46, 0.478, radius));
-            _output.color.rgb += float3(0.13, 0.12, 0.105) * sheen * band;
+            #pragma arguments
+            float3 keyPosition;
+            float3 fillPosition;
+            float3 keyTint;
+            #pragma body
+            float3 point = (scn_frame.inverseViewTransform * float4(_surface.position, 1.0)).xyz;
+            float2 radial = point.xz - scn_node.modelTransform[3].xz;
+            float radius = length(radial);
+            float2 groove = float2(-radial.y, radial.x) / max(radius, 0.0001);
+            float3 eye = normalize(scn_frame.inverseViewTransform[3].xyz - point);
+            float3 key = normalize(keyPosition - point);
+            float3 fill = normalize(fillPosition - point);
+            float a = dot(groove, normalize(eye + key).xz);
+            float b = dot(groove, normalize(eye + fill).xz);
+            float band = smoothstep(0.57, 0.635, radius) * (1.0 - smoothstep(1.75, 1.83, radius));
+            float mainLobe = 0.078 * exp(-70.0 * a*a) + 0.031 * exp(-12.0 * a*a);
+            float edgeLobe = 0.043 * exp(-105.0 * b*b);
+            float grazing = 1.0 - saturate(eye.y);
+            _output.color.rgb += (keyTint * mainLobe + float3(0.78, 0.88, 1.0) * edgeLobe)
+                               * band * (0.55 + grazing);
             """]
-
+        let daylight = state.skin == .porcelain || state.skin == .chrome
+        let tint = daylight ? SCNVector3(0.95, 0.98, 1) : SCNVector3(1, 0.83, 0.68)
+        vinyl.setValue(NSValue(scnVector3: keyPosition), forKey: "keyPosition")
+        vinyl.setValue(NSValue(scnVector3: fillPosition), forKey: "fillPosition")
+        vinyl.setValue(NSValue(scnVector3: tint), forKey: "keyTint")
         vinyl.diffuse.mipFilter = .linear
         vinyl.diffuse.maxAnisotropy = 8
         let record = drum(deck, vinyl, 1.88, 0.024, -0.46, 1.028, 0)
