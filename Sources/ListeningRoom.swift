@@ -1,3 +1,4 @@
+import Combine
 import ImageIO
 import SceneKit
 import SwiftUI
@@ -13,6 +14,8 @@ struct ListeningRoom: NSViewRepresentable {
     let artwork: CGImage?
     let spinning: Bool
     let glowing: Bool
+    var meter: MeterDisplay? = nil
+    var thermals: TubeThermals? = nil
     var exit: () -> Void = {}
     @Environment(\.accessibilityReduceMotion) private var reducedMotion
 
@@ -31,6 +34,8 @@ final class RoomView: SCNView {
     private var elevation = 0.44
     private var previous: ListeningRoom?
     private var animated = false
+    private var clock: AnyCancellable?
+    private var illumination: RoomLighting?
 
     override func layout() {
         super.layout()
@@ -68,11 +73,19 @@ final class RoomView: SCNView {
         lens.look(at: SCNVector3(0, 1.1, 0))
     }
 
+    func updateLighting() {
+        guard let previous else { return }
+        illumination?.update(previous, animate: animated, time: ProcessInfo.processInfo.systemUptime)
+    }
+
     func configure(_ state: ListeningRoom, animate: Bool) {
         if let previous, previous.skin == state.skin, previous.model == state.model,
            previous.pressing == state.pressing, previous.artwork === state.artwork,
            previous.spinning == state.spinning, previous.glowing == state.glowing,
-           animated == animate { return }
+           animated == animate {
+            self.previous = state
+            return
+        }
         previous = state
         animated = animate
         let room = RoomBuilder(state: state, animate: animate)
@@ -91,18 +104,50 @@ final class RoomView: SCNView {
         lens.camera?.bloomIntensity = 0.16
         lens.camera?.bloomThreshold = 1.2
         room.scene.rootNode.addChildNode(lens)
+        clock = nil
+        illumination = room.illumination
         scene = room.scene
         pointOfView = lens
         antialiasingMode = .multisampling4X
         preferredFramesPerSecond = 30
         isPlaying = state.spinning && animate
+        updateLighting()
+        if animate && state.glowing {
+            clock = Timer.publish(every: 1.0 / 30, on: .main, in: .common).autoconnect()
+                .sink { [weak self] _ in self?.updateLighting() }
+        }
         positionCamera()
+    }
+}
+
+@MainActor
+private final class RoomLighting {
+    var needle: SCNNode?
+    var tubes: [(SCNMaterial, SCNNode, SCNLight)] = []
+
+    func update(_ state: ListeningRoom, animate: Bool, time: Double) {
+        let motion = animate && state.glowing ? state.meter?.motion ?? AmplifierMotion() : AmplifierMotion()
+        SCNTransaction.begin()
+        SCNTransaction.disableActions = true
+        needle?.eulerAngles.z = -AmplifierMotion.angle(motion.position)
+        for (i, tube) in tubes.enumerated() {
+            let heat = state.thermals?.glow(of: i, at: time, reducedMotion: !animate) ?? (state.glowing ? 1 : 0)
+            let pulse = motion.pulse(i)
+            let shimmer = animate ? 0.06 * sin(time * 2.9 + Double(i) * 0.8) : 0
+            let intensity = heat * (0.48 + shimmer + 0.96 * pulse)
+            tube.0.emission.intensity = 4.6 * intensity
+            tube.1.isHidden = intensity < 0.001
+            tube.1.opacity = min(1, intensity * 0.86)
+            tube.2.intensity = 1.55 * intensity
+        }
+        SCNTransaction.commit()
     }
 }
 
 @MainActor
 private final class RoomBuilder {
     let scene = SCNScene()
+    let illumination = RoomLighting()
     let state: ListeningRoom
     let animate: Bool
     private let keyPosition = SCNVector3(-6, 8, 3)
@@ -123,20 +168,24 @@ private final class RoomBuilder {
         finish(steel, NSColor(white: 0.69, alpha: 1), metal: 0.88, roughness: 0.24)
         finish(black, NSColor(white: 0.105, alpha: 1), metal: 0.34, roughness: 0.35)
         finish(trim, NSColor(state.skin.palette.accent), metal: 0.65, roughness: 0.26)
-        finish(plinth, photo(SurfaceMaterial.plinth(for: state.skin).rawValue),
+        finish(plinth, photo(state.skin == .walnut ? "veneer" : SurfaceMaterial.plinth(for: state.skin).rawValue),
                metal: state.skin == .chrome ? 0.77 : 0.12, roughness: 0.38)
         let desk = SCNMaterial()
         let surface: String = switch state.skin {
         case .studio: "anodized"
         case .graphite: "powder"
-        case .porcelain: "walnut"
-        case .chrome, .walnut: "walnut"
+        case .porcelain, .chrome, .walnut: "veneer"
         }
         finish(desk, photo(surface), metal: 0.05, roughness: 0.57)
+        RoomFinish.grain.apply(desk, repeatX: 5, repeatY: 4)
+        RoomFinish.satin.apply(steel)
+        RoomFinish.enamel.apply(black)
+        (state.skin == .walnut ? RoomFinish.grain : .enamel).apply(plinth, repeatX: 2)
         if state.skin == .porcelain {
             desk.diffuse.intensity = 0.75
         }
         box(scene.rootNode, desk, 20, 0.39, 9, 0, -0.195, 0, bevel: 0.07)
+        light(.omni, 135, 2, 2.8, 7, warm: false)
         light(.ambient, 95, 0, 5, 0, warm: !lightRoom)
         light(.spot, state.skin == .porcelain ? 370 : 540, keyPosition.x, keyPosition.y, keyPosition.z, warm: !lightRoom)
         light(.omni, 105, fillPosition.x, fillPosition.y, fillPosition.z, warm: state.skin == .walnut)
@@ -153,6 +202,8 @@ private final class RoomBuilder {
     private func finish(_ material: SCNMaterial, _ surface: Any, metal: CGFloat, roughness: CGFloat) {
         material.lightingModel = .physicallyBased
         material.diffuse.contents = surface
+        material.diffuse.mipFilter = .linear
+        material.diffuse.maxAnisotropy = 12
         material.metalness.contents = metal
         material.roughness.contents = roughness
     }
@@ -197,28 +248,47 @@ private final class RoomBuilder {
 
     private func box(_ parent: SCNNode, _ material: SCNMaterial, _ w: CGFloat, _ h: CGFloat,
                      _ d: CGFloat, _ x: CGFloat, _ y: CGFloat, _ z: CGFloat, bevel: CGFloat = 0.015) {
-        part(parent, SCNBox(width: w, height: h, length: d, chamferRadius: bevel), material, x, y, z)
+        let edge = min(bevel, min(w, h, d) * 0.49)
+        let shape = SCNBox(width: w, height: h, length: d, chamferRadius: edge)
+        shape.chamferSegmentCount = edge > 0.03 ? 6 : 2
+        part(parent, shape, material, x, y, z)
     }
 
     @discardableResult
     private func drum(_ parent: SCNNode, _ material: SCNMaterial, _ r: CGFloat, _ h: CGFloat,
                       _ x: CGFloat, _ y: CGFloat, _ z: CGFloat) -> SCNNode {
         let cylinder = SCNCylinder(radius: r, height: h)
-        cylinder.radialSegmentCount = r > 1 ? 128 : 40
+        cylinder.radialSegmentCount = r > 1 ? 192 : 56
         return part(parent, cylinder, material, x, y, z)
+    }
+
+    private func contactShadow(_ parent: SCNNode, width: CGFloat, depth: CGFloat,
+                               x: CGFloat = 0, y: CGFloat = 0.004, z: CGFloat = 0, round: Bool = false) {
+        let shade = SCNMaterial()
+        shade.lightingModel = .constant
+        shade.diffuse.contents = NSColor.black
+        shade.transparency = 0.99
+        shade.writesToDepthBuffer = false
+        let metric = round ? "length(p)" : "length(max(p - 0.57, float2(0.0))) + 0.57"
+        shade.shaderModifiers = [.fragment: """
+            #pragma transparent
+            #pragma body
+            float2 p = abs(_surface.diffuseTexcoord * 2.0 - 1.0);
+            float distanceFromCenter = \(metric);
+            float shadowAlpha = 1.0 - smoothstep(0.59, 1.0, distanceFromCenter);
+            _output.color = float4(0.0, 0.0, 0.0, shadowAlpha * 0.87);
+            """]
+        let plane = SCNPlane(width: width * 1.31, height: depth * 1.34)
+        let node = part(parent, plane, shade, x, y, z)
+        node.eulerAngles.x = -.pi / 2
+        node.opacity = 1
     }
 
     private func amplifierBase(x: CGFloat, z: CGFloat, width: CGFloat, depth: CGFloat) -> SCNNode {
         let base = SCNNode()
         base.position = SCNVector3(x, 0, z)
         scene.rootNode.addChildNode(base)
-        let shadow = SCNMaterial()
-        shadow.lightingModel = .constant
-        shadow.diffuse.contents = NSColor.black.withAlphaComponent(0.56)
-        shadow.writesToDepthBuffer = false
-        let contact = SCNPlane(width: width - 0.15, height: depth - 0.15)
-        contact.cornerRadius = 0.15
-        part(base, contact, shadow, 0, 0.003, 0).eulerAngles.x = -.pi / 2
+        contactShadow(base, width: width, depth: depth)
         for side: CGFloat in [-1, 1] {
             for end: CGFloat in [-1, 1] {
                 let a = side * (width / 2 - 0.35)
@@ -234,8 +304,15 @@ private final class RoomBuilder {
         let deck = SCNNode()
         deck.position = SCNVector3(-2.38, 0, 0.24)
         scene.rootNode.addChildNode(deck)
+        if state.skin == .porcelain {
+            contactShadow(deck, width: 4.26, depth: 4.26, x: -0.46, round: true)
+            contactShadow(deck, width: 0.98, depth: 0.98, x: 2.06, z: 1.51, round: true)
+        } else {
+            contactShadow(deck, width: 5.49, depth: 4.35)
+        }
         let brushed = SCNMaterial()
         finish(brushed, photo("brushed"), metal: 0.72, roughness: 0.31)
+        RoomFinish.satin.apply(brushed, repeatX: 2, repeatY: 2)
         let brass = SCNMaterial()
         finish(brass, NSColor(red: 0.83, green: 0.62, blue: 0.32, alpha: 1), metal: 0.86, roughness: 0.28)
 
@@ -327,8 +404,32 @@ private final class RoomBuilder {
                       _ z: CGFloat, radius: CGFloat) {
         drum(deck, black, radius + 0.024, 0.038, x, y, z).eulerAngles.x = .pi / 2
         drum(deck, metal, radius, 0.17, x, y, z + 0.09).eulerAngles.x = .pi / 2
-        drum(deck, metal, radius * 0.87, 0.01, x, y, z + 0.179).eulerAngles.x = .pi / 2
-        box(deck, black, 0.014, 0.09, 0.008, x, y + 0.11, z + 0.185)
+        let face = (metal.copy() as? SCNMaterial) ?? SCNMaterial()
+        if metal !== black {
+            // Radial machining catches broad reflections across the dial face.
+            face.shaderModifiers = [.fragment: """
+                float2 v = _surface.diffuseTexcoord - 0.5;
+                float2 direction = v / max(length(v), 0.0001);
+                float axis = dot(direction, normalize(float2(0.55,0.85) + _surface.view.xy));
+                float lobe = pow(abs(axis), 8.0) + 0.48 * pow(1.0-axis*axis, 6.0);
+                _output.color.rgb += (0.035 + 0.32*lobe) * _surface.diffuse.rgb;
+                """]
+        }
+        drum(deck, face, radius * 0.87, 0.01, x, y, z + 0.179).eulerAngles.x = .pi / 2
+        let lip = SCNTorus(ringRadius: radius * 0.91, pipeRadius: 0.007)
+        lip.pipeSegmentCount = 6
+        part(deck, lip, steel, x, y, z + 0.176).eulerAngles.x = .pi / 2
+        box(deck, metal === black ? steel : black, 0.015, radius * 0.43, 0.009,
+            x, y + radius * 0.58, z + 0.187)
+        let graduations = SCNNode()
+        for i in -6...6 {
+            let a = CGFloat(i) * 0.365
+            let distance = radius + 0.055
+            let tick = SCNBox(width: 0.009, height: i.isMultiple(of: 3) ? 0.052 : 0.027,
+                              length: 0.005, chamferRadius: 0)
+            part(graduations, tick, steel, x + sin(a)*distance, y + cos(a)*distance, z).eulerAngles.z = -a
+        }
+        deck.addChildNode(graduations.flattenedClone())
     }
 
     private func inscription(_ parent: SCNNode, _ title: String, _ material: SCNMaterial,
@@ -345,6 +446,7 @@ private final class RoomBuilder {
         let deck = SCNNode()
         deck.position.y = surface - 0.71
         base.addChildNode(deck)
+        contactShadow(deck, width: 3.94, depth: 3.94, x: -0.46, y: 0.716, round: true)
         drum(deck, black, 1.94, 0.12, -0.46, 0.77, 0)
         drum(deck, rim, 1.92, 0.15, -0.46, 0.9, 0)
         drum(deck, black, 1.9, 0.05, -0.46, 0.99, 0)
@@ -461,7 +563,12 @@ private final class RoomBuilder {
             drum(deck, black, 0.304, 0.014, 1.94, 0.95 + CGFloat(step) * 0.045, -1.21)
         }
         drum(deck, steel, 0.073, 0.48, 1.91, 0.95, 0.59)
+        drum(deck, black, 0.137, 0.047, 1.91, 0.736, 0.59)
+        drum(deck, steel, 0.11, 0.021, 1.91, 0.768, 0.59)
         box(deck, black, 0.27, 0.06, 0.11, 1.91, 1.21, 0.59)
+        for side: CGFloat in [-1, 1] {
+            box(deck, black, 0.046, 0.103, 0.11, 1.91 + side*0.114, 1.275, 0.59)
+        }
         let arm = SCNNode()
         arm.position = SCNVector3(1.94, 1.32, -1.21)
         deck.addChildNode(arm)
@@ -521,10 +628,9 @@ private final class RoomBuilder {
         switch state.model {
         case .singleEnded:
             amp = amplifierBase(x: 2.91, z: -0.36, width: 4.2, depth: 3.1)
-            let bronze = sample("single-ended", rect: CGRect(x: 261, y: 249, width: 75, height: 113),
-                                metal: 0.42, roughness: 0.48)
-            bronze.diffuse.wrapS = .repeat
-            bronze.diffuse.contentsTransform = SCNMatrix4MakeScale(7, 1, 1)
+            let bronze = SCNMaterial()
+            finish(bronze, NSColor(red: 0.56, green: 0.32, blue: 0.16, alpha: 1), metal: 0.54, roughness: 0.36)
+            RoomFinish.satin.apply(bronze, repeatX: 2)
             box(amp, bronze, 4.2, 0.72, 3.1, 0, 0.54, 0, bevel: 0.036)
             box(amp, brass, 4.17, 0.024, 3.07, 0, 0.9, 0)
             box(amp, bronze, 4.13, 0.012, 3.03, 0, 0.917, 0)
@@ -543,17 +649,39 @@ private final class RoomBuilder {
             transformer(amp, at: 0, bottom: 0.93, width: 1.04, height: 0.84, cap: brass)
             box(amp, black, 1.14, 0.54, 0.75, 0, 1.19, 0.09, bevel: 0.076)
             valves(amp, positions: [-1.02, 1.02], radius: 0.304, height: 1.04, bottom: 0.93, z: 0.86, socket: brass)
+            inscription(amp, "3 0 0 B   •   S E T", brass, 0, 0.54, 1.605, scale: 0.015)
         case .headroom:
             amp = amplifierBase(x: 2.91, z: -0.36, width: 4.45, depth: 3.1)
             let navy = SCNMaterial()
             finish(navy, NSColor(red: 0.07, green: 0.13, blue: 0.25, alpha: 1), metal: 0.48, roughness: 0.23)
+            RoomFinish.enamel.apply(navy)
             box(amp, navy, 4.45, 0.69, 3.1, 0, 0.525, 0, bevel: 0.055)
-            let meter = sample("headroom", rect: CGRect(x: 539, y: 262, width: 176, height: 84),
-                               metal: 0.12, roughness: 0.26)
-            meter.emission.contents = meter.diffuse.contents
-            meter.emission.intensity = state.glowing ? 0.48 : 0.03
-            box(amp, meter, 0.98, 0.46, 0.028, 0, 0.525, 1.554)
+            box(amp, steel, 1.26, 0.604, 0.066, 0, 0.525, 1.56, bevel: 0.032)
+            box(amp, black, 1.21, 0.566, 0.034, 0, 0.525, 1.59)
+            let meter = SCNMaterial()
+            meter.lightingModel = .constant
+            meter.diffuse.contents = AnalogScale.face
+            meter.diffuse.intensity = state.glowing ? 1.05 : 0.36
+            part(amp, SCNPlane(width: 1.15, height: 0.49), meter, 0, 0.525, 1.612)
+            let needle = SCNNode()
+            needle.position = SCNVector3(0, 0.301, 1.628)
+            amp.addChildNode(needle)
+            illumination.needle = needle
+            let pointer = SCNMaterial()
+            pointer.lightingModel = .constant
+            pointer.diffuse.contents = NSColor(white: 0.04, alpha: 1)
+            box(needle, pointer, 0.021, 0.405, 0.007, 0, 0.2025, 0, bevel: 0.002)
+            drum(amp, pointer, 0.056, 0.018, 0, 0.309, 1.634).eulerAngles.x = .pi / 2
+            let window = SCNMaterial()
+            window.lightingModel = .constant
+            window.diffuse.contents = NSColor(white: 0.64, alpha: 1)
+            window.transparency = 0.06
+            window.writesToDepthBuffer = false
+            part(amp, SCNPlane(width: 1.16, height: 0.50), window, 0, 0.525, 1.65)
+            box(amp, steel, 4.33, 0.013, 3.01, 0, 0.876, 0)
+            box(amp, navy, 4.30, 0.02, 2.98, 0, 0.888, 0)
             for side: CGFloat in [-1, 1] {
+                for y: CGFloat in [0.29, 0.76] { fastener(amp, steel, side * 2.08, y, 1.562) }
                 dial(amp, steel, side * 1.25, 0.525, 1.56, radius: 0.24)
                 box(amp, navy, 1.0, 0.74, 1.16, side * 1.36, 1.24, -0.73, bevel: 0.1)
             }
@@ -564,9 +692,11 @@ private final class RoomBuilder {
             amp = amplifierBase(x: 2.91, z: -0.36, width: 3.95, depth: 2.54)
             let lacquer = SCNMaterial()
             finish(lacquer, NSColor(red: 0.49, green: 0.04, blue: 0.085, alpha: 1), metal: 0.19, roughness: 0.21)
+            RoomFinish.enamel.apply(lacquer)
             box(amp, lacquer, 3.95, 0.8, 2.54, 0, 0.58, 0, bevel: 0.15)
-            let ivory = sample("velvet", rect: CGRect(x: 308, y: 249, width: 70, height: 88),
-                               metal: 0.21, roughness: 0.37)
+            let ivory = SCNMaterial()
+            finish(ivory, NSColor(red: 0.98, green: 0.84, blue: 0.61, alpha: 1), metal: 0.24, roughness: 0.32)
+            RoomFinish.satin.apply(ivory)
             box(amp, ivory, 3.5, 0.58, 0.056, 0, 0.58, 1.27, bevel: 0.026)
             for x: CGFloat in [-0.82, 0, 0.82] {
                 dial(amp, black, x, 0.58, 1.3, radius: 0.157)
@@ -586,6 +716,7 @@ private final class RoomBuilder {
                                 metal: 0.51, roughness: 0.22)
             box(amp, fascia, 4.22, 0.535, 0.018, 0, 0.486, 1.661)
             box(amp, black, 2.46, 0.157, 0.026, 0, 0.49, 1.675)
+            inscription(amp, "K T 8 8    P U S H   P U L L", steel, 0, 0.49, 1.692, scale: 0.011)
             for side: CGFloat in [-1, 1] {
                 fastener(amp, steel, side * 1.17, 0.49, 1.694)
                 for y: CGFloat in [0.296, 0.66] {
@@ -600,17 +731,26 @@ private final class RoomBuilder {
                    bottom: 0.81, z: 0.87, socket: mirror)
         case .chime:
             amp = amplifierBase(x: 2.91, z: -0.36, width: 4.32, depth: 2.52)
-            let leather = sample("chime", rect: CGRect(x: 193, y: 107, width: 49, height: 97),
-                                 metal: 0.04, roughness: 0.65)
-            leather.diffuse.wrapS = .repeat
-            leather.diffuse.contentsTransform = SCNMatrix4MakeScale(10, 1, 1)
+            let leather = SCNMaterial()
+            finish(leather, NSColor(red: 0.21, green: 0.115, blue: 0.075, alpha: 1), metal: 0.04, roughness: 0.65)
+            RoomFinish.weave.apply(leather, repeatX: 1.4, repeatY: 1)
+            leather.diffuse.contents = photo("powder")
+            leather.shaderModifiers = [.surface: """
+                _surface.diffuse.rgb *= float3(1.5, 0.66, 0.3);
+                """]
             let cloth = sample("chime", rect: CGRect(x: 238, y: 255, width: 778, height: 98),
                                metal: 0, roughness: 0.95)
+            RoomFinish.weave.apply(cloth, repeatX: 2, repeatY: 0.28)
             box(amp, leather, 4.32, 0.79, 2.52, 0, 0.575, 0, bevel: 0.11)
             box(amp, brass, 3.99, 0.59, 0.036, 0, 0.585, 1.25)
             box(amp, cloth, 3.95, 0.55, 0.036, 0, 0.585, 1.27)
             box(amp, black, 3.94, 1.02, 0.18, 0, 1.37, -1.15)
             box(amp, black, 3.76, 0.08, 2.38, 0, 0.973, 0)
+            for x: CGFloat in [-1.04, 1.04] {
+                box(amp, brass, 0.13, 0.045, 0.43, x, 2.01, -0.15)
+                box(amp, black, 0.084, 0.185, 0.17, x, 2.095, -0.15)
+            }
+            box(amp, leather, 2.17, 0.134, 0.22, 0, 2.175, -0.15, bevel: 0.065)
             box(amp, leather, 4.32, 0.245, 2.52, 0, 1.88, 0, bevel: 0.1)
             for side: CGFloat in [-1, 1] {
                 box(amp, leather, 0.345, 1.18, 2.52, side * 1.988, 1.32, 0, bevel: 0.078)
@@ -654,7 +794,7 @@ private final class RoomBuilder {
         case .chime, .velvet:
             profile = [(0,0.82),(0.07,1),(0.76,1),(0.81,0.94),(0.85,0.7),(0.88,0.24),(0.97,0.14),(1,0)]
         }
-        let steps = 48
+        let steps = 80
         var points = [SCNVector3]()
         var normals = [SCNVector3]()
         var indices = [Int32]()
@@ -702,14 +842,35 @@ private final class RoomBuilder {
             _output.color.rgb += float3(0.95, 0.91, 0.84) * (rim * 0.62 + strip * 0.75 + window * 0.32);
             """]
 
-        let filament = SCNMaterial()
-        filament.diffuse.contents = NSColor.darkGray
-        if state.glowing {
-            filament.emission.contents = NSColor.orange
-            light(.omni, state.model == .chime ? 12 : 7, base.position.x, bottom + h / 2, base.position.z + z + 0.35, warm: true)
-        }
+        let glow = SCNMaterial()
+        glow.lightingModel = .constant
+        glow.diffuse.contents = NSColor.white
+        glow.blendMode = .add
+        glow.writesToDepthBuffer = false
+        glow.shaderModifiers = [.fragment: """
+            float2 delta = (_surface.diffuseTexcoord - 0.5) * 2.0;
+            float d = dot(delta, delta);
+            _output.color.rgb *= float3(1.0,0.19,0.022) * (0.55*exp(-5.0*d)+0.6*exp(-26.0*d));
+            """]
         let bulb = envelope(radius: r, height: h)
         for x in positions {
+            let filament = SCNMaterial()
+            filament.diffuse.contents = NSColor.darkGray
+            filament.emission.contents = NSColor(red: 1, green: 0.41, blue: 0.075, alpha: 1)
+            let halo = part(amp, SCNPlane(width: r * 4, height: h * 1.5), glow, x, 0.96+h*0.36, 0.67+r)
+            halo.constraints = [SCNBillboardConstraint()]
+            halo.castsShadow = false
+            halo.renderingOrder = 15
+            let spill = SCNNode()
+            spill.position = SCNVector3(x, 0.96 + h * 0.16, 0.67 + r)
+            let light = SCNLight()
+            light.type = .omni
+            light.color = NSColor(red: 1, green: 0.39, blue: 0.09, alpha: 1)
+            light.attenuationStartDistance = 0.08
+            light.attenuationEndDistance = 0.85
+            spill.light = light
+            amp.addChildNode(spill)
+            illumination.tubes.append((filament, halo, light))
             drum(amp, black, r + 0.043, 0.022, x, 0.96 - socketHeight, 0.67)
             drum(amp, socket, r * 0.92, socketHeight, x, 0.96 - socketHeight / 2, 0.67)
             part(amp, bulb, glass, x, 0.96, 0.67).renderingOrder = 10
@@ -729,7 +890,7 @@ private final class RoomBuilder {
             }
             for side: CGFloat in [-1, 1] {
                 box(amp, black, r * 0.54, h * 0.61, r, x + side * r * 0.44, 0.98 + h * 0.4, 0.67)
-                drum(amp, filament, 0.018, h * 0.75, x + side * r * 0.16, 0.99 + h * 0.4, 0.67 + r * 0.58)
+                drum(amp, filament, 0.013, h * 0.69, x + side * r * 0.16, 0.99 + h * 0.4, 0.67 + r * 0.58)
             }
             for level: CGFloat in [0.12, 0.69] {
                 drum(amp, steel, r * 0.68, 0.014, x, 0.99 + h * level, 0.67)

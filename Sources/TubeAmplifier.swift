@@ -107,8 +107,10 @@ struct AmplifierStrip: View {
 struct AmplifierEditor: View {
     @Binding var settings: TubeSettings
     let presentation: AmplifierPresentation
+    let meter: MeterDisplay
     let skin: StudioSkin
     let strings: AppStrings
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var embeddedChassisLimit: CGFloat? = nil
     var tightSpacing = false
     var done: (() -> Void)? = nil
@@ -131,7 +133,11 @@ struct AmplifierEditor: View {
             }
 
             TubeLighting(presentation: presentation) { glow in
-                TubeChassis(model: settings.model, glow: glow)
+                let moving = presentation.thermals.power.enabled && !reduceMotion
+                let motion = moving ? meter.motion : AmplifierMotion()
+                return TubeChassis(model: settings.model, glow: glow.enumerated().map {
+                    $0.element * (moving ? 0.68 + 0.56 * motion.pulse($0.offset) : 1)
+                }, pointer: motion.position)
             }
             .frame(minHeight: embedded ? 62 : 170, maxHeight: embeddedChassisLimit ?? 170)
 

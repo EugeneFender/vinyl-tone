@@ -190,11 +190,15 @@ struct RecordView: View {
                        in: CGRect(x: disc.center.x - width / 2, y: disc.center.y - height / 2, width: width, height: height))
         } else {
             let ink = Color(rgb: skin == .studio ? 0x451f0e : 0x20211e)
-            context.draw(Text("VT").font(.system(size: 19, weight: .semibold, design: .serif))
+            var labelInk = context
+            labelInk.translateBy(x: disc.center.x, y: disc.center.y)
+            labelInk.scaleBy(x: disc.label / 37, y: disc.label / 37)
+            labelInk.translateBy(x: -disc.center.x, y: -disc.center.y)
+            labelInk.draw(Text("VT").font(.system(size: 19, weight: .semibold, design: .serif))
                 .tracking(1.1).foregroundStyle(ink), at: CGPoint(x: disc.center.x, y: disc.center.y - 14))
             for (offset, width) in [(13.0, 23.0), (16.0, 23.0), (19.0, 10.0)] {
                 let mark = CGRect(x: disc.center.x - width / 2, y: disc.center.y + offset, width: width, height: 0.55)
-                context.fill(Path(mark), with: .color(ink.opacity(0.63)))
+                labelInk.fill(Path(mark), with: .color(ink.opacity(0.63)))
             }
         }
         SurfaceMaterial.porcelain.draw(in: context,

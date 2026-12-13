@@ -41,6 +41,7 @@ final class MeterDisplay: ObservableObject {
     // Keep meter refreshes local to this view, independent of the turntable and EQ.
     @Published private(set) var readings = Array(repeating: MeterReading(), count: 4)
     private var channels = Array(repeating: MeterChannelState(), count: 4)
+    private(set) var motion = AmplifierMotion()
     private var lastUpdate = 0.0
 
     var hasInput: Bool { readings[0].peak.isFinite || readings[1].peak.isFinite }
@@ -48,6 +49,7 @@ final class MeterDisplay: ObservableObject {
     func reset() {
         guard lastUpdate != 0 else { return }
         lastUpdate = 0
+        motion = AmplifierMotion()
         channels = Array(repeating: MeterChannelState(), count: 4)
         readings = channels.map(\.reading)
     }
@@ -57,6 +59,7 @@ final class MeterDisplay: ObservableObject {
         for i in channels.indices {
             channels[i].update(samples[i], now: now, elapsed: now - lastUpdate)
         }
+        motion.advance(left: meters.outputLeft, right: meters.outputRight, elapsed: now - lastUpdate)
         lastUpdate = now
         let next = channels.map(\.reading)
         if next != readings { readings = next }

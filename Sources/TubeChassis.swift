@@ -21,9 +21,11 @@ struct TubeLighting<Content: View>: View {
 struct TubeChassis: View {
     let model: TubeModel
     let glow: [Double]
+    var pointer = 0.0
     static let aspectRatio: CGFloat = 3
 
     var body: some View {
+        let scaleFace = model == .headroom ? AnalogScale.face : nil
         Canvas { context, size in
             let scale = min(size.width / 1254, size.height / 418)
             var drawing = context
@@ -33,6 +35,15 @@ struct TubeChassis: View {
             drawing.clip(to: Path(roundedRect: bounds, cornerRadius: 22))
             if let image = ChassisPortrait.images[model] {
                 drawing.draw(image, in: bounds)
+            }
+            if let scaleFace {
+                var gauge = drawing
+                gauge.clip(to: Path(roundedRect: CGRect(x: 545, y: 270, width: 162, height: 69), cornerRadius: 4))
+                gauge.draw(Image(decorative: scaleFace, scale: 1), in: CGRect(x: 545, y: 270, width: 162, height: 69))
+                gauge.translateBy(x: 626, y: 337)
+                gauge.rotate(by: .radians(AmplifierMotion.angle(pointer)))
+                gauge.fill(Path(CGRect(x: -1, y: -57, width: 2, height: 58)), with: .color(.black))
+                gauge.fill(Path(ellipseIn: CGRect(x: -8, y: -7, width: 16, height: 16)), with: .color(.black))
             }
             ChassisPortrait(model: model).light(in: drawing, glow: glow)
         }

@@ -107,7 +107,7 @@ private struct StudioView: View {
         GeometryReader { geometry in
             if room.presented {
                 ListeningRoom(skin: skin, model: player.settings.tube.model, pressing: pressing,
-                              artwork: media.artwork, spinning: player.enabled, glowing: tubePower.enabled, exit: { room.presented = false })
+                              artwork: media.artwork, spinning: player.enabled, glowing: tubePower.enabled, meter: player.meter, thermals: amplifier.thermals, exit: { room.presented = false })
                     .ignoresSafeArea()
                     .onExitCommand { room.presented = false }
                     .accessibilityLabel(strings[.roomHelp])
@@ -150,7 +150,7 @@ private struct StudioView: View {
                 .environment(\.locale, strings.locale)
         }
         .sheet(isPresented: $amplifier.presented) {
-            AmplifierEditor(settings: $player.settings.tube, presentation: amplifier, skin: skin, strings: strings) {
+            AmplifierEditor(settings: $player.settings.tube, presentation: amplifier, meter: player.meter, skin: skin, strings: strings) {
                 amplifier.presented = false
             }
             .environment(\.locale, strings.locale)
@@ -223,7 +223,7 @@ private struct StudioView: View {
                 EqualizerEditor(player: player, presentation: equalizer, skin: skin, strings: strings,
                                 embedded: true, tightSpacing: tightSpacing)
                     .modifier(Panel(palette: palette))
-                AmplifierEditor(settings: $player.settings.tube, presentation: amplifier, skin: skin, strings: strings,
+                AmplifierEditor(settings: $player.settings.tube, presentation: amplifier, meter: player.meter, skin: skin, strings: strings,
                                 embeddedChassisLimit: (rackWidth - 30) / TubeChassis.aspectRatio,
                                 tightSpacing: tightSpacing)
                     .modifier(Panel(palette: palette))

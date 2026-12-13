@@ -13,6 +13,8 @@ Vinyl Tone is a native macOS app that gives system audio or a single app the sou
 
 Drag the cartridge onto the record to start processing, or back to its rest to stop. Click the record to change its color. Right-click to choose from 17 finishes, including liquid vinyl, marble and a picture disc with the current cover art. Press ⌘3 for 3D view. Drag to change the camera angle. Press Esc to return to the controls.
 
+With processing and the tube stage enabled, the tubes respond to the output signal. The 6L6 Reserve needle follows the combined stereo RMS in both views. Its scale is illustrative. For calibrated dBFS readings use the stereo meter. Reduce Motion disables these animations.
+
 ## Install and use
 
 1. Open `Vinyl Tone.dmg` and drag the app to **Applications**.

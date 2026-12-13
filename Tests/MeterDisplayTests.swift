@@ -30,6 +30,19 @@ struct MeterDisplayTests {
         precondition(display.readings[1].peak == initial[0].peak)
         display.reset()
         precondition(display.readings.allSatisfy { $0 == MeterReading() })
-        print("Meter display passed")
+        var motion = AmplifierMotion()
+        let frame = 1.0 / 30
+        motion.advance(left: loud, right: zero, elapsed: frame)
+        let attack = motion.position
+        precondition(attack > 0 && attack < 0.4)
+        precondition(motion.pulse(0) > motion.pulse(1))
+        for _ in 0..<20 { motion.advance(left: loud, right: zero, elapsed: frame) }
+        precondition(motion.position > 0.7 && motion.position <= 1)
+        motion.advance(left: zero, right: zero, elapsed: frame)
+        precondition(motion.position > 0.5)
+        for _ in 0..<60 { motion.advance(left: zero, right: zero, elapsed: frame) }
+        precondition(motion.position < 0.001 && motion.pulse(0) < 0.001)
+        precondition(display.motion.position == 0)
+        print("Meter display and amplifier motion passed")
     }
 }
