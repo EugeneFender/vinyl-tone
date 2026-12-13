@@ -364,8 +364,8 @@ private struct StudioView: View {
                     .frame(width: 223, height: 223)
                     .blur(radius: 34)
                 TurntableView(engaged: player.enabled, skin: skin, record: RecordView(skin: skin, artwork: media.artwork, pressing: pressing),
-                              animation: turntableAnimation, showsDeck: expanded || skin != .studio,
-                              changePressing: { pressing = pressing.next },
+                              strings: strings, animation: turntableAnimation, showsDeck: expanded || skin != .studio,
+                              changePressing: { pressing = $0 },
                               setPower: { if $0 != player.enabled { player.toggle() } })
             }
             .scaleEffect(scale)

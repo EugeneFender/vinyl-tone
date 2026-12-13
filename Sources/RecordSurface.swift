@@ -24,6 +24,39 @@ private struct RecordGeometry {
 enum Pressing: String, CaseIterable {
     case black, oxblood, amber, jade, cobalt, pearl, orchid
 
+    case lagoon, glitter, splatter, marble, eclipse, split, picture, smoke, bone, clear
+
+    var title: TextKey {
+        switch self {
+        case .black: .discBlack
+        case .oxblood: .discOxblood
+        case .amber: .discAmber
+        case .jade: .discJade
+        case .cobalt: .discCobalt
+        case .pearl: .discPearl
+        case .orchid: .discOrchid
+        case .lagoon: .discLagoon
+        case .glitter: .discGlitter
+        case .splatter: .discSplatter
+        case .marble: .discMarble
+        case .eclipse: .discEclipse
+        case .split: .discSplit
+        case .picture: .discPicture
+        case .smoke: .discSmoke
+        case .bone: .discBone
+        case .clear: .discClear
+        }
+    }
+
+    var isSpecial: Bool {
+        switch self {
+        case .black, .oxblood, .amber, .jade, .cobalt, .pearl, .orchid: false
+        default: true
+        }
+    }
+
+    var isLiquid: Bool { self == .lagoon || self == .glitter }
+
     var pigment: UInt32 {
         switch self {
         case .black: 0x17181a
@@ -33,6 +66,16 @@ enum Pressing: String, CaseIterable {
         case .cobalt: 0x285cdf
         case .pearl: 0xf2e6cc
         case .orchid: 0xab59cf
+        case .lagoon: 0x04cfbf
+        case .glitter: 0x9d358c
+        case .splatter: 0xffdf99
+        case .marble: 0x164477
+        case .eclipse: 0xff6a2e
+        case .split: 0xf24562
+        case .picture: 0x212444
+        case .smoke: 0x686584
+        case .bone: 0xfff4dc
+        case .clear: 0xc4f4ff
         }
     }
 
@@ -47,6 +90,7 @@ struct RecordView: View {
     let artwork: CGImage?
     var pressing: Pressing = .black
     var unlit = false
+    var phase: Double = 0
 
     var body: some View {
         Canvas { context, size in
@@ -64,24 +108,37 @@ struct RecordView: View {
             if skin == .graphite || skin == .chrome { drawStrobe(in: context, disc: disc) }
 
             let vinyl = disc.circle(disc.radius)
-            context.fill(vinyl, with: .radialGradient(Gradient(colors: [
-                Color(rgb: 0x2a2925), Color(rgb: 0x121317), Color(rgb: 0x191b1d), Color(rgb: 0x08090a)
-            ]), center: disc.center, startRadius: disc.label, endRadius: disc.radius + 2))
-            context.stroke(vinyl, with: .color(.black.opacity(0.85)), lineWidth: 1.1)
-            context.stroke(disc.circle(disc.radius - 1.3), with: .color(.white.opacity(0.21)), lineWidth: 0.55)
-            if pressing != .black {
-                let dye = Color(rgb: pressing.pigment)
-                if unlit {
-                    context.fill(vinyl, with: .color(dye.opacity(0.84)))
-                } else {
-                    context.fill(vinyl, with: .conicGradient(Gradient(colors: [
-                        dye, dye.opacity(0.65), dye, dye.opacity(0.82), dye, dye.opacity(0.52), dye
-                    ]), center: disc.center, angle: .degrees(32)))
+            if pressing.isSpecial {
+                var ink = context
+                ink.clip(to: vinyl)
+                ink.blendMode = .clear
+                ink.fill(vinyl, with: .color(.black))
+                ink.blendMode = .normal
+                drawEdition(in: ink, disc: disc)
+                context.stroke(vinyl, with: .color(.white.opacity(0.64)), lineWidth: 1)
+                context.stroke(disc.circle(disc.radius - 2), with: .color(.black.opacity(0.4)), lineWidth: 0.7)
+            } else {
+                context.fill(vinyl, with: .radialGradient(Gradient(colors: [
+                    Color(rgb: 0x2a2925), Color(rgb: 0x121317), Color(rgb: 0x191b1d), Color(rgb: 0x08090a)
+                ]), center: disc.center, startRadius: disc.label, endRadius: disc.radius + 2))
+                context.stroke(vinyl, with: .color(.black.opacity(0.85)), lineWidth: 1.1)
+                context.stroke(disc.circle(disc.radius - 1.3), with: .color(.white.opacity(0.21)), lineWidth: 0.55)
+                if pressing != .black {
+                    let dye = Color(rgb: pressing.pigment)
+                    if unlit {
+                        context.fill(vinyl, with: .color(dye.opacity(0.84)))
+                    } else {
+                        context.fill(vinyl, with: .conicGradient(Gradient(colors: [
+                            dye, dye.opacity(0.65), dye, dye.opacity(0.82), dye, dye.opacity(0.52), dye
+                        ]), center: disc.center, angle: .degrees(32)))
+                    }
+                    context.stroke(disc.circle(disc.radius - 1), with: .color(.white.opacity(0.38)), lineWidth: 1)
                 }
-                context.stroke(disc.circle(disc.radius - 1), with: .color(.white.opacity(0.38)), lineWidth: 1)
             }
-            drawGrooves(in: context, disc: disc)
-            drawLabel(in: context, disc: disc)
+            var grooves = context
+            if pressing.isSpecial { grooves.opacity = pressing == .clear ? 0.32 : 0.63 }
+            drawGrooves(in: grooves, disc: disc)
+            if pressing != .picture { drawLabel(in: context, disc: disc) }
         }
         .drawingGroup()
     }
@@ -179,5 +236,140 @@ struct RecordLight: View {
             context.stroke(disc.circle(3.3), with: .color(.white.opacity(0.36)), lineWidth: 0.45)
         }
         .allowsHitTesting(false)
+    }
+}
+
+// Work in unit-disc coordinates so the same artwork scales to the room texture.
+private extension RecordView {
+    func drawEdition(in context: GraphicsContext, disc: RecordGeometry) {
+        var c = context
+        c.translateBy(x: disc.center.x, y: disc.center.y)
+        c.scaleBy(x: disc.radius, y: disc.radius)
+        let square = CGRect(x: -1, y: -1, width: 2, height: 2)
+        let base = Color(rgb: pressing.pigment)
+        func dot(_ x: Double, _ y: Double, _ r: Double) -> Path {
+            Path(ellipseIn: CGRect(x: x-r, y: y-r, width: 2*r, height: 2*r))
+        }
+        // Fixed seed keeps droplets and pigment seams attached to the pressing.
+        var seed: UInt32 = 1234
+        func random() -> Double {
+            seed = seed &* 1664525 &+ 1013904223
+            return Double(seed) / 4294967296
+        }
+        func wash(_ colors: [Color]) {
+            c.fill(Path(square), with: .linearGradient(Gradient(colors: colors),
+                   startPoint: CGPoint(x: -0.45, y: -1), endPoint: CGPoint(x: 0.45, y: 1)))
+        }
+        switch pressing {
+        case .lagoon, .glitter:
+            wash([base.opacity(0.22), .white.opacity(0.3), base.opacity(0.24)])
+            let deep = Color(rgb: pressing == .lagoon ? 0x004798 : 0x341056)
+            var fluid = Path()
+            for i in 0...100 {
+                let x = Double(i) / 50 - 1
+                let y = -0.32 + 0.12 * sin(4*x + phase) + 0.04 * cos(9*x - phase) + 0.11*x*sin(phase)
+                let point = CGPoint(x: x, y: y)
+                if i == 0 { fluid.move(to: point) } else { fluid.addLine(to: point) }
+            }
+            fluid.addLine(to: CGPoint(x: 1, y: 1))
+            fluid.addLine(to: CGPoint(x: -1, y: 1))
+            c.stroke(fluid, with: .color(.white.opacity(0.8)), lineWidth: 0.022)
+            c.clip(to: fluid)
+            wash([deep, base, deep])
+            for i in 0..<(pressing == .glitter ? 230 : 58) {
+                let offset = random() * 6.28
+                let x = random()*2 - 1 + 0.06*sin(phase + offset)
+                let y = random()*1.55 - 0.55 + 0.08*cos(phase + offset)
+                let r = 0.007 + pow(random(), 4)*0.048
+                if i < 48 {
+                    c.fill(dot(x, y, r), with: .color(.black.opacity(0.2)))
+                    c.stroke(dot(x, y, r), with: .color(.white.opacity(0.59)), lineWidth: 0.004)
+                    c.fill(dot(x-r*0.4, y-r*0.42, r*0.3), with: .color(.white.opacity(0.84)))
+                } else {
+                    let gold = Color(rgb: i.isMultiple(of: 3) ? 0xffac46 : 0xffedaf)
+                    c.fill(dot(x, y, 0.005+r*0.19), with: .color(gold.opacity(0.68+0.32*sin(phase*2+offset))))
+                }
+            }
+        case .splatter:
+            wash([base, .white, base])
+            for i in 0..<86 {
+                let color = Color(rgb: [0x101831, 0xe1154b, 0x009caa][i % 3])
+                var ray = c
+                ray.rotate(by: .radians(random()*6.283))
+                let length = 0.35 + random()*0.65
+                let width = 0.005 + pow(random(), 3)*0.06
+                var streak = Path()
+                streak.move(to: CGPoint(x: 0.22, y: -width))
+                streak.addLine(to: CGPoint(x: length, y: 0))
+                streak.addLine(to: CGPoint(x: 0.22, y: width))
+                ray.fill(streak, with: .color(color))
+                for _ in 0..<6 {
+                    ray.fill(dot(length + random()*0.28-0.14, random()*0.12-0.06, 0.003+random()*0.018),
+                             with: .color(color))
+                }
+            }
+        case .marble, .smoke:
+            let smoky = pressing == .smoke
+            wash(smoky ? [.white.opacity(0.36), base.opacity(0.25)] : [base, Color(rgb: 0x098da3), base])
+            for i in 0..<175 {
+                var vein = Path()
+                let t = Double(i)/60 - 1.45
+                for j in 0...100 {
+                    let x = Double(j)/50 - 1
+                    let u = 4*x + 3*t + sin(6*t - x)
+                    let y = t + 0.17*sin(u) + 0.085*sin(3*u + sin(11*t)) + 0.024*cos(8*u + 5*t)
+                    let p = CGPoint(x: x, y: y)
+                    if j == 0 { vein.move(to: p) } else { vein.addLine(to: p) }
+                }
+                let color: Color = i % 9 < 4 ? .white : Color(rgb: 0x100f29)
+                c.stroke(vein, with: .color(color.opacity((smoky ? 0.13 : 0.51)*random())),
+                         lineWidth: 0.003+0.032*random())
+            }
+        case .eclipse:
+            wash([base, Color(rgb: 0xffca53), base])
+            for i in 0..<7 {
+                var core = Path()
+                for j in 0...360 {
+                    let a = Double(j)*Double.pi/180
+                    let r = 0.69-0.011*Double(i)+0.027*sin(9*a)+0.017*sin(17*a)+random()*0.026
+                    let p = CGPoint(x: r*cos(a), y: r*sin(a))
+                    if j == 0 { core.move(to: p) } else { core.addLine(to: p) }
+                }
+                c.fill(core, with: .color(Color(rgb: 0x640029).opacity(0.48)))
+            }
+        case .split:
+            c.fill(Path(square), with: .color(base))
+            c.fill(Path(CGRect(x: 0, y: -1, width: 1, height: 2)), with: .color(Color(rgb: 0x54ebed)))
+        case .picture:
+            if let artwork {
+                let scale = 2 / CGFloat(min(artwork.width, artwork.height))
+                let w = CGFloat(artwork.width)*scale, h = CGFloat(artwork.height)*scale
+                c.draw(Image(decorative: artwork, scale: 1), in: CGRect(x: -w/2, y: -h/2, width: w, height: h))
+            } else {
+                wash([base, Color(rgb: 0xbc486e), Color(rgb: 0xffbc68), base])
+                c.fill(dot(0.28, -0.25, 0.37), with: .color(Color(rgb: 0xffdb88)))
+                for i in 0..<6 {
+                    var ridge = Path()
+                    ridge.move(to: CGPoint(x: -1, y: 1))
+                    for j in 0...90 {
+                        let x = Double(j)/45-1
+                        let y = 0.16*Double(i) + 0.14*sin(5*x+Double(i)*2) + 0.06*random()
+                        ridge.addLine(to: CGPoint(x: x, y: y))
+                    }
+                    ridge.addLine(to: CGPoint(x: 1, y: 1))
+                    c.fill(ridge, with: .color(base.opacity(0.42+Double(i)*0.1)))
+                }
+            }
+        case .bone:
+            wash([Color(rgb: 0xe3ca9c), base, Color(rgb: 0xf2dfbf)])
+            for _ in 0..<160 {
+                c.fill(dot(random()*2-1, random()*2-1, random()*0.009), with: .color(.brown.opacity(0.45)))
+            }
+        case .clear:
+            c.fill(Path(square), with: .radialGradient(Gradient(colors: [
+                base.opacity(0.45), .white.opacity(0.12), base.opacity(0.18), .white.opacity(0.52)
+            ]), center: .zero, startRadius: 0.31, endRadius: 1))
+        default: break
+        }
     }
 }

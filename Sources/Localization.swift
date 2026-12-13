@@ -141,7 +141,10 @@ enum TextKey: String, CaseIterable {
     case ampSignalChain
     case amp300BDetail
     case ampKT88Detail
-    case ampEL84Detail
+    case ampEL84Detail, amp6L6Detail, amp6V6Detail
+    case discBlack, discOxblood, discAmber, discJade, discCobalt, discPearl, discOrchid
+    case discLagoon, discGlitter, discSplatter, discMarble, discEclipse
+    case discSplit, discPicture, discSmoke, discBone, discClear
     case helpAmp
     case roomTitle, roomHelp
     case helpAmpText

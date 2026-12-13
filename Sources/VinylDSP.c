@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+_Static_assert(TubeModelCount <= 7, "Tube model must fit bits 16..18");
 #define DELAY_LENGTH 4096
 #define PI 3.14159265358979323846
 #define DEFAULT_Q 0.7071067811865476
@@ -77,8 +78,8 @@ void vinyl_configure(VinylDSP *dsp, int profile, float amount, float noise,
     uint64_t settings = (uint64_t)(profile >= 0 && profile < 3 ? profile : 0)
         | (uint64_t)lroundf(clamp(amount, 0, 1) * 100) << 2
         | (uint64_t)lroundf(clamp(noise, 0, 1) * 100) << 9
-        | (uint64_t)(tube_model <= 3 ? tube_model : 0) << 16
-        | (uint64_t)lroundf(clamp(tube_drive, 0, 1) * 100) << 18;
+        | (uint64_t)(tube_model <= TubeModelCount ? tube_model : 0) << 16
+        | (uint64_t)lroundf(clamp(tube_drive, 0, 1) * 100) << 19;
 
     // Configuration has a single writer on the control queue. The render callback
     // keeps the previous complete snapshot if the writer is in the middle of an update.
@@ -174,8 +175,8 @@ static void apply_settings(VinylDSP *dsp) {
         dsp->target_noise = (float)((settings >> 9) & 127) / 100 * p.noise;
         dsp->wow = p.wow * (float)dsp->rate;
         dsp->drive = p.drive;
-        tube_configure(&dsp->tube, (unsigned)((settings >> 16) & 3),
-                       (float)((settings >> 18) & 127) / 100);
+        tube_configure(&dsp->tube, (unsigned)((settings >> 16) & 7),
+                       (float)((settings >> 19) & 127) / 100);
         dsp->filters[0] = coefficients(HIGH_PASS, p.low_cut, 0, DEFAULT_Q, dsp->rate);
         dsp->filters[1] = coefficients(LOW_PASS, p.high_cut, 0, DEFAULT_Q, dsp->rate);
         dsp->filters[2] = coefficients(LOW_SHELF, 170, p.bass * amount, DEFAULT_Q, dsp->rate);

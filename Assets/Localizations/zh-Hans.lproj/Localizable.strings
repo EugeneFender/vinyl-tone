@@ -144,4 +144,23 @@
 "updateOK" = "好";
 
 "roomTitle" = "唱盘与 3D 视图";
-"roomHelp" = "将唱头拖到唱片上以开启处理，拖回支架即可关闭。点按唱片可更换颜色。点按立方体或按 ⌘3 打开 3D 视图。拖动可调整视角，连按两次或按 Esc 返回。";
+"roomHelp" = "将唱头拖到唱片上以开启处理，拖回支架即可关闭。点按唱片可更换颜色。点按立方体或按 ⌘3 打开 3D 视图。拖动可调整视角，连按两次或按 Esc 返回。 右键点按可选择 17 种外观，包括流体彩胶、大理石纹和印有当前专辑封面的图案唱片。";
+"discBlack" = "黑色";
+"discOxblood" = "酒红";
+"discAmber" = "琥珀";
+"discJade" = "翡翠";
+"discCobalt" = "钴蓝";
+"discPearl" = "珍珠";
+"discOrchid" = "兰紫";
+"discLagoon" = "泻湖流体";
+"discGlitter" = "紫晶闪粉";
+"discSplatter" = "泼墨";
+"discMarble" = "蓝色大理石";
+"discEclipse" = "双色套色";
+"discSplit" = "双色对半 A/B";
+"discPicture" = "封面图案胶片";
+"discSmoke" = "烟灰";
+"discBone" = "骨白";
+"discClear" = "透明";
+"amp6L6Detail" = "低频饱满，高频略有提升。轻度压缩保留鼓声起音的冲击力。";
+"amp6V6Detail" = "中频突出，高频柔和。快速压缩平滑峰值，非对称饱和增加偶次谐波。";

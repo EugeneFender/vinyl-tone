@@ -8,10 +8,10 @@ Vinyl Tone is a native macOS app that gives system audio or a single app the sou
 - A textured turntable with machined controls, a stylus that lands after spin-up and follows the grooves, and support for Reduce Motion.
 - A Now Playing panel for the active macOS media session, independent of the selected audio source. Cover art appears in the panel and on the spinning record when the player supplies it.
 - A live language switcher for English, Russian, Spanish and Simplified Chinese, plus built-in help.
-- Three optional tube amplifier voicings with saturation control and bypass.
+- Five optional tube amplifier voicings with saturation control and bypass.
 - Five interface skins with distinct controls, finishes and tonearms.
 
-Drag the cartridge onto the record to start processing, or back to its rest to stop. Click the record to change its color. Press ⌘3 for 3D view. Drag to change the camera angle. Press Esc to return to the controls.
+Drag the cartridge onto the record to start processing, or back to its rest to stop. Click the record to change its color. Right-click to choose from 17 finishes, including liquid vinyl, marble and a picture disc with the current cover art. Press ⌘3 for 3D view. Drag to change the camera angle. Press Esc to return to the controls.
 
 ## Install and use
 
@@ -43,6 +43,8 @@ Each model has an original photo-realistic chassis with individually illuminated
 | 300B SET | Asymmetric saturation, stronger even harmonics, and softer highs |
 | KT88 Push-Pull | Balanced saturation, broad response, and light compression |
 | EL84 Chime | Leaner bass, presence in the upper mids, and more compression at high input levels |
+| 6L6 Reserve | Full bass with a slight treble lift. Light compression preserves drum attacks. |
+| 6V6 Velvet | Forward mids and smooth highs. Fast compression rounds off peaks and asymmetric saturation adds even harmonics. |
 
 These voicings are modeled after selected circuit characteristics. The DSP includes 2× oversampling of the nonlinear stage, DC removal, and short crossfades when switching or bypassing models.
 

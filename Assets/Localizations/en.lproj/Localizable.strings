@@ -144,4 +144,23 @@
 "updateOK" = "OK";
 
 "roomTitle" = "Turntable and 3D view";
-"roomHelp" = "Drag the cartridge onto the record to start processing or back to its rest to stop. Click the record to change its color. Use the cube or ⌘3 for 3D view. Drag to look around. Double-click or press Esc to return.";
+"roomHelp" = "Drag the cartridge onto the record to start processing or back to its rest to stop. Click the record to change its color. Use the cube or ⌘3 for 3D view. Drag to look around. Double-click or press Esc to return. Right-click to choose from 17 finishes, including liquid vinyl, marble and a picture disc with the current cover art.";
+"discBlack" = "Black";
+"discOxblood" = "Oxblood";
+"discAmber" = "Amber";
+"discJade" = "Jade";
+"discCobalt" = "Cobalt";
+"discPearl" = "Pearl";
+"discOrchid" = "Orchid";
+"discLagoon" = "Liquid Lagoon";
+"discGlitter" = "Amethyst Glitter";
+"discSplatter" = "Splatter";
+"discMarble" = "Blue Marble";
+"discEclipse" = "Color-in-Color";
+"discSplit" = "A/B Split";
+"discPicture" = "Picture Disc";
+"discSmoke" = "Smoke";
+"discBone" = "Bone";
+"discClear" = "Clear";
+"amp6L6Detail" = "Full bass with a slight treble lift. Light compression preserves drum attacks.";
+"amp6V6Detail" = "Forward mids and smooth highs. Fast compression rounds off peaks and asymmetric saturation adds even harmonics.";

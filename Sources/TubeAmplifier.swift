@@ -4,6 +4,8 @@ enum TubeModel: UInt32, Codable, CaseIterable, Identifiable {
     case singleEnded = 1
     case pushPull = 2
     case chime = 3
+    case headroom = 4
+    case velvet = 5
 
     var id: UInt32 { rawValue }
 
@@ -12,6 +14,8 @@ enum TubeModel: UInt32, Codable, CaseIterable, Identifiable {
         case .singleEnded: "300B SET"
         case .pushPull: "KT88 Push-Pull"
         case .chime: "EL84 Chime"
+        case .headroom: "6L6 Reserve"
+        case .velvet: "6V6 Velvet"
         }
     }
 
@@ -20,6 +24,8 @@ enum TubeModel: UInt32, Codable, CaseIterable, Identifiable {
         case .singleEnded: .amp300BDetail
         case .pushPull: .ampKT88Detail
         case .chime: .ampEL84Detail
+        case .headroom: .amp6L6Detail
+        case .velvet: .amp6V6Detail
         }
     }
 }
@@ -137,7 +143,7 @@ struct AmplifierEditor: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(palette.inset, in: RoundedRectangle(cornerRadius: 8))
 
-            HStack(alignment: .top, spacing: 8) {
+            HStack(alignment: .top, spacing: 4) {
                 ForEach(TubeModel.allCases) { model in
                     Button {
                         settings.model = model
@@ -145,7 +151,8 @@ struct AmplifierEditor: View {
                         Text(model.name)
                             .font(.system(size: 11, weight: .semibold))
                             .lineLimit(1)
-                            .padding(.horizontal, 4)
+                            .minimumScaleFactor(0.75)
+                            .padding(.horizontal, 2)
                             .frame(maxWidth: .infinity, minHeight: 34)
                     }
                     .buttonStyle(DeckKeyStyle(skin: skin, active: settings.model == model))

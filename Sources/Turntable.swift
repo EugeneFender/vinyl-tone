@@ -86,15 +86,22 @@ final class TurntableAnimation: ObservableObject {
     }
 }
 
-struct TurntableView<Record: View>: View {
+struct TurntableView: View {
     let engaged: Bool
     let skin: StudioSkin
-    let record: Record
+    let record: RecordView
+    let strings: AppStrings
     @ObservedObject var animation: TurntableAnimation
     let showsDeck: Bool
-    let changePressing: () -> Void
+    let changePressing: (Pressing) -> Void
     let setPower: (Bool) -> Void
     @GestureState private var drag: CGFloat?
+
+    private func surface(_ angle: Double) -> RecordView {
+        var view = record
+        if view.pressing.isLiquid { view.phase = angle * .pi / 180 }
+        return view
+    }
 
     private func pickup(_ swing: Double, tracking: Double) -> CGPoint {
         if skin == .chrome {
@@ -122,7 +129,7 @@ struct TurntableView<Record: View>: View {
                         .shadow(color: .black.opacity(0.27), radius: 7, y: 5)
                 }
                 let diameter: CGFloat = skin == .studio ? 261 : 252
-                record
+                surface(frame.angle)
                     .frame(width: diameter, height: diameter)
                     .rotationEffect(.degrees(frame.angle))
                     .shadow(color: .black.opacity(0.82), radius: 3.5, x: 1, y: 4)
@@ -134,7 +141,16 @@ struct TurntableView<Record: View>: View {
                 Circle().fill(.clear)
                     .frame(width: diameter, height: diameter)
                     .contentShape(Circle())
-                    .onTapGesture(perform: changePressing)
+                    .onTapGesture { changePressing(record.pressing.next) }
+                    .contextMenu {
+                        ForEach(Pressing.allCases, id: \.self) { edition in
+                            if edition == .lagoon { Divider() }
+                            Button { changePressing(edition) } label: {
+                                Label(strings[edition.title], systemImage: edition == record.pressing ? "checkmark" : "circle.fill")
+                                    .foregroundStyle(Color(rgb: edition.pigment))
+                            }
+                        }
+                    }
                     .position(x: 135, y: 145)
                 if skin == .chrome {
                     LinearTonearm(swing: swing, lowering: lift, tracking: frame.tracking)

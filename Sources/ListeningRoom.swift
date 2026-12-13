@@ -398,7 +398,30 @@ private final class RoomBuilder {
         vinyl.setValue(NSValue(scnVector3: tint), forKey: "keyTint")
         vinyl.diffuse.mipFilter = .linear
         vinyl.diffuse.maxAnisotropy = 8
-        let record = drum(deck, vinyl, 1.88, 0.024, -0.46, 1.028, 0)
+        let record: SCNNode
+        if state.pressing.isLiquid && state.spinning && animate {
+            // Twist the liquid along the grooves, leaving the label, rim and world-space light fixed.
+            let top = SCNPlane(width: 3.76, height: 3.76)
+            top.widthSegmentCount = 64
+            top.heightSegmentCount = 64
+            vinyl.shaderModifiers?[.geometry] = """
+                #pragma body
+                float2 p = _geometry.texcoords[0] - 0.5;
+                float r = length(p);
+                float mask = smoothstep(0.16, 0.25, r) * (1.0 - smoothstep(0.42, 0.49, r));
+                float twist = mask * 0.24 * sin(3.49 * scn_frame.time + 12.0*r + 5.0*p.x);
+                _geometry.texcoords[0] = 0.5 + cos(twist)*p + sin(twist)*float2(-p.y, p.x);
+                """
+            vinyl.transparencyMode = .aOne
+            vinyl.writesToDepthBuffer = false
+            record = SCNNode()
+            record.position = SCNVector3(-0.46, 1.04, 0)
+            deck.addChildNode(record)
+            let face = part(record, top, vinyl, 0, 0, 0)
+            face.eulerAngles.x = -.pi / 2
+        } else {
+            record = drum(deck, vinyl, 1.88, 0.024, -0.46, 1.028, 0)
+        }
         if state.spinning && animate {
             record.runAction(.repeatForever(.rotateBy(x: 0, y: -2 * .pi, z: 0, duration: 1.8)))
         }
@@ -520,6 +543,40 @@ private final class RoomBuilder {
             transformer(amp, at: 0, bottom: 0.93, width: 1.04, height: 0.84, cap: brass)
             box(amp, black, 1.14, 0.54, 0.75, 0, 1.19, 0.09, bevel: 0.076)
             valves(amp, positions: [-1.02, 1.02], radius: 0.304, height: 1.04, bottom: 0.93, z: 0.86, socket: brass)
+        case .headroom:
+            amp = amplifierBase(x: 2.91, z: -0.36, width: 4.45, depth: 3.1)
+            let navy = SCNMaterial()
+            finish(navy, NSColor(red: 0.07, green: 0.13, blue: 0.25, alpha: 1), metal: 0.48, roughness: 0.23)
+            box(amp, navy, 4.45, 0.69, 3.1, 0, 0.525, 0, bevel: 0.055)
+            let meter = sample("headroom", rect: CGRect(x: 539, y: 262, width: 176, height: 84),
+                               metal: 0.12, roughness: 0.26)
+            meter.emission.contents = meter.diffuse.contents
+            meter.emission.intensity = state.glowing ? 0.48 : 0.03
+            box(amp, meter, 0.98, 0.46, 0.028, 0, 0.525, 1.554)
+            for side: CGFloat in [-1, 1] {
+                dial(amp, steel, side * 1.25, 0.525, 1.56, radius: 0.24)
+                box(amp, navy, 1.0, 0.74, 1.16, side * 1.36, 1.24, -0.73, bevel: 0.1)
+            }
+            box(amp, navy, 1.53, 1.05, 1.29, 0, 1.395, -0.73, bevel: 0.13)
+            valves(amp, positions: [-1.24, -0.41, 0.41, 1.24], radius: 0.228, height: 0.94,
+                   bottom: 0.87, z: 0.79, socket: steel)
+        case .velvet:
+            amp = amplifierBase(x: 2.91, z: -0.36, width: 3.95, depth: 2.54)
+            let lacquer = SCNMaterial()
+            finish(lacquer, NSColor(red: 0.49, green: 0.04, blue: 0.085, alpha: 1), metal: 0.19, roughness: 0.21)
+            box(amp, lacquer, 3.95, 0.8, 2.54, 0, 0.58, 0, bevel: 0.15)
+            let ivory = sample("velvet", rect: CGRect(x: 308, y: 249, width: 70, height: 88),
+                               metal: 0.21, roughness: 0.37)
+            box(amp, ivory, 3.5, 0.58, 0.056, 0, 0.58, 1.27, bevel: 0.026)
+            for x: CGFloat in [-0.82, 0, 0.82] {
+                dial(amp, black, x, 0.58, 1.3, radius: 0.157)
+            }
+            for x: CGFloat in [-1.64, 1.64] {
+                for y: CGFloat in [0.38, 0.78] { fastener(amp, steel, x, y, 1.3) }
+            }
+            box(amp, lacquer, 1.27, 0.89, 1.22, 0, 1.425, -0.48, bevel: 0.155)
+            valves(amp, positions: [-1.16, 1.16], radius: 0.184, height: 0.81,
+                   bottom: 0.98, z: 0.51, socket: black)
         case .pushPull:
             amp = amplifierBase(x: 2.91, z: -0.36, width: 4.48, depth: 3.32)
             let mirror = SCNMaterial()
@@ -592,9 +649,9 @@ private final class RoomBuilder {
         case .singleEnded:
             profile = [(0,0.57),(0.08,0.66),(0.32,0.72),(0.53,0.87),(0.68,1),(0.75,0.99),
                        (0.81,0.91),(0.86,0.72),(0.89,0.42),(0.9,0.21),(0.94,0.13),(0.99,0.09),(1,0)]
-        case .pushPull:
+        case .pushPull, .headroom:
             profile = [(0,0.85),(0.045,0.96),(0.11,1),(0.83,1),(0.89,0.96),(0.94,0.8),(0.98,0.49),(1,0)]
-        case .chime:
+        case .chime, .velvet:
             profile = [(0,0.82),(0.07,1),(0.76,1),(0.81,0.94),(0.85,0.7),(0.88,0.24),(0.97,0.14),(1,0)]
         }
         let steps = 48

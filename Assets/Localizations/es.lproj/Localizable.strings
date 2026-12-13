@@ -144,4 +144,23 @@
 "updateOK" = "Aceptar";
 
 "roomTitle" = "Tocadiscos y vista 3D";
-"roomHelp" = "Arrastra la aguja al disco para activar el procesamiento o devuélvela al soporte para desactivarlo. Haz clic en el disco para cambiar de color. Abre la vista 3D con el cubo o ⌘3. Arrastra para cambiar el ángulo. Haz doble clic o pulsa Esc para volver.";
+"roomHelp" = "Arrastra la aguja al disco para activar el procesamiento o devuélvela al soporte para desactivarlo. Haz clic en el disco para cambiar de color. Abre la vista 3D con el cubo o ⌘3. Arrastra para cambiar el ángulo. Haz doble clic o pulsa Esc para volver. Haz clic derecho para elegir entre 17 acabados, como vinilo líquido, mármol y un disco con la portada de la canción.";
+"discBlack" = "Negro";
+"discOxblood" = "Burdeos";
+"discAmber" = "Ámbar";
+"discJade" = "Jade";
+"discCobalt" = "Cobalto";
+"discPearl" = "Perla";
+"discOrchid" = "Orquídea";
+"discLagoon" = "Laguna líquida";
+"discGlitter" = "Amatista con purpurina";
+"discSplatter" = "Salpicaduras";
+"discMarble" = "Mármol azul";
+"discEclipse" = "Color dentro de color";
+"discSplit" = "Bicolor A/B";
+"discPicture" = "Disco con portada";
+"discSmoke" = "Ahumado";
+"discBone" = "Hueso";
+"discClear" = "Transparente";
+"amp6L6Detail" = "Graves con cuerpo y un ligero realce de agudos. La compresión suave conserva el ataque de la batería.";
+"amp6V6Detail" = "Medios destacados y agudos suaves. La compresión rápida suaviza los picos y la saturación añade armónicos pares.";

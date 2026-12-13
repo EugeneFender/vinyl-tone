@@ -40,7 +40,7 @@ struct TubeChassis: View {
     }
 }
 
-// These coordinates refer to the visible filament assemblies in the three 1254 × 418 plates.
+// These coordinates refer to the visible filament assemblies in the 1254 × 418 plates.
 private struct ChassisPortrait {
     let model: TubeModel
 
@@ -49,6 +49,8 @@ private struct ChassisPortrait {
         case .singleEnded: "single-ended"
         case .pushPull: "push-pull"
         case .chime: "chime"
+        case .headroom: "headroom"
+        case .velvet: "velvet"
         }
         guard let url = Bundle.main.url(forResource: file, withExtension: "jpg", subdirectory: "Chassis"),
               let image = AssetPhoto.load(url) else { return nil }
@@ -60,6 +62,8 @@ private struct ChassisPortrait {
         case .singleEnded: ([430, 820], 179, 48, 17)
         case .pushPull: ([386, 544, 710, 870], 198, 37, 13)
         case .chime: ([430, 563, 694, 827], 198, 25, 9)
+        case .headroom: ([403, 553, 704, 851], 188, 36, 12)
+        case .velvet: ([388, 865], 161, 33, 11)
         }
     }
 

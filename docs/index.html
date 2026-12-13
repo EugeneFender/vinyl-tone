@@ -12,7 +12,7 @@
   <link rel="canonical" href="https://eugenefender.github.io/vinyl-tone/">
   <link rel="icon" href="assets/icon.png" type="image/png">
   <link rel="stylesheet" href="style.css?v=5">
-  <script src="site.js?v=5" type="module"></script>
+  <script src="site.js?v=6" type="module"></script>
   <title>Vinyl Tone для macOS</title>
 </head>
 <body>
@@ -43,7 +43,7 @@
         <p class="intro" data-i18n="intro">Виниловая обработка звука в реальном времени. Работает со всем звуком Mac или с отдельным приложением.</p>
         <div class="download">
           <a class="primary" data-download href="https://github.com/EugeneFender/vinyl-tone/releases/latest" data-i18n="download">Скачать для macOS</a>
-          <p class="compatibility"><span data-version>v2.1.2</span><span>macOS 14.2+</span><span>Apple silicon / Intel</span></p>
+          <p class="compatibility"><span data-version>v2.2.0</span><span>macOS 14.2+</span><span>Apple silicon / Intel</span></p>
         </div>
       </div>
       <div class="views" hidden>
@@ -54,7 +54,7 @@
         <img src="assets/workspace.webp" width="1600" height="998" alt="Открыть скриншот Vinyl Tone с проигрывателем, эквалайзером и усилителем" data-i18n-alt="workspaceAlt" fetchpriority="high">
       </a>
       <a id="room-view" class="app-preview" href="assets/room.webp" hidden>
-        <img src="assets/room.webp" width="1600" height="1000" alt="Проигрыватель и ламповый усилитель в 3D" data-i18n-alt="roomAlt" loading="lazy">
+        <img src="assets/room.webp" width="1440" height="900" alt="Проигрыватель и ламповый усилитель в 3D" data-i18n-alt="roomAlt" loading="lazy">
       </a>
     </section>
 
@@ -64,7 +64,7 @@
         <dl class="specs">
           <div>
             <dt data-i18n="deckTitle">Проигрыватель</dt>
-            <dd><span data-i18n="gestures">Перенесите иглу на пластинку, чтобы включить обработку, или верните её на стойку, чтобы выключить. Щелчок по пластинке меняет цвет винила.</span> <span data-i18n="roomKeys">Нажмите ⌘3 для просмотра в 3D. Потяните мышью, чтобы сменить ракурс. Esc вернёт панель управления.</span></dd>
+            <dd><span data-i18n="gestures">Перенесите иглу на пластинку, чтобы включить обработку, или верните её на стойку, чтобы выключить. Щелчок по пластинке меняет цвет винила. Правый щелчок открывает выбор из 17 вариантов, включая жидкий винил, мрамор и диск с обложкой трека.</span> <span data-i18n="roomKeys">Нажмите ⌘3 для просмотра в 3D. Потяните мышью, чтобы сменить ракурс. Esc вернёт панель управления.</span></dd>
           </div>
           <div>
             <dt data-i18n="vinylTitle">Виниловый эффект</dt>
@@ -90,6 +90,14 @@
             <div>
               <dt>EL84 Chime</dt>
               <dd data-i18n="ampEL84">Меньше баса, заметнее верхняя середина. Компрессия сильнее при высоком входном уровне.</dd>
+            </div>
+            <div>
+              <dt>6L6 Reserve</dt>
+              <dd data-i18n="amp6L6">Плотный бас и лёгкий акцент на высоких частотах. Слабая компрессия сохраняет атаку ударных.</dd>
+            </div>
+            <div>
+              <dt>6V6 Velvet</dt>
+              <dd data-i18n="amp6V6">Выразительная середина и мягкий верх. Быстрая компрессия сглаживает пики, насыщение добавляет чётные гармоники.</dd>
             </div>
           </dl>
         </div>

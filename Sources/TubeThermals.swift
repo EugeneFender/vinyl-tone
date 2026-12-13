@@ -47,6 +47,8 @@ struct TubeThermals {
             case .singleEnded: warmup = 3.6
             case .pushPull: warmup = 3.15
             case .chime: warmup = 2.75
+            case .headroom: warmup = 3.3
+            case .velvet: warmup = 2.95
             }
             let step = smooth((elapsed - delay) / (warmup * (1 - value * 0.60)))
             return value + (1 - value) * step

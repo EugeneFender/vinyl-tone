@@ -2,6 +2,8 @@
 
 #include <stdbool.h>
 
+enum { TubeModelCount = 5 };
+
 typedef struct {
     float drive_min, drive_range, bias, nominal_slope, nominal_zero;
     float sag_amount, attack, release;
@@ -19,7 +21,7 @@ typedef struct {
 } TubePath;
 
 typedef struct {
-    TubeFlavor flavors[3];
+    TubeFlavor flavors[TubeModelCount];
     TubePath paths[2];
     unsigned active_path, target_model, fade_left, fade_length;
     float dc_coefficient, smoothing, drive, target_drive;

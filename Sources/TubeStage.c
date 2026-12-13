@@ -32,13 +32,16 @@ void tube_initialize(TubeStage *tube, double rate) {
     tube->flavors[0] = flavor(sr, 0.52f, 1.80f, 0.50f, 0.080f, .027f, .160f, 140, 0.9f, 5500, -1.35f);
     tube->flavors[1] = flavor(sr, 0.28f, 1.00f, 0.035f, 0.045f, .013f, .095f, 65, -0.35f, 9000, -0.40f);
     tube->flavors[2] = flavor(sr, 0.78f, 2.55f, 0.16f, 0.32f, .009f, .230f, 155, -1.55f, 2450, 1.75f);
+    // Reserve preserves transients. Velvet compresses early with asymmetric clipping.
+    tube->flavors[3] = flavor(sr, 0.21f, 0.86f, 0.06f, 0.025f, .038f, .115f, 115, 2.0f, 6500, 0.60f);
+    tube->flavors[4] = flavor(sr, 0.66f, 2.10f, 0.34f, 0.38f, .005f, .285f, 185, -1.2f, 3150, -2.40f);
     tube->dc_coefficient = one_pole(6, sr);
     tube->smoothing = envelope_coefficient(0.020f, sr);
     tube->fade_length = (unsigned)(0.030 * rate);
 }
 
 void tube_configure(TubeStage *tube, unsigned model, float drive) {
-    tube->target_model = model <= 3 ? model : 0;
+    tube->target_model = model <= TubeModelCount ? model : 0;
     tube->target_drive = fminf(1, fmaxf(0, drive));
     if (!tube->configured) {
         tube->paths[0].model = tube->target_model;
