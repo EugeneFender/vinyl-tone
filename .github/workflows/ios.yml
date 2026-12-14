@@ -1,0 +1,40 @@
+name: iOS player
+on:
+  push:
+    branches: [feature/ios-player]
+    paths: ['ios/**', 'Sources/**', '.github/workflows/ios.yml', 'Assets/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 18
+    steps:
+      - name: Fetch source and generate project
+        run: |
+          curl -fsSL --retry 3 "https://codeload.github.com/$GITHUB_REPOSITORY/tar.gz/$GITHUB_SHA" -o "$RUNNER_TEMP/src.tar.gz"
+          tar -xzf "$RUNNER_TEMP/src.tar.gz" --strip-components=1
+          command -v xcodegen || HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          cd ios
+          xcodegen generate
+      - name: Compile for iPhone and iPad
+        working-directory: ios
+        run: |
+          xcodebuild -project VinylTone.xcodeproj -scheme VinylTone -configuration Release -destination 'generic/platform=iOS' -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO build
+      - name: Play stereo demo on simulator
+        working-directory: ios
+        run: |
+          id=$(xcrun simctl list devices available -j | python3 -c 'import sys,json; print(next(d["udid"] for k,v in json.load(sys.stdin)["devices"].items() if ".iOS-" in k for d in v if d["name"].startswith("iPhone")))')
+          xcrun simctl boot "$id" || xcrun simctl bootstatus "$id" -b
+          xcodebuild -project VinylTone.xcodeproj -scheme VinylTone -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath DerivedData build
+          xcrun simctl bootstatus "$id" -b
+          xcrun simctl install "$id" DerivedData/Build/Products/Debug-iphonesimulator/VinylTone.app
+          xcrun simctl launch "$id" app.vinyltone.player -verifyPlayback
+          dir=$(xcrun simctl get_app_container "$id" app.vinyltone.player data)
+          for i in {1..40}; do
+            if grep -qs passed "$dir/Documents/playback-check"; then exit 0; fi
+            sleep 1
+          done
+          xcrun simctl spawn "$id" log show --last 1m --predicate 'process == "VinylTone"' | tail -100
+          exit 1

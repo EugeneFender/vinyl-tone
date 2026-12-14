@@ -38,6 +38,7 @@ struct TubeSettings: Codable {
     var signalPath: UInt32 { enabled ? model.rawValue : 0 }
 }
 
+#if os(macOS)
 @MainActor
 final class AmplifierPresentation: ObservableObject {
     @Published var presented = false
@@ -243,3 +244,5 @@ private struct TubeSymbol: View {
         }
     }
 }
+
+#endif

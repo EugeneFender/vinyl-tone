@@ -1,6 +1,13 @@
 #pragma once
 
+#include <stddef.h>
+#ifdef __APPLE__
+#include <TargetConditionals.h>
+#if TARGET_OS_OSX
+#define VINYL_MAC_AUDIO 1
 #include <CoreAudio/CoreAudio.h>
+#endif
+#endif
 #include <stdbool.h>
 
 typedef struct VinylDSP VinylDSP;
@@ -23,8 +30,13 @@ typedef struct { float rms, peak; } VinylLevel;
 typedef struct { VinylLevel inputLeft, inputRight, outputLeft, outputRight; } VinylMeters;
 // One consumer. Each read collects the maximum since the previous read.
 VinylMeters vinyl_read_meters(VinylDSP *dsp);
+// Interleaved stereo Float32. Process in place on a single audio thread.
+void vinyl_process_stereo(VinylDSP *dsp, float *samples, unsigned frames);
+
+#ifdef VINYL_MAC_AUDIO
 OSStatus vinyl_register(AudioObjectID device, VinylDSP *dsp, AudioDeviceIOProcID *io_proc);
 
 OSStatus vinyl_io(AudioObjectID device, const AudioTimeStamp *now,
                   const AudioBufferList *input, const AudioTimeStamp *input_time,
                   AudioBufferList *output, const AudioTimeStamp *output_time, void *context);
+#endif
