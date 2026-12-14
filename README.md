@@ -4,6 +4,8 @@
 
 [macOS 2.6.0 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.6.0/VinylTone-2.6.0.dmg) · [Android 0.5.0 · APK](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.5.0/VinylTone-0.5.0-android.apk)
 
+[iPhone and iPad · Xcode project and setup](ios/README.md)
+
 ## Android 10+ · Preview
 
 [Release notes and SHA-256](https://github.com/EugeneFender/vinyl-tone/releases/tag/android-v0.5.0) · [Android source](https://github.com/EugeneFender/vinyl-tone/tree/android-v0.5.0/android) · [Guide in Russian](https://github.com/EugeneFender/vinyl-tone/blob/android-v0.5.0/android/README.md)
