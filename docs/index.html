@@ -4,16 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f2ed">
-  <meta name="description" content="Виниловая обработка, параметрический эквалайзер и модели ламповых усилителей для macOS." data-i18n-content="description">
-  <meta property="og:title" content="Vinyl Tone для macOS" data-i18n-content="pageTitle">
-  <meta property="og:description" content="Виниловая обработка, параметрический эквалайзер и модели ламповых усилителей для macOS." data-i18n-content="description">
+  <meta name="description" content="Виниловая обработка, эквалайзер и ламповые модели для macOS и Android." data-i18n-content="description">
+  <meta property="og:title" content="Vinyl Tone для macOS и Android" data-i18n-content="pageTitle">
+  <meta property="og:description" content="Виниловая обработка, эквалайзер и ламповые модели для macOS и Android." data-i18n-content="description">
   <meta property="og:image" content="https://eugenefender.github.io/vinyl-tone/assets/workspace.webp">
   <meta property="og:type" content="website">
   <link rel="canonical" href="https://eugenefender.github.io/vinyl-tone/">
   <link rel="icon" href="assets/icon.png" type="image/png">
-  <link rel="stylesheet" href="style.css?v=5">
-  <script src="site.js?v=9" type="module"></script>
-  <title>Vinyl Tone для macOS</title>
+  <link rel="stylesheet" href="style.css?v=6">
+  <script src="site.js?v=10" type="module"></script>
+  <title>Vinyl Tone для macOS и Android</title>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="skip">К содержанию</a>
@@ -40,10 +40,18 @@
     <section class="hero" aria-labelledby="headline">
       <div class="hero-copy">
         <h1 id="headline">Vinyl Tone</h1>
-        <p class="intro" data-i18n="intro">Виниловая обработка звука в реальном времени. Работает со всем звуком Mac или с отдельным приложением.</p>
+        <p class="intro" data-i18n="intro">Виниловое звучание в реальном времени. На Mac обрабатывайте системный звук или одно приложение. На Android слушайте файлы или подключайте профиль к совместимому плееру.</p>
         <div class="download">
-          <a class="primary" data-download href="https://github.com/EugeneFender/vinyl-tone/releases/latest" data-i18n="download">Скачать для macOS</a>
-          <p class="compatibility"><span data-version>v2.6.0</span><span>macOS 14.2+</span><span>Apple silicon / Intel</span></p>
+          <div>
+            <strong>macOS 14.2+ · <span data-version>v2.6.0</span></strong>
+            <span class="compatibility">Apple silicon / Intel</span>
+            <a class="primary" data-download href="https://github.com/EugeneFender/vinyl-tone/releases/download/v2.6.0/VinylTone-2.6.0.dmg" data-i18n="download">Скачать DMG</a>
+          </div>
+          <div>
+            <strong>Android 10+ · v0.5.0</strong>
+            <a class="compatibility" href="#android" data-i18n="preview">Предварительная версия</a>
+            <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.5.0/VinylTone-0.5.0-android.apk" data-i18n="apk">Скачать APK</a>
+          </div>
         </div>
       </div>
       <div class="views" hidden>
@@ -109,7 +117,7 @@
     </section>
 
     <section class="section" id="install" aria-labelledby="install-title">
-      <h2 id="install-title" data-i18n="installTitle">Установка</h2>
+      <h2 id="install-title"><span data-i18n="installTitle">Установка</span> · macOS</h2>
       <div class="section-body">
         <ol class="steps">
           <li data-i18n="installStep1">Откройте DMG и перетащите Vinyl Tone в папку «Программы».</li>
@@ -119,6 +127,25 @@
         <p class="note" data-i18n="intelNote">Сборка включает версию для Intel. Обработка звука на Intel Mac пока не проверена.</p>
       </div>
     </section>
+
+    <section class="section" id="android" aria-labelledby="android-title">
+      <h2 id="android-title"><span data-i18n="installTitle">Установка</span> · Android</h2>
+      <div class="section-body">
+        <dl class="specs">
+          <div>
+            <dt data-i18n="files">Локальные файлы</dt>
+            <dd data-i18n="filesBody">Установите APK и нажмите «Открыть файл». Для записей на телефоне доступны шум пластинки, детонация, параметрический EQ и пять ламповых моделей.</dd>
+          </div>
+          <div>
+            <dt data-i18n="players">Другие плееры</dt>
+            <dd data-i18n="playersBody">Откройте Vinyl Tone, запустите трек в плеере и нажмите «Подключить профиль». На совместимых устройствах работают 10 полос EQ, трёхполосный компрессор и лимитер. Запасной режим использует системный EQ.</dd>
+          </div>
+        </dl>
+        <p class="note" data-i18n="restart">Если кнопка недоступна, перезапустите плеер при открытом Vinyl Tone. Профиль работает с плеерами, которые сообщают Android номер аудиосессии.</p>
+        <p class="note"><a href="https://github.com/EugeneFender/vinyl-tone/releases/tag/android-v0.5.0">Android 0.5.0 · ARM64 / x86‑64 · SHA-256</a></p>
+      </div>
+    </section>
+
   </main>
 
   <footer class="site-footer shell">

@@ -73,7 +73,9 @@ h1 {
   letter-spacing: -.055em;
 }
 .intro { grid-area: intro; max-width: 27rem; font-size: 1.05rem; }
-.download { grid-area: download; }
+.download { grid-area: download; display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; }
+.download > div { display: grid; justify-items: start; gap: .25rem; font-size: .83rem; }
+.download .primary { margin-top: .4rem; }
 .primary {
   display: inline-block;
   padding: .55rem .84rem;
@@ -85,7 +87,7 @@ h1 {
   text-decoration: none;
 }
 .primary:hover { color: var(--paper); background: var(--accent); }
-.compatibility { display: flex; flex-wrap: wrap; gap: .1rem .65rem; margin-top: .55rem; font-size: .74rem; color: var(--muted); }
+.compatibility { font-size: .74rem; color: var(--muted); }
 .app-preview { display: block; }
 .app-preview img { width: 100%; border: 1px solid #3b3028; border-radius: .6rem; background: #251c17; }
 

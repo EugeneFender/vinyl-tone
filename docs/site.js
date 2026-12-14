@@ -1,4 +1,4 @@
-import { translations } from './languages.js?v=9';
+import { translations } from './languages.js?v=10';
 
 const languageSelect = document.querySelector('#language');
 const defaultTitle = document.title;
@@ -91,7 +91,7 @@ async function updateDownload() {
     versionLabel.textContent = tag;
     for (const link of document.querySelectorAll('[data-download]')) link.href = url;
   } catch {
-    // The plain GitHub latest-release link still works when the API is unavailable.
+    // The versioned DMG link still works when the API is unavailable.
   }
 }
 

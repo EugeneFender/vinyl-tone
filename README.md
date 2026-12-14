@@ -2,6 +2,20 @@
 
 [Website](https://eugenefender.github.io/vinyl-tone/) · [Русский](README.ru.md)
 
+[macOS 2.6.0 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.6.0/VinylTone-2.6.0.dmg) · [Android 0.5.0 · APK](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.5.0/VinylTone-0.5.0-android.apk)
+
+## Android 10+ · Preview
+
+[Release notes and SHA-256](https://github.com/EugeneFender/vinyl-tone/releases/tag/android-v0.5.0) · [Android source](https://github.com/EugeneFender/vinyl-tone/tree/android-v0.5.0/android) · [Guide in Russian](https://github.com/EugeneFender/vinyl-tone/blob/android-v0.5.0/android/README.md)
+
+Install the signed APK on ARM64 or x86‑64. If you already use a debug build, keep a record of your settings before removing it. The public build uses a different signing key.
+
+- **Local files** use the full vinyl engine, including noise, wow and flutter, five tube models and a parametric equalizer.
+- **Other players** must announce an audio session. Open Vinyl Tone first, start playback, then tap **Apply profile**. If the button is disabled, end any EQ test and restart the player with Vinyl Tone open. Cover art alone does not indicate an available audio session.
+- On compatible devices, the profile uses 10-band EQ, three-band compression and a limiter. Otherwise Vinyl Tone tries the system EQ. External profiles do not add record noise, pitch fluctuations or tube harmonics.
+
+## macOS 14.2+
+
 Vinyl Tone is a native macOS app that gives system audio or a single app the sound of a record. It applies the effect in real time through the current audio output.
 
 - Three vinyl presets with adjustable coloration and record noise, plus a five-band parametric equalizer.
@@ -17,7 +31,7 @@ With processing and the tube stage enabled, the tubes respond to the output sign
 
 ## Install and use
 
-1. Open `Vinyl Tone.dmg` and drag the app to **Applications**.
+1. Open `VinylTone-2.6.0.dmg` and drag the app to **Applications**.
 2. Choose **System Audio** or a running app under **Source**.
 3. Click **Enable** and allow macOS to record system audio. Start playback in the selected source.
 4. Press **⌘P** or click **Disable** to return to regular playback.
