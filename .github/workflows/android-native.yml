@@ -11,7 +11,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      # Fetch the exact tree without relying on Git SHA-1 support in checkout.
+      - name: Fetch source archive
+        run: |
+          curl -fsSL --retry 3 "https://codeload.github.com/$GITHUB_REPOSITORY/tar.gz/$GITHUB_SHA" -o "$RUNNER_TEMP/src.tar.gz"
+          tar -xzf "$RUNNER_TEMP/src.tar.gz" --strip-components=1
       - name: Test the portable DSP
         run: |
           cc -O2 -std=c11 -Wall -Wextra -Werror -I Sources Tests/PortableDSPTests.c Sources/{VinylDSP,TubeStage}.c -lm -o "$RUNNER_TEMP/test"
