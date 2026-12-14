@@ -7,7 +7,17 @@ final class RoomPresentation: ObservableObject {
     @Published var presented = false
 }
 
-struct ListeningRoom: NSViewRepresentable {
+#if os(iOS)
+typealias RoomScalar = Float
+private typealias NSColor = UIColor
+private typealias NSImage = UIImage
+typealias RoomRepresentable = UIViewRepresentable
+#else
+typealias RoomScalar = CGFloat
+typealias RoomRepresentable = NSViewRepresentable
+#endif
+
+struct ListeningRoom: RoomRepresentable {
     let skin: StudioSkin
     let model: TubeModel
     let pressing: Pressing
@@ -19,6 +29,17 @@ struct ListeningRoom: NSViewRepresentable {
     var exit: () -> Void = {}
     @Environment(\.accessibilityReduceMotion) private var reducedMotion
 
+    #if os(iOS)
+    func makeUIView(context: Context) -> RoomView {
+        let view = RoomView(frame: .zero)
+        view.enableTouch()
+        return view
+    }
+
+    func updateUIView(_ view: RoomView, context: Context) {
+        view.configure(self, animate: !reducedMotion)
+    }
+    #else
     func makeNSView(context: Context) -> RoomView {
         RoomView(frame: .zero)
     }
@@ -26,20 +47,56 @@ struct ListeningRoom: NSViewRepresentable {
     func updateNSView(_ view: RoomView, context: Context) {
         view.configure(self, animate: !reducedMotion)
     }
+    #endif
 }
 
 final class RoomView: SCNView {
     private let lens = SCNNode()
     private var zoom: CGFloat = 1
     private var focus = SCNVector3(0, 1.1, 0)
-    private var yaw = -0.09
-    private var elevation = 0.44
+    private var yaw: CGFloat = -0.09
+    private var elevation: CGFloat = 0.44
     private var previous: ListeningRoom?
     private var animated = false
     private var clock: AnyCancellable?
     private var illumination: RoomLighting?
     private var artwork: RoomArtwork?
 
+    #if os(iOS)
+    private let isFlipped = true
+    private var needsDisplay: Bool {
+        get { false }
+        set { if newValue { setNeedsDisplay() } }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        positionCamera()
+    }
+
+    func enableTouch() {
+        let pan = UIPanGestureRecognizer(target: self, action: #selector(rotateRoom))
+        pan.maximumNumberOfTouches = 1
+        addGestureRecognizer(pan)
+        addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(pinchRoom)))
+        let double = UITapGestureRecognizer(target: self, action: #selector(closeRoom))
+        double.numberOfTapsRequired = 2
+        addGestureRecognizer(double)
+    }
+
+    @objc private func rotateRoom(_ gesture: UIPanGestureRecognizer) {
+        let delta = gesture.translation(in: self)
+        orbit(yaw: yaw - delta.x * 0.004, elevation: elevation + delta.y * 0.004)
+        gesture.setTranslation(.zero, in: self)
+    }
+
+    @objc private func pinchRoom(_ gesture: UIPinchGestureRecognizer) {
+        changeZoom(by: log(max(0.01, gesture.scale)), at: gesture.location(in: self))
+        gesture.scale = 1
+    }
+
+    @objc private func closeRoom() { previous?.exit() }
+    #else
     override func layout() {
         super.layout()
         positionCamera()
@@ -64,12 +121,15 @@ final class RoomView: SCNView {
         orbit(yaw: yaw - event.deltaX * 0.004, elevation: elevation + event.deltaY * 0.004)
     }
 
+    #endif
+
     func orbit(yaw: CGFloat, elevation: CGFloat) {
         self.yaw = min(0.46, max(-0.46, yaw))
         self.elevation = min(0.98, max(0.22, elevation))
         positionCamera()
     }
 
+    #if os(macOS)
     override func magnify(with event: NSEvent) {
         changeZoom(by: event.magnification, at: convert(event.locationInWindow, from: nil))
     }
@@ -78,6 +138,8 @@ final class RoomView: SCNView {
         let sensitivity: CGFloat = event.hasPreciseScrollingDeltas ? 0.006 : 0.12
         changeZoom(by: event.scrollingDeltaY * sensitivity, at: convert(event.locationInWindow, from: nil))
     }
+
+    #endif
 
     func changeZoom(by amount: CGFloat, at point: CGPoint) {
         let next = min(3.6, max(1, zoom * exp(amount)))
@@ -92,12 +154,12 @@ final class RoomView: SCNView {
             let weight = 1 - zoom / next
             let x = dx*cos(yaw) - dy*sin(yaw)*sin(elevation)
             let z = -dx*sin(yaw) - dy*cos(yaw)*sin(elevation)
-            focus.x = min(4.8, max(-4.8, focus.x + x*weight))
-            focus.y = min(2.1, max(0.4, focus.y + dy*cos(elevation)*weight))
-            focus.z = min(1.9, max(-1.9, focus.z + z*weight))
+            focus.x = RoomScalar(min(4.8, max(-4.8, CGFloat(focus.x) + x*weight)))
+            focus.y = RoomScalar(min(2.1, max(0.4, CGFloat(focus.y) + dy*cos(elevation)*weight)))
+            focus.z = RoomScalar(min(1.9, max(-1.9, CGFloat(focus.z) + z*weight)))
         } else if next < zoom {
             let weight = (next - 1) / (zoom - 1)
-            focus = SCNVector3(focus.x * weight, 1.1 + (focus.y - 1.1) * weight, focus.z * weight)
+            focus = SCNVector3(CGFloat(focus.x) * weight, 1.1 + (CGFloat(focus.y) - 1.1) * weight, CGFloat(focus.z) * weight)
         }
         zoom = next
         positionCamera()
@@ -112,9 +174,9 @@ final class RoomView: SCNView {
         var top: CGFloat = 0
         var bottom: CGFloat = 0
         for p in artwork.upperCorners + [SCNVector3(-5.2, 0, 2.58), SCNVector3(5.2, 0, 1.4)] {
-            let depth = p.x*sin(yaw) + p.z*cos(yaw)
-            let up = (p.y-1.1)*cos(elevation) - depth*sin(elevation)
-            let towardEye = (p.y-1.1)*sin(elevation) + depth*cos(elevation)
+            let depth = CGFloat(p.x)*sin(yaw) + CGFloat(p.z)*cos(yaw)
+            let up = (CGFloat(p.y)-1.1)*cos(elevation) - depth*sin(elevation)
+            let towardEye = (CGFloat(p.y)-1.1)*sin(elevation) + depth*cos(elevation)
             top = max(top, up + slope*towardEye)
             bottom = max(bottom, -up + slope*towardEye)
         }
@@ -127,9 +189,9 @@ final class RoomView: SCNView {
         let frame = framing
         let distance = frame.distance / zoom
         let horizontal = distance*cos(elevation) - frame.lift*sin(elevation)
-        lens.position = SCNVector3(focus.x + horizontal*sin(yaw),
-                                   focus.y + distance*sin(elevation) + frame.lift*cos(elevation),
-                                   focus.z + horizontal*cos(yaw))
+        lens.position = SCNVector3(CGFloat(focus.x) + horizontal*sin(yaw),
+                                   CGFloat(focus.y) + distance*sin(elevation) + frame.lift*cos(elevation),
+                                   CGFloat(focus.z) + horizontal*cos(yaw))
         lens.eulerAngles = SCNVector3(-elevation, yaw, 0)
     }
 
@@ -174,7 +236,11 @@ final class RoomView: SCNView {
         artwork = room.artwork
         scene = room.scene
         pointOfView = lens
+        #if os(iOS)
+        antialiasingMode = .multisampling2X
+        #else
         antialiasingMode = .multisampling4X
+        #endif
         preferredFramesPerSecond = 30
         isPlaying = state.spinning && animate
         updateLighting()
@@ -225,7 +291,7 @@ private final class RoomLighting {
         let motion = animate && state.glowing ? state.meter?.motion ?? AmplifierMotion() : AmplifierMotion()
         SCNTransaction.begin()
         SCNTransaction.disableActions = true
-        needle?.eulerAngles.z = -AmplifierMotion.angle(motion.position)
+        needle?.eulerAngles.z = -RoomScalar(AmplifierMotion.angle(motion.position))
         for (i, tube) in tubes.enumerated() {
             let heat = state.thermals?.glow(of: i, at: time, reducedMotion: !animate) ?? (state.glowing ? 1 : 0)
             let pulse = motion.pulse(i)
@@ -285,8 +351,8 @@ private final class RoomBuilder {
         box(scene.rootNode, black, 19.8, 3, 8.8, 0, -1.89, 0, bevel: 0.04)
         light(.omni, 135, 2, 2.8, 7, warm: false)
         light(.ambient, 95, 0, 5, 0, warm: !lightRoom)
-        light(.spot, state.skin == .porcelain ? 370 : 540, keyPosition.x, keyPosition.y, keyPosition.z, warm: !lightRoom)
-        light(.omni, 105, fillPosition.x, fillPosition.y, fillPosition.z, warm: state.skin == .walnut)
+        light(.spot, state.skin == .porcelain ? 370 : 540, CGFloat(keyPosition.x), CGFloat(keyPosition.y), CGFloat(keyPosition.z), warm: !lightRoom)
+        light(.omni, 105, CGFloat(fillPosition.x), CGFloat(fillPosition.y), CGFloat(fillPosition.z), warm: state.skin == .walnut)
         buildDeck()
         buildAmplifier()
         buildSleeve()
@@ -332,9 +398,13 @@ private final class RoomBuilder {
     }
 
     private func photo(_ name: String) -> NSImage {
+        #if os(iOS)
+        return UIImage(named: "Materials/"+name+".jpg") ?? UIImage()
+        #else
         guard let file = Bundle.main.url(forResource: name, withExtension: "jpg", subdirectory: "Materials"),
               let image = NSImage(contentsOf: file) else { return NSImage(size: NSSize(width: 1, height: 1)) }
         return image
+        #endif
     }
 
     private func finish(_ material: SCNMaterial, _ surface: Any, metal: CGFloat, roughness: CGFloat) {
@@ -593,7 +663,7 @@ private final class RoomBuilder {
             let distance = radius + 0.055
             let tick = SCNBox(width: 0.009, height: i.isMultiple(of: 3) ? 0.052 : 0.027,
                               length: 0.005, chamferRadius: 0)
-            part(graduations, tick, steel, x + sin(a)*distance, y + cos(a)*distance, z).eulerAngles.z = -a
+            part(graduations, tick, steel, x + sin(a)*distance, y + cos(a)*distance, z).eulerAngles.z = -RoomScalar(a)
         }
         deck.addChildNode(graduations.flattenedClone())
     }
@@ -619,7 +689,7 @@ private final class RoomBuilder {
 
     private func rotatingAssembly(_ base: SCNNode, surface: CGFloat, rim: SCNMaterial, strobe: Bool) {
         let deck = SCNNode()
-        deck.position.y = surface - 0.71
+        deck.position.y = RoomScalar(surface - 0.71)
         base.addChildNode(deck)
         contactShadow(deck, width: 3.94, depth: 3.94, x: -0.46, y: 0.716, round: true)
         drum(deck, black, 1.94, 0.12, -0.46, 0.77, 0)
@@ -734,7 +804,7 @@ private final class RoomBuilder {
         box(carriage, brushed, reach - 0.1, 0.125, 0.196, -reach / 2 + 0.05, 0.118, -0.07)
         box(carriage, black, reach - 0.13, 0.008, 0.026, -reach/2 + 0.065, 0.183, -0.07)
         let carrier = SCNNode()
-        carrier.position.x = -reach
+        carrier.position.x = -RoomScalar(reach)
         carriage.addChildNode(carrier)
         box(carrier, black, 0.23, 0.09, 0.09, 0.025, 0.13, -0.09)
         pickup(carrier, y: state.spinning ? 0.14 : 0.185, z: 0.05)
@@ -753,7 +823,7 @@ private final class RoomBuilder {
 
     private func pivotArm(_ base: SCNNode, surface: CGFloat, metal: SCNMaterial, curved: Bool) {
         let deck = SCNNode()
-        deck.position.y = surface - 0.71
+        deck.position.y = RoomScalar(surface - 0.71)
         base.addChildNode(deck)
         drum(deck, black, 0.36, 0.19, 1.94, 0.8, -1.21)
         drum(deck, steel, 0.3, 0.31, 1.94, 1.04, -1.21)
@@ -816,7 +886,7 @@ private final class RoomBuilder {
                       x: CGFloat = 0, y: CGFloat = 0, z: CGFloat) {
         let mesh = RoomMachining.grip(radius: radius, length: length, teeth: radius > 0.15 ? 68 : 36)
         let (lo, hi) = mesh.boundingBox
-        part(parent, mesh, material, x, y, z - (lo.z + hi.z) / 2)
+        part(parent, mesh, material, x, y, z - CGFloat(lo.z + hi.z) / 2)
     }
 
     private func pickup(_ arm: SCNNode, y: CGFloat, z: CGFloat) {

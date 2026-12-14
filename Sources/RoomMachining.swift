@@ -36,12 +36,23 @@ enum RoomMachining {
 
     // Axial flutes cut around a control, with a narrow polished bevel at either end.
     static func grip(radius: CGFloat, length: CGFloat, teeth: Int) -> SCNGeometry {
+        #if os(iOS)
+        let outline = UIBezierPath()
+        #else
         let outline = NSBezierPath()
+        #endif
         for i in 0..<(teeth*2) {
             let angle = CGFloat(i) * .pi / CGFloat(teeth)
             let r = radius * (i.isMultiple(of: 2) ? 1 : 0.956)
             let p = CGPoint(x: r*cos(angle), y: r*sin(angle))
-            if i == 0 { outline.move(to: p) } else { outline.line(to: p) }
+            if i == 0 { outline.move(to: p) }
+            else {
+                #if os(iOS)
+                outline.addLine(to: p)
+                #else
+                outline.line(to: p)
+                #endif
+            }
         }
         outline.close()
         let body = SCNShape(path: outline, extrusionDepth: length)

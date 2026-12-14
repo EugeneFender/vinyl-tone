@@ -1,5 +1,7 @@
 import SwiftUI
 
+#if os(macOS)
+
 @MainActor
 final class EqualizerPresentation: ObservableObject {
     @Published var presented = false
@@ -181,6 +183,8 @@ struct EqualizerEditor: View {
         strings.format(.decibel, (value > 0 ? "+" : "") + strings.number(value, digits: 1))
     }
 }
+
+#endif
 
 struct EqualizerPlot: View, Equatable {
     let bands: [EQBand]

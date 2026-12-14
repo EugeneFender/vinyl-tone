@@ -14,7 +14,7 @@ enum RoomFinish {
         for property in [material.normal, material.roughness] {
             property.wrapS = .repeat
             property.wrapT = .repeat
-            property.contentsTransform = SCNMatrix4MakeScale(repeatX, repeatY, 1)
+            property.contentsTransform = SCNMatrix4MakeScale(RoomScalar(repeatX), RoomScalar(repeatY), 1)
             property.mipFilter = .linear
             property.maxAnisotropy = 8
         }

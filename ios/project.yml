@@ -7,22 +7,42 @@ targets:
   VinylTone:
     type: application
     platform: iOS
+    dependencies:
+      - target: VinylEffect
+        embed: true
     sources:
       - Player
       - ../Sources/VinylDSP.c
       - ../Sources/TubeStage.c
       - ../Sources/Equalizer.swift
+      - ../Sources/HardwareControls.swift
+      - ../Sources/EqualizerView.swift
       - ../Sources/TubeAmplifier.swift
       - ../Sources/Localization.swift
       - path: ../Assets/Localizations
         excludes: ["**/InfoPlist.strings"]
-      - ../Assets/Chassis
-      - ../Assets/Materials/walnut.jpg
+      - ../Sources/AmplifierMotion.swift
+      - ../Sources/DeckSurface.swift
+      - ../Sources/ListeningRoom.swift
+      - ../Sources/RecordSurface.swift
+      - ../Sources/RoomFinish.swift
+      - ../Sources/RoomMachining.swift
+      - ../Sources/StudioSkin.swift
+      - ../Sources/SurfaceMaterial.swift
+      - ../Sources/TubeThermals.swift
+      - ../Sources/TubeChassis.swift
+      - ../Sources/Turntable.swift
+      - path: ../Assets/Chassis
+        type: folder
+        buildPhase: resources
+      - path: ../Assets/Materials
+        type: folder
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.vinyltone.player
-        MARKETING_VERSION: 0.1.0
-        CURRENT_PROJECT_VERSION: 1
+        MARKETING_VERSION: 0.2.0
+        CURRENT_PROJECT_VERSION: 2
         TARGETED_DEVICE_FAMILY: "1,2"
         SWIFT_VERSION: "5.0"
         SWIFT_OBJC_BRIDGING_HEADER: ../Sources/VinylDSP.h
@@ -42,3 +62,36 @@ targets:
         LSSupportsOpeningDocumentsInPlace: true
     scheme:
       gatherCoverageData: false
+  VinylEffect:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Effect
+      - ../Sources/VinylDSP.c
+      - ../Sources/TubeStage.c
+    settings:
+      base:
+        APPLICATION_EXTENSION_API_ONLY: YES
+        PRODUCT_BUNDLE_IDENTIFIER: app.vinyltone.player.effect
+        MARKETING_VERSION: 0.2.0
+        CURRENT_PROJECT_VERSION: 2
+        SKIP_INSTALL: YES
+    info:
+      path: EffectInfo.plist
+      properties:
+        CFBundleDisplayName: Vinyl Tone
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.AudioUnit
+          NSExtensionPrincipalClass: VTFactory
+          NSExtensionAttributes:
+            AudioComponents:
+              - type: aufx
+                manufacturer: VnTl
+                subtype: VntE
+                name: "Vinyl Tone: Vinyl Tone"
+                description: Stereo vinyl, tube amplifier and parametric EQ
+                version: 512
+                sandboxSafe: true
+                tags: [Effects]

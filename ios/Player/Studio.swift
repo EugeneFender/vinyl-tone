@@ -6,7 +6,7 @@ struct VinylTone: App {
     @StateObject private var player = Player()
     var body: some Scene {
         WindowGroup {
-            Studio(p:player).preferredColorScheme(.dark)
+            Studio(p:player)
         }
     }
 }
@@ -14,13 +14,22 @@ struct VinylTone: App {
 struct Studio: View {
     @ObservedObject var p: Player
     @AppStorage("language") private var language = AppLanguage.system
-    @AppStorage("wood") private var wood = true
+    @AppStorage("skin") private var skin = StudioSkin.walnut
+    @AppStorage("pressing") private var pressing = Pressing.black
+    @StateObject private var heat = AmplifierPresentation()
+    @State private var room = false
+    @State private var list = false
+    @State private var append = false
+    @State private var help = false
+    private var power: TubePower {
+        TubePower(model:p.settings.tube.model,enabled:p.state.playing && !p.bypass && p.settings.tube.enabled)
+    }
     @State private var page = 0
     @State private var band = 0
     @State private var importing = false
     @State private var drag: Double?
     private var s: AppStrings { AppStrings(language) }
-    private var accent: Color { wood ? Color(red:1,green:0.67,blue:0.36) : Color(red:0.54,green:0.88,blue:0.79) }
+    private var accent: Color { skin.palette.accent }
     private var openLabel: String {
         switch language.resolve() {
         case .russian: "Открыть файл"
@@ -34,14 +43,24 @@ struct Studio: View {
         GeometryReader { geo in
             let wide = geo.size.width > 700
             ScrollView {
-                VStack(spacing:20) {
+                VStack(spacing:10) {
                     HStack {
                         Text("Vinyl Tone").font(.system(size:30,weight:.medium,design:.serif))
                         Spacer()
+                        Button { room = true } label: { Image(systemName:"cube").frame(width:42,height:44) }
+                            .accessibilityLabel(s[.roomTitle])
+                        Button { append = false; list = true } label: { Image(systemName:"list.bullet").frame(width:42,height:44) }
+                            .accessibilityLabel(queueTitle)
                         Menu {
-                            Button(openLabel,systemImage:"folder") { importing = true }
+                            Button(openLabel,systemImage:"folder") { append = false; importing = true }
                             Button("Demo",systemImage:"waveform") { p.open(nil) }
-                            Toggle(s[.skinWalnut],isOn:$wood)
+                            Picker(s[.appearance],selection:$skin) {
+                                ForEach(StudioSkin.allCases) { item in Text(s[item.title]).tag(item) }
+                            }
+                            Picker(s[.vinyl],selection:$pressing) {
+                                ForEach(Pressing.allCases,id:\.self) { item in Text(s[item.title]).tag(item) }
+                            }
+                            Button(s[.help],systemImage:"questionmark.circle") { help = true }
                             Picker(s[.languageMenu],selection:$language) {
                                 ForEach(AppLanguage.allCases) { item in
                                     Text(item == .system ? "iOS" : item.title(in:s)).tag(item)
@@ -51,19 +70,29 @@ struct Studio: View {
                     }
                     let layout = wide ? AnyLayout(HStackLayout(alignment:.top,spacing:28)) : AnyLayout(VStackLayout(spacing:18))
                     layout {
-                        transport.frame(maxWidth:.infinity)
+                        transport(height:geo.size.height,wide:wide).frame(maxWidth:.infinity)
                         panel.frame(maxWidth:.infinity)
                     }
                 }
-                .padding(20).frame(maxWidth:1150).frame(maxWidth:.infinity)
+                .padding(.horizontal,16).padding(.vertical,8).frame(maxWidth:1150).frame(maxWidth:.infinity)
             }
         }
         .background(LinearGradient(colors:[accent.opacity(0.09),.clear],startPoint:.top,endPoint:.center)
-            .background(Color(white:0.065)).ignoresSafeArea())
+            .background(skin.palette.background).ignoresSafeArea())
         .tint(accent)
-        .fileImporter(isPresented:$importing,allowedContentTypes:[.audio]) { result in
+        .preferredColorScheme(skin.palette.scheme)
+        .onChange(of:power,initial:true) { _, value in heat.follow(value) }
+        .fullScreenCover(isPresented:$room) {
+            ListeningRoom(skin:skin,model:p.settings.tube.model,pressing:pressing,artwork:p.labelImage,
+                          spinning:p.state.playing,glowing:power.enabled,meter:p.meter,thermals:heat.thermals,
+                          exit:{ room = false }).ignoresSafeArea().statusBarHidden()
+                .accessibilityAction(.escape) { room = false }
+        }
+        .sheet(isPresented:$list,onDismiss:{ if append { importing = true } }) { queueView }
+        .alert(s[.helpTitle],isPresented:$help) { Button("OK") {} } message: { Text(instructions) }
+        .fileImporter(isPresented:$importing,allowedContentTypes:[.audio],allowsMultipleSelection:true) { result in
             switch result {
-            case .success(let url): p.open(url)
+            case .success(let urls): p.enqueue(urls,append:append)
             case .failure(let error): p.error = error.localizedDescription
             }
         }
@@ -72,14 +101,23 @@ struct Studio: View {
         } message: { Text(p.error ?? "") }
         #if targetEnvironment(simulator) && DEBUG
         .task {
-            if ProcessInfo.processInfo.arguments.contains("-verifyPlayback") { await p.verifyPlayback() }
+            let flags = ProcessInfo.processInfo.arguments
+            if flags.contains("-verifyEffect") { await p.verifyEffect() }
+            if flags.contains("-inspectEQ") { page = 1; p.open(nil) }
+            if flags.contains("-verifyPlayback") { await p.verifyPlayback() }
+            if flags.contains("-inspectRoom") { p.settings.tube.enabled = true; p.open(nil); room = true }
+            if flags.contains("-inspectAmp") { p.settings.tube.enabled = true; page = 2; p.open(nil) }
         }
         #endif
     }
 
-    private var transport: some View {
-        VStack(spacing:12) {
-            Deck(playing:p.state.playing,cover:p.cover,progress:p.state.elapsed/max(1,p.state.duration),accent:accent,wood:wood)
+    private func transport(height:CGFloat,wide:Bool) -> some View {
+        let reserve: CGFloat = page == 2 ? 645 : 477
+        let width = wide ? min(440,max(175,height-280)) : min(375,max(124,(height-reserve)*1.06))
+        return VStack(spacing:7) {
+            if wide || page != 1 {
+                Deck(p:p,skin:skin,strings:s,pressing:$pressing).frame(maxWidth:width)
+            }
             HStack(spacing:12) {
                 if let cover = p.cover {
                     cover.resizable().scaledToFill().frame(width:46,height:46).clipShape(RoundedRectangle(cornerRadius:6))
@@ -90,10 +128,16 @@ struct Studio: View {
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer()
+                if p.queue.count > 1 {
+                    Button { p.step(-1) } label: { Image(systemName:"backward.end.fill").frame(width:32,height:44) }.accessibilityLabel(s[.previousTrack])
+                }
                 Button { p.toggle() } label: {
                     Image(systemName:p.state.playing ? "pause.fill" : "play.fill")
-                        .frame(width:50,height:50).foregroundStyle(.black).background(accent,in:Circle())
+                        .frame(width:50,height:50).foregroundStyle(skin.palette.onButton).background(skin.palette.button,in:Circle())
                 }.accessibilityLabel(s[.playPause])
+                if p.queue.count > 1 {
+                    Button { p.step(1) } label: { Image(systemName:"forward.end.fill").frame(width:32,height:44) }.accessibilityLabel(s[.nextTrack])
+                }
             }
             if p.state.duration > 0 {
                 HStack {
@@ -102,12 +146,14 @@ struct Studio: View {
                         if !editing, let time = drag { p.seek(time); drag = nil }
                     }
                     Text(clock(p.state.duration))
-                }.font(.caption.monospacedDigit())
+                }.font(.caption.monospacedDigit()).frame(height:30)
             }
             HStack {
-                Button { importing = true } label: { Label(openLabel,systemImage:"folder").frame(minHeight:32) }.buttonStyle(.bordered)
+                Button { append = false; importing = true } label: { Label(openLabel,systemImage:"folder").frame(minHeight:32) }.buttonStyle(.bordered)
                 Spacer()
-                Toggle("DSP",isOn:Binding(get:{!p.bypass},set:{p.bypass = !$0})).fixedSize()
+                Button { p.bypass.toggle() } label: {
+                    DeckPowerLabel(skin:skin,enabled:!p.bypass,title:"DSP")
+                }.buttonStyle(DeckKeyStyle(skin:skin,active:!p.bypass))
             }
             HStack(spacing:18) {
                 meter(s[.meterInput],0)
@@ -129,15 +175,20 @@ struct Studio: View {
             }.font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
             ForEach(first...first+1,id:\.self) { ch in
                 GeometryReader { g in
-                    Capsule().fill(.white.opacity(0.12))
-                    Capsule().fill(db[ch] > 0 ? .red : accent).frame(width:g.size.width*min(1,max(0,1+db[ch]/60)))
+                    Capsule().fill(skin.palette.border)
+                    Capsule().fill(accent).frame(width:g.size.width*min(1,max(0,1+db[ch]/60)))
+                    let peak = 20*log10(max(0.0001,Double(p.state.peaks[ch])))
+                    if peak > -60 {
+                        Rectangle().fill(peak > 0 ? Color.red : skin.palette.text).frame(width:2)
+                            .offset(x:(g.size.width-2)*min(1,1+peak/60))
+                    }
                 }.frame(height:4)
             }
         }
     }
 
     private var panel: some View {
-        VStack(spacing:16) {
+        VStack(spacing:9) {
             Picker(s[.sound],selection:$page) {
                 Text(s[.vinyl]).tag(0)
                 Text("EQ").tag(1)
@@ -151,11 +202,17 @@ struct Studio: View {
                 }.pickerStyle(.segmented)
                 let detail: [TextKey] = [.hiFiDetail,.warmDetail,.vintageDetail]
                 Text(s[detail[Int(p.settings.profile)]]).font(.subheadline).foregroundStyle(.secondary)
-                parameter(s[.coloration],$p.settings.amount)
-                parameter(s[.recordNoise],$p.settings.noise)
+                HStack(spacing:18) {
+                    adjust(.coloration,$p.settings.amount)
+                    adjust(.recordNoise,$p.settings.noise)
+                }
             } else if page == 1 { equalizer }
             else { amplifier }
-        }.padding(16).background(.white.opacity(0.055),in:RoundedRectangle(cornerRadius:18))
+        }.padding(12).background(skin.palette.panel,in:RoundedRectangle(cornerRadius:18))
+    }
+
+    private func adjust(_ title:TextKey, _ value:Binding<Double>) -> some View {
+        DeckAdjustment(skin:skin,title:s[title],renderedValue:s.percent(value.wrappedValue),position:value)
     }
 
     private func parameter(_ title:String,_ value:Binding<Double>,_ range:ClosedRange<Double> = 0...1,_ display:String? = nil) -> some View {
@@ -171,15 +228,21 @@ struct Studio: View {
 
     private var amplifier: some View {
         let tube = p.settings.tube
-        let names = ["single-ended","push-pull","chime","headroom","velvet"]
-        return VStack(spacing:12) {
-            Toggle(s[.ampTitle],isOn:$p.settings.tube.enabled)
-            Image(names[Int(tube.model.rawValue)-1]+".jpg").resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius:10))
-            Picker(s[.ampTitle],selection:$p.settings.tube.model) {
-                ForEach(TubeModel.allCases) { model in Text(model.name).tag(model) }
+        return VStack(spacing:7) {
+            HStack {
+                Picker(s[.ampTitle],selection:$p.settings.tube.model) {
+                    ForEach(TubeModel.allCases) { model in Text(model.name).tag(model) }
+                }.labelsHidden()
+                Spacer()
+                Toggle(s[.ampInChain],isOn:$p.settings.tube.enabled).fixedSize()
             }
+            TubeLighting(presentation:heat) { glow in
+                TubeChassis(model:tube.model,glow:glow.enumerated().map { i, t in
+                    t * (0.85 + 0.55 * p.meter.motion.pulse(i))
+                },pointer:p.meter.motion.position)
+            }.aspectRatio(TubeChassis.aspectRatio,contentMode:.fit)
             Text(s[tube.model.detail]).font(.caption).foregroundStyle(.secondary)
-            parameter(s[.ampDrive],$p.settings.tube.drive).disabled(!tube.enabled)
+            adjust(.ampDrive,$p.settings.tube.drive).disabled(!tube.enabled)
         }
     }
 
@@ -187,24 +250,71 @@ struct Studio: View {
         let b = $p.settings.bands[band]
         let value = b.wrappedValue
         let preset = EQPreset.allCases.first { $0.bands == p.settings.bands }
-        return VStack(spacing:12) {
-            Toggle(s[.eqParametric],isOn:$p.eq)
-            Menu {
-                ForEach(EQPreset.allCases) { item in
-                    Button(s[item.title]) { p.settings.bands = item.bands; p.eq = true }
-                }
-            } label: { Label(s[preset?.title ?? .eqCustom],systemImage:"slider.horizontal.3") }
+        return VStack(spacing:7) {
+            HStack {
+                Menu {
+                    ForEach(EQPreset.allCases) { item in
+                        Button(s[item.title]) { p.settings.bands = item.bands; p.eq = true }
+                    }
+                } label: { Label(s[preset?.title ?? .eqCustom],systemImage:"slider.horizontal.3") }
+                Spacer()
+                Toggle("EQ",isOn:$p.eq).fixedSize()
+            }
+            EqualizerPlot(bands:p.settings.bands,sampleRate:p.state.sampleRate,skin:skin,strings:s,selectedBand:band)
+                .equatable().frame(height:94).opacity(p.eq ? 1 : 0.4)
             Picker(s[.equalizer],selection:$band) {
                 ForEach(0..<5,id:\.self) { i in Text("0\(i+1)").tag(i) }
             }.pickerStyle(.segmented)
-            Toggle(s[.eqBandEnabled],isOn:b.enabled)
-            Picker(s[.eqShape],selection:b.shape) {
-                ForEach(EQShape.allCases) { shape in Text(s[shape.title]).tag(shape) }
+            HStack {
+                Picker(s[.eqShape],selection:b.shape) {
+                    ForEach(EQShape.allCases) { shape in Text(s[shape.title]).tag(shape) }
+                }.labelsHidden()
+                Spacer()
+                Toggle(s[.eqBandEnabled],isOn:b.enabled).labelsHidden()
             }
             parameter(s[.eqFrequency],Binding(get:{EQBand.position(value.frequency)},set:{b.frequency.wrappedValue = EQBand.frequency(at:$0).rounded()}),0...1,s.number(value.frequency)+" Hz")
             parameter(s[.eqGain],b.gain,EQBand.gainRange,s.number(value.gain,digits:1)+" dB")
             parameter("Q",b.q,EQBand.qRange,s.number(value.q,digits:2))
             Text(s[.eqWidthHint]).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+}
+
+private extension Studio {
+    func local(_ en:String,_ ru:String,_ es:String,_ zh:String) -> String {
+        switch language.resolve() {
+        case .russian: ru
+        case .spanish: es
+        case .simplifiedChinese: zh
+        default: en
+        }
+    }
+
+    var queueTitle:String { local("Play queue","Очередь","Cola","播放队列") }
+    var instructions:String {
+        local("Select one or more tracks. Tap the record to change its finish, hold to choose one. Drag the cartridge to play or pause. In 3D, drag to orbit, pinch to zoom and double-tap to exit.",
+              "Выберите один или несколько треков. Коснитесь диска для смены цвета или удерживайте для выбора. Перетащите иглу для запуска или паузы. В 3D поворачивайте сцену пальцем, меняйте масштаб двумя, дважды коснитесь экрана для выхода.",
+              "Selecciona una o varias pistas. Toca el disco para cambiar el color o mantén pulsado para elegir. Arrastra la aguja para reproducir o pausar. En 3D arrastra para girar, pellizca para ampliar y toca dos veces para salir.",
+              "选择一首或多首曲目。轻触唱片换色，长按选择款式。拖动唱针播放或暂停。在 3D 中拖动旋转、双指缩放，双击退出。")
+    }
+    var queueView:some View {
+        NavigationStack {
+            List {
+                Toggle(local("Repeat queue","Повторять очередь","Repetir cola","循环播放"),isOn:$p.repeatQueue)
+                ForEach(p.queue.indices,id:\.self) { i in
+                    Button { p.select(i); list = false } label: {
+                        HStack {
+                            Text(String(i+1)).monospacedDigit().foregroundStyle(.secondary)
+                            Text(p.queue[i].deletingPathExtension().lastPathComponent).lineLimit(2)
+                            Spacer()
+                            if i == p.index { Image(systemName:"waveform") }
+                        }
+                    }
+                }
+                Button { append = true; list = false } label: { Label(openLabel,systemImage:"plus") }
+            }
+            .navigationTitle(queueTitle)
+            .toolbar { Button(s[.eqDone]) { list = false } }
         }
     }
 }

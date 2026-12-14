@@ -38,7 +38,6 @@ struct TubeSettings: Codable {
     var signalPath: UInt32 { enabled ? model.rawValue : 0 }
 }
 
-#if os(macOS)
 @MainActor
 final class AmplifierPresentation: ObservableObject {
     @Published var presented = false
@@ -62,6 +61,7 @@ final class AmplifierPresentation: ObservableObject {
     }
 }
 
+#if os(macOS)
 struct AmplifierStrip: View {
     @Binding var settings: TubeSettings
     let presentation: AmplifierPresentation

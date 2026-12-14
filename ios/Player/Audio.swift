@@ -9,6 +9,7 @@ final class Audio {
     private var format = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 2)!
     private var dsp: OpaquePointer?
     private var generation = 0
+    private var request = 0
     private var cursor: Int64 = 0
     private var length: Int64 = 0
     private var playing = false
@@ -24,9 +25,13 @@ final class Audio {
         let playing: Bool
         let elapsed, duration: Double
         let levels: [Float]
+        var sampleRate: Double = 48000
+        var peaks: [Float] = [0,0,0,0]
+        var finished = false
+        var request = 0
     }
     var update: ((State) -> Void)?
-    var failure: ((String) -> Void)?
+    var failure: ((String, Int) -> Void)?
 
     init() { engine.attach(node) }
 
@@ -59,13 +64,14 @@ final class Audio {
                 self.stopGraph()
                 self.releaseSession()
                 self.report()
-                self.failure?(error.localizedDescription)
+                self.failure?(error.localizedDescription, self.request)
             }
         }
     }
 
-    func open(_ url: URL?) {
+    func open(_ url: URL?, request: Int) {
         perform { audio in
+            audio.request = request
             audio.stopGraph()
             audio.file = nil
             audio.scopedURL?.stopAccessingSecurityScopedResource()
@@ -196,7 +202,7 @@ final class Audio {
                     a.origin = a.length
                     a.stopGraph()
                     a.releaseSession()
-                    a.report()
+                    a.report(finished: true)
                 } else if a.cursor-a.lastReport >= Int64(a.format.sampleRate/10) {
                     a.report()
                 }
@@ -204,16 +210,18 @@ final class Audio {
         }
     }
 
-    private func report() {
+    private func report(finished: Bool = false) {
         lastReport = cursor
         var levels = [Float](repeating: 0, count: 4)
+        var peaks = levels
         if let dsp {
             let m = vinyl_read_meters(dsp)
             levels = [m.inputLeft.rms,m.inputRight.rms,m.outputLeft.rms,m.outputRight.rms]
-            if bypass { levels[2] = levels[0]; levels[3] = levels[1] }
+            peaks = [m.inputLeft.peak,m.inputRight.peak,m.outputLeft.peak,m.outputRight.peak]
+            if bypass { peaks[2] = peaks[0]; peaks[3] = peaks[1]; levels[2] = levels[0]; levels[3] = levels[1] }
         }
         update?(State(playing: playing, elapsed: Double(position)/format.sampleRate,
-                      duration: Double(length)/format.sampleRate, levels: levels))
+                      duration: Double(length)/format.sampleRate, levels: levels, sampleRate: format.sampleRate, peaks: peaks, finished: finished, request: request))
     }
 
     static func demo(_ samples: UnsafePointer<UnsafeMutablePointer<Float>>, start: Int, frames: Int) {
