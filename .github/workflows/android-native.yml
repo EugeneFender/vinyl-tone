@@ -1,0 +1,32 @@
+name: Android native audio
+on:
+  push:
+    branches: [feature/android-audio-lab]
+    paths: ['Sources/*.c', 'Sources/*.h', 'android/app/src/main/jni/**', '.github/workflows/android-native.yml', 'Tests/PortableDSPTests.c']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the portable DSP
+        run: |
+          cc -O2 -std=c11 -Wall -Wextra -Werror -I Sources Tests/PortableDSPTests.c Sources/{VinylDSP,TubeStage}.c -lm -o "$RUNNER_TEMP/test"
+          "$RUNNER_TEMP/test"
+      - name: Cross-compile shared libraries
+        run: |
+          ndk="$ANDROID_HOME/ndk/28.2.13676358"
+          if [[ ! -x "$ndk/ndk-build" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358"
+          fi
+          "$ndk/ndk-build" NDK_PROJECT_PATH=null APP_BUILD_SCRIPT="$PWD/android/app/src/main/jni/Android.mk" \
+            APP_PLATFORM=android-29 APP_ABI="arm64-v8a x86_64" NDK_OUT="$RUNNER_TEMP/obj" NDK_LIBS_OUT="$PWD/libs"
+          file libs/*/libvinyltone.so
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-jni
+          path: libs/
+          if-no-files-found: error
