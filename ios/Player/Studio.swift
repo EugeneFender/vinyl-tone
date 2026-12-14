@@ -71,12 +71,8 @@ struct Studio: View {
             Button("OK") { p.error = nil }
         } message: { Text(p.error ?? "") }
         #if targetEnvironment(simulator) && DEBUG
-        .onAppear { if ProcessInfo.processInfo.arguments.contains("-verifyPlayback") { p.open(nil) } }
-        .onChange(of:p.state.elapsed) { _, time in
-            if time > 0.25, time < 0.6, p.state.levels.allSatisfy({ $0 > 0 && $0.isFinite }),
-               ProcessInfo.processInfo.arguments.contains("-verifyPlayback") {
-                try? Data("passed".utf8).write(to: URL.documentsDirectory.appending(path:"playback-check"))
-            }
+        .task {
+            if ProcessInfo.processInfo.arguments.contains("-verifyPlayback") { await p.verifyPlayback() }
         }
         #endif
     }

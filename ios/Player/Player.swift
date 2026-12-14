@@ -125,3 +125,56 @@ final class Player: ObservableObject {
         #endif
     }
 }
+
+#if targetEnvironment(simulator) && DEBUG
+extension Player {
+    private func testTrack() throws -> URL {
+        let url = URL.temporaryDirectory.appending(path:"mono-test.caf")
+        let format = AVAudioFormat(standardFormatWithSampleRate:44100,channels:1)!
+        let file = try AVAudioFile(forWriting:url,settings:format.settings)
+        let buffer = AVAudioPCMBuffer(pcmFormat:format,frameCapacity:88200)!
+        buffer.frameLength = buffer.frameCapacity
+        for i in 0..<Int(buffer.frameLength) {
+            buffer.floatChannelData![0][i] = 0.07 * sin(Float(i) * 0.13)
+        }
+        try file.write(from:buffer)
+        return url
+    }
+
+    @MainActor
+    func verifyPlayback() async {
+        let marker = URL.documentsDirectory.appending(path:"playback-check")
+        func record(_ result:String) { try? Data(result.utf8).write(to:marker,options:.atomic) }
+        func wait(_ condition: () -> Bool) async throws {
+            for _ in 0..<100 {
+                if condition() { return }
+                try await Task.sleep(nanoseconds:50_000_000)
+            }
+            throw CocoaError(.fileReadUnknown)
+        }
+        var stage = "demo"
+        do {
+            open(nil)
+            try await wait { self.state.elapsed > 0.25 && self.state.levels.allSatisfy { $0 > 0 && $0.isFinite } }
+            stage = "mono"
+            open(try testTrack())
+            try await wait { self.state.duration == 2 && self.state.elapsed > 0.2 && self.state.levels[0] > 0 && self.state.levels[0] == self.state.levels[1] }
+            stage = "pause"
+            toggle()
+            try await wait { !self.state.playing }
+            stage = "seek"
+            seek(1)
+            try await wait { self.state.elapsed == 1 }
+            bypass = true
+            stage = "bypass"
+            toggle()
+            try await wait { self.state.playing && self.state.elapsed > 1.15 && self.state.levels[0] > 0 && self.state.levels[0] == self.state.levels[2] }
+            stage = "end"
+            try await wait { !self.state.playing && self.state.elapsed == 2 }
+            bypass = false
+            open(nil)
+            record("passed")
+        } catch { record("failure at "+stage+" "+(self.error ?? error.localizedDescription)) }
+    }
+}
+#endif
