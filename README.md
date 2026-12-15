@@ -11,8 +11,8 @@
 Install the signed APK on ARM64 or x86‑64. If you already use a debug build, keep a record of your settings before removing it. The public build uses a different signing key.
 
 - **Local files** use the full vinyl engine, including noise, wow and flutter, five tube models and a parametric equalizer.
-- **Other players** must announce an audio session. Open Vinyl Tone first, start playback, then tap **Apply profile**. If the button is disabled, end any EQ test and restart the player with Vinyl Tone open. Cover art alone does not indicate an available audio session.
-- On compatible devices, the profile uses 10-band EQ, three-band compression and a limiter. Otherwise Vinyl Tone tries the system EQ. External profiles do not add record noise, pitch fluctuations or tube harmonics.
+- **Other players** must announce an audio session. Open Vinyl Tone first, start playback, then tap **On**. If the button is disabled, end any EQ test and restart the player with Vinyl Tone open. Cover art alone does not indicate an available audio session.
+- On compatible devices, Vinyl Tone uses 10-band EQ, three-band compression and a limiter. Otherwise Vinyl Tone tries the system EQ. The 0.5.0 APK does not add record noise, pitch fluctuations or tube harmonics.
 
 ## macOS 14.2+
 
@@ -22,7 +22,7 @@ Vinyl Tone is a native macOS app that gives system audio or a single app the sou
 - A textured turntable with machined controls, a stylus that lands after spin-up and follows the grooves, and support for Reduce Motion.
 - A Now Playing panel for the active macOS media session, independent of the selected audio source. Cover art appears in the panel, on the spinning record and on a sleeve behind the turntable in 3D when the player supplies it.
 - A live language switcher for English, Russian, Spanish and Simplified Chinese, plus built-in help.
-- Five optional tube amplifier voicings with saturation control and bypass.
+- Five optional tube amplifier voicings with saturation and an On/Off switch.
 - Five interface skins with distinct controls, finishes and tonearms.
 
 Drag the cartridge onto the record to start processing, or back to its rest to stop. Click the record to change its color. Right-click to choose from 17 finishes, including liquid vinyl, marble and a picture disc with the current cover art. Press ⌘3 for 3D view. Drag to change the camera angle. Point at a detail and zoom in with the scroll wheel or spread two fingers on the trackpad. Press Esc to return to the controls.
@@ -47,8 +47,8 @@ brew upgrade --cask eugenefender/tap/vinyl-tone
 Alternatively, open the [macOS DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.6.0/VinylTone-2.6.0.dmg) and drag Vinyl Tone to **Applications**. Choose one installation method. The current build uses an ad hoc signature, so macOS may block the first launch.
 
 1. Choose **System Audio** or a running app under **Source**.
-2. Click **Enable** and allow macOS to record system audio. Start playback in the selected source.
-3. Press **⌘P** or click **Disable** to return to regular playback.
+2. Click **On** and allow macOS to record system audio. Start playback in the selected source.
+3. Press **⌘P** or click **Off** to return to regular playback.
 
 Use the palette to switch skins. Use the globe beside the power button to change the interface language. Click **?** or choose **Help → Vinyl Tone Help** for the getting-started guide and troubleshooting. **Audio Access** opens the recording permission settings.
 
@@ -68,7 +68,7 @@ Open the equalizer by clicking its graph or the adjustment button. Each of the f
 
 ## Tube Amplifier
 
-Click the tube amplifier strip below the record to open its controls. Select a model, adjust **Saturation**, and use the strip’s plug button to insert or bypass the stage. The stage runs after Vinyl and EQ. If audio processing is off, the selected stage takes effect when processing is enabled again.
+Click the tube amplifier strip below the record to open its controls. Select a model, adjust **Saturation**, and select **On** or **Off** to compare the sound with and without the amplifier. The stage runs after Vinyl and EQ. If audio processing is off, the selected stage takes effect when processing is enabled again.
 
 Each model has an original photo-realistic chassis with individually illuminated filaments and animated reflections. The tubes warm up and gently flicker while that stage is in the active chain, then fade as it cools. The glow is visual and follows the macOS Reduce Motion preference.
 
@@ -80,7 +80,7 @@ Each model has an original photo-realistic chassis with individually illuminated
 | 6L6 Reserve | Full bass with a slight treble lift. Light compression preserves drum attacks. |
 | 6V6 Velvet | Forward mids and smooth highs. Fast compression rounds off peaks and asymmetric saturation adds even harmonics. |
 
-These voicings are modeled after selected circuit characteristics. The DSP includes 2× oversampling of the nonlinear stage, DC removal, and short crossfades when switching or bypassing models.
+These voicings are modeled after selected circuit characteristics. The DSP includes 2× oversampling of the nonlinear stage, DC removal, and short crossfades when changing models or turning the amplifier off.
 
 ## Interface skins
 

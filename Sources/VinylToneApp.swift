@@ -463,6 +463,7 @@ private struct StudioView: View {
             Button { equalizer.presented = true } label: {
                 EqualizerPlot(bands: player.settings.bands, sampleRate: player.sampleRate, skin: skin, strings: strings)
                     .equatable()
+                    .opacity(player.equalizerOn ? 1 : 0.4)
                     .frame(height: plotHeight)
                     .padding(6)
                     .background(palette.inset, in: RoundedRectangle(cornerRadius: 8))

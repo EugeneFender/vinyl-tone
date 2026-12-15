@@ -16,7 +16,7 @@ const english = {
   skip: 'Skip to content',
   navigation: 'Navigation',
   language: 'Site language',
-  intro: "Real-time vinyl effects for all Mac audio or a single app. On Android, play local files or apply a profile to a compatible player.",
+  intro: "Real-time vinyl effects for all Mac audio or a single app. On Android, play local files or turn on the effect for a compatible player.",
   download: "Download DMG",
   workspaceAlt: 'Open the Vinyl Tone screenshot showing the turntable, equalizer and amplifier',
   soundTitle: 'Audio processing',
@@ -27,7 +27,7 @@ const english = {
   meterTitle: 'Signal levels',
   meterBody: 'Compare input and output on each channel. The meter shows RMS and peak levels in dBFS. A red dot flags overloads.',
   ampTitle: 'Tube-amp models',
-  ampBody: 'Insert any model in the signal chain, adjust its drive, or bypass it.',
+  ampBody: 'Choose a model, adjust saturation and switch the amplifier on or off.',
   amp300B: 'Single-ended model. Asymmetric saturation emphasizes even harmonics and softens the highs.',
   ampKT88: 'Push-pull model. Nearly symmetrical saturation, subtle changes in frequency balance, and light compression.',
   ampEL84: 'Leaner bass and more upper-mid presence. Compression becomes stronger at higher input levels.',
@@ -46,7 +46,7 @@ const english = {
   files: "Local files",
   filesBody: "Install the APK and open a file. Local tracks support record noise, wow and flutter, parametric EQ and five tube amp models.",
   players: "Other players",
-  playersBody: "Open Vinyl Tone, start a track in your player and tap Apply profile. Compatible devices use 10-band EQ, three-band compression and a limiter. The system EQ is the fallback.",
+  playersBody: "Open Vinyl Tone, start a track in your player and switch on processing. Compatible devices use 10-band EQ, three-band compression and a limiter. The system EQ is the fallback.",
   restart: "If the button is disabled, restart the player while Vinyl Tone is open. The player must announce its audio session.",
 };
 
@@ -68,7 +68,7 @@ const spanish = {
   skip: 'Ir al contenido',
   navigation: 'Navegación',
   language: 'Idioma del sitio',
-  intro: "Efectos de vinilo en tiempo real para todo el audio del Mac o una sola aplicación. En Android, reproduce archivos locales o aplica un perfil a un reproductor compatible.",
+  intro: "Efectos de vinilo en tiempo real para todo el audio del Mac o una sola aplicación. En Android, reproduce archivos locales o activa el efecto en un reproductor compatible.",
   download: "Descargar DMG",
   workspaceAlt: 'Abrir la captura de Vinyl Tone con el tocadiscos, el ecualizador y el amplificador',
   soundTitle: 'Procesamiento de audio',
@@ -98,7 +98,7 @@ const spanish = {
   files: "Archivos locales",
   filesBody: "Instala el APK y abre un archivo. Las pistas locales admiten ruido de vinilo, fluctuaciones de velocidad, EQ paramétrico y cinco modelos de amplificador a válvulas.",
   players: "Otros reproductores",
-  playersBody: "Abre Vinyl Tone, inicia una pista en el reproductor y pulsa Aplicar perfil. Los dispositivos compatibles ofrecen EQ de 10 bandas, compresión de tres bandas y limitador. Como alternativa se usa el EQ del sistema.",
+  playersBody: "Abre Vinyl Tone, inicia una pista en el reproductor y activa el efecto. Los dispositivos compatibles ofrecen EQ de 10 bandas, compresión de tres bandas y limitador. Como alternativa se usa el EQ del sistema.",
   restart: "Si el botón está desactivado, reinicia el reproductor con Vinyl Tone abierto. El reproductor debe anunciar su sesión de audio.",
 };
 
@@ -120,7 +120,7 @@ const simplifiedChinese = {
   skip: '跳转到正文',
   navigation: '导航',
   language: '网站语言',
-  intro: "在 Mac 上为系统声音或单个应用实时添加黑胶效果。在 Android 上播放本地文件，或为兼容的播放器应用音效配置。",
+  intro: "在 Mac 上为系统声音或单个应用实时添加黑胶效果。在 Android 上播放本地文件，或为兼容的播放器开启音效。",
   download: "下载 DMG",
   workspaceAlt: '打开 Vinyl Tone 的界面截图，查看唱盘、均衡器和放大器',
   soundTitle: '音频处理',
@@ -131,7 +131,7 @@ const simplifiedChinese = {
   meterTitle: '信号电平',
   meterBody: '分别对比左右声道的输入与输出。电平表以 dBFS 显示均方根值和峰值。红点表示过载。',
   ampTitle: '电子管放大器模型',
-  ampBody: '可将任一模型接入信号链，调节饱和度，或直接旁路。',
+  ampBody: '可将任一模型接入信号链，调节饱和度，或关闭放大器。',
   amp300B: '单端模型。非对称饱和突出偶次谐波，使高频更柔和。',
   ampKT88: '推挽模型。饱和特性近似对称，对频率平衡的影响较小，带有轻微压缩。',
   ampEL84: '低频较少，中高频更突出。输入电平较高时，压缩更明显。',
@@ -150,7 +150,7 @@ const simplifiedChinese = {
   files: "本地文件",
   filesBody: "安装 APK 后打开音频文件。本地曲目支持唱片噪声、转速抖晃、参数均衡器和五种电子管放大器模型。",
   players: "其他播放器",
-  playersBody: "先打开 Vinyl Tone，再在播放器中播放曲目，轻触“应用配置”。兼容设备支持 10 段均衡、3 段压缩和限幅器，否则会尝试使用系统均衡器。",
+  playersBody: "先打开 Vinyl Tone，再在播放器中播放曲目，开启音效。兼容设备支持 10 段均衡、3 段压缩和限幅器，否则会尝试使用系统均衡器。",
   restart: "如果按钮不可用，请保持 Vinyl Tone 打开并重启播放器。播放器必须公布音频会话。",
 };
 
