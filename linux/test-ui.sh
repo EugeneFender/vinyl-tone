@@ -25,6 +25,12 @@ for ui in gtk qt gtk; do
     done
 done
 for ui in gtk qt; do
+    VINYL_UI=$ui dbus-run-session -- /build/bin/test-player "$ui"
+    if cmp -s "$ui-paused.png" "$ui-playing.png"; then
+        echo "Playback state did not change the $ui window"
+        exit 1
+    fi
+    cp "$ui-paused.png" "$ui-playing.png" /build/
     VT_CHECK_ROOM=1 VINYL_UI=$ui vinyl-tone --check-ui
     cp window.png "/build/$ui-room.png"
     test "$(stat -c %s window.png)" -gt 50000

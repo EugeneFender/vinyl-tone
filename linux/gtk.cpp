@@ -1,3 +1,4 @@
+#include "player.h"
 #include "theme.h"
 #include "sources.h"
 #include "music.h"
@@ -28,8 +29,8 @@ static bool editing=true,restart=false;
 static GKeyFile *config;
 static Visual visual;
 static W room,cover,pressing;
-static GDBusConnection *bus;
-static string assets,player;
+static music::Player player;
+static string assets;
 static std::map<string,string> words;
 static const char *languages[]={"en","ru","es","zh"};
 static int lang;
@@ -308,7 +309,7 @@ static gboolean tick(gpointer){
     auto now=g_get_monotonic_time();
     double dt=std::min(.1,(now-last)/1e6);last=now;
     int s=audio_status(audio);
-    if(tracks.poll(s>0))media(nullptr);
+    if(tracks.poll(s>0) || (!tracks.active() && player.changed()))media(nullptr);
     gtk_widget_set_sensitive(openMusic,!tracks.loading());
     auto selected=gtk_combo_box_get_active_id(GTK_COMBO_BOX(source));
     string id=selected?selected:"*";
@@ -344,11 +345,14 @@ static gboolean tick(gpointer){
     }
     return true;
 }
-static const char *path="/org/mpris/MediaPlayer2",*iface="org.mpris.MediaPlayer2.Player";
 static void updateKeys(){
-    for(int i=0;i<3;i++)gtk_widget_set_sensitive(transport[i],tracks.active()?tracks.can(i-1):!player.empty());
-    auto icon=tracks.playing()?"media-playback-pause-symbolic":"media-playback-start-symbolic";
-    gtk_button_set_image(GTK_BUTTON(transport[1]),gtk_image_new_from_icon_name(icon,GTK_ICON_SIZE_BUTTON));
+    for(int i=0;i<3;i++)gtk_widget_set_sensitive(transport[i],tracks.active()?tracks.can(i-1):player.available());
+    bool playing=tracks.active()?tracks.playing():player.playing;
+    auto icon=playing?"media-playback-pause-symbolic":"media-playback-start-symbolic";
+    auto image=gtk_button_get_image(GTK_BUTTON(transport[1]));
+    gtk_image_set_from_icon_name(GTK_IMAGE(image),icon,GTK_ICON_SIZE_BUTTON);
+    gtk_widget_set_tooltip_text(transport[1],t(playing?"pause":"play"));
+    atk_object_set_name(gtk_widget_get_accessible(transport[1]),t(playing?"pause":"play"));
     gtk_widget_set_sensitive(queueItem,tracks.active());
     gtk_widget_set_sensitive(stopItem,tracks.active());
 }
@@ -434,39 +438,9 @@ static gboolean media(gpointer){
         updateKeys();
         return true;
     }
-    if(!bus){
-        gtk_label_set_text(GTK_LABEL(song),t("nowPlaying"));
-        updateKeys();
-        return true;
-    }
-    auto names=g_dbus_connection_call_sync(bus,"org.freedesktop.DBus","/org/freedesktop/DBus",
-        "org.freedesktop.DBus","ListNames",nullptr,G_VARIANT_TYPE("(as)"),G_DBUS_CALL_FLAGS_NONE,150,nullptr,nullptr);
-    player.clear();
-    string title,art;
-    if(names){
-        GVariantIter *it;const char *name;
-        g_variant_get(names,"(as)",&it);
-        while(g_variant_iter_next(it,"&s",&name)){
-            if(!strcmp(name,"org.mpris.MediaPlayer2.VinylTone") || !g_str_has_prefix(name,"org.mpris.MediaPlayer2."))continue;
-            auto props=g_dbus_connection_call_sync(bus,name,path,"org.freedesktop.DBus.Properties","GetAll",
-                g_variant_new("(s)",iface),G_VARIANT_TYPE("(a{sv})"),G_DBUS_CALL_FLAGS_NONE,150,nullptr,nullptr);
-            if(!props)continue;
-            auto dict=g_variant_get_child_value(props,0);
-            const char *state=nullptr,*track=nullptr;
-            bool playing=g_variant_lookup(dict,"PlaybackStatus","&s",&state) && !strcmp(state,"Playing");
-            auto meta=g_variant_lookup_value(dict,"Metadata",G_VARIANT_TYPE("a{sv}"));
-            player=name;
-            const char *url=nullptr;
-            art=meta && g_variant_lookup(meta,"mpris:artUrl","&s",&url)?url:"";
-            title=meta && g_variant_lookup(meta,"xesam:title","&s",&track)?track:"";
-            if(meta)g_variant_unref(meta);
-            g_variant_unref(dict);g_variant_unref(props);
-            if(playing)break;
-        }
-        g_variant_iter_free(it);g_variant_unref(names);
-    }
-    artwork(art);
-    gtk_label_set_text(GTK_LABEL(song),title.empty()?t("nowPlaying"):title.c_str());
+    player.refresh();
+    artwork(player.art);
+    gtk_label_set_text(GTK_LABEL(song),player.title.empty()?t("nowPlaying"):player.title.c_str());
     updateKeys();
     return true;
 }
@@ -476,8 +450,7 @@ static void sendAction(W w,gpointer action){
         media(nullptr);
         return;
     }
-    if(!player.empty())g_dbus_connection_call(bus,player.c_str(),path,iface,(const char*)action,
-        nullptr,nullptr,G_DBUS_CALL_FLAGS_NONE,500,nullptr,nullptr,nullptr);
+    player.send((const char*)action);
 }
 static void applySkin(){
     static auto css=gtk_css_provider_new();
@@ -652,7 +625,6 @@ int main(int argc,char **argv){
     visual.disc=number("pressing",0,16);
     visual.skin=number("skin",0,4);
     applySkin();
-    bus=g_bus_get_sync(G_BUS_TYPE_SESSION,nullptr,nullptr);
     build();refresh();tick(nullptr);media(nullptr);
     gtk_widget_show_all(window);
     g_timeout_add(33,tick,nullptr);

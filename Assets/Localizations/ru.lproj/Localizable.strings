@@ -38,6 +38,7 @@
 "nowPlaying" = "Исполняется";
 "previousTrack" = "Предыдущий трек";
 "nextTrack" = "Следующий трек";
+"play" = "Воспроизвести";
 "pause" = "Пауза";
 "playPause" = "Воспроизвести / пауза";
 "mediaCommandFailed" = "macOS не приняла команду воспроизведения.";

@@ -38,6 +38,7 @@
 "nowPlaying" = "正在播放";
 "previousTrack" = "上一首";
 "nextTrack" = "下一首";
+"play" = "播放";
 "pause" = "暂停";
 "playPause" = "播放 / 暂停";
 "mediaCommandFailed" = "macOS 无法发送播放指令。";

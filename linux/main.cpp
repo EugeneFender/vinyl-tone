@@ -7,7 +7,7 @@
 #include "session.h"
 #include "presets.h"
 #include <QtWidgets>
-#include <QtDBus>
+#include "player.h"
 #include <cmath>
 
 static QHash<QString,QString> words;
@@ -159,7 +159,7 @@ class Studio : public QWidget {
     QComboBox *shape[5];
     QCheckBox *active[5];
     Curve *curve=new Curve(bands);
-    QString player;
+    music::Player player;
     bool editing=false;
     QElapsedTimer elapsed;
     QTimer timer,media;
@@ -198,7 +198,7 @@ class Studio : public QWidget {
     }
     void tick() {
         int state=audio_status(audio);
-        if(tracks.poll(state>0))nowPlaying();
+        if(tracks.poll(state>0) || (!tracks.active() && player.changed()))nowPlaying();
         openMusic->setEnabled(!tracks.loading());
         auto id=source->currentData().toString();
         if(sources.update(audio,power->on && state>0,id.toStdString(),checking)){
@@ -401,8 +401,11 @@ class Studio : public QWidget {
         row->addWidget(openMusic);
     }
     void updateKeys(){
-        for(int i=0;i<3;i++)keys[i]->setEnabled(tracks.active()?tracks.can(i-1):!player.isEmpty());
-        keys[1]->setText(tracks.active()?(tracks.playing()?"Ⅱ":"▶"):"▶ Ⅱ");
+        for(int i=0;i<3;i++)keys[i]->setEnabled(tracks.active()?tracks.can(i-1):player.available());
+        bool playing=tracks.active()?tracks.playing():player.playing;
+        keys[1]->setText(playing?"Ⅱ":"▶");
+        keys[1]->setAccessibleName(t(playing?"pause":"play"));
+        keys[1]->setToolTip(keys[1]->accessibleName());
     }
 
     void artwork(const std::string &url,const std::string &file=""){
@@ -417,30 +420,10 @@ class Studio : public QWidget {
             updateKeys();
             return;
         }
-        player.clear();
+        player.refresh();
         updateKeys();
-        auto bus=QDBusConnection::sessionBus();
-        if(!bus.isConnected()){ artwork("");song->setText(t("nowPlaying")); return; }
-        player.clear();
-        QString title,art;
-        auto names=bus.interface()->registeredServiceNames();
-        auto services=names.value();
-        for(auto name:services) {
-            if(name=="org.mpris.MediaPlayer2.VinylTone" || !name.startsWith("org.mpris.MediaPlayer2."))continue;
-            auto req=QDBusMessage::createMethodCall(name,"/org/mpris/MediaPlayer2",
-                "org.freedesktop.DBus.Properties","GetAll");
-            req<<"org.mpris.MediaPlayer2.Player";
-            QDBusReply<QVariantMap> result=bus.call(req,QDBus::Block,150);
-            if(!result.isValid())continue;
-            auto props=result.value();
-            auto meta=qdbus_cast<QVariantMap>(props.value("Metadata"));
-            player=name;
-            art=meta.value("mpris:artUrl").toString();
-            title=meta.value("xesam:title").toString();
-            if(props.value("PlaybackStatus")=="Playing")break;
-        }
-        updateKeys();
-        artwork(art.toStdString());
+        artwork(player.art);
+        auto title=QString::fromStdString(player.title);
         song->setText(title.isEmpty()?t("nowPlaying"):song->fontMetrics().elidedText(title,Qt::ElideRight,210));
     }
 public:
@@ -513,8 +496,9 @@ public:
         for(auto method:{"Previous","PlayPause","Next"}){
             auto button=keys[key++]=new QPushButton;
             QString action(method);
-            button->setText(action=="Previous"?"|◀":action=="Next"?"▶|":"▶ Ⅱ");
-            button->setAccessibleName(t(action=="Previous"?"previousTrack":action=="Next"?"nextTrack":"playPause"));
+            button->setText(action=="Previous"?"|◀":action=="Next"?"▶|":"▶");
+            button->setAccessibleName(t(action=="Previous"?"previousTrack":action=="Next"?"nextTrack":"play"));
+            if(action=="PlayPause")button->setMinimumWidth(36);
             button->setEnabled(false);
             connect(button,&QPushButton::clicked,this,[this,action]{
                 if(tracks.active()){
@@ -522,8 +506,7 @@ public:
                     nowPlaying();
                     return;
                 }
-                if(!player.isEmpty())QDBusConnection::sessionBus().send(QDBusMessage::createMethodCall(
-                    player,"/org/mpris/MediaPlayer2","org.mpris.MediaPlayer2.Player",action));
+                player.send(action.toLatin1().constData());
             });
             transport->addWidget(button);
         }
