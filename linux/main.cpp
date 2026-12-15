@@ -1,3 +1,4 @@
+#include "theme.h"
 #include "sources.h"
 #include "music.h"
 #include "help.h"
@@ -83,8 +84,8 @@ public:
     void paintEvent(QPaintEvent*) override {
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
-        p.fillRect(rect(),QColor("#141414"));
-        p.setPen(QColor("#393530"));
+        p.fillRect(rect(),QColor("#171929"));
+        p.setPen(QColor("#38394a"));
         double hz[256];float gain[256];
         for(int i=0;i<256;i++) hz[i]=20*std::pow(1000.,i/255.);
         vinyl_eq_response(bands,5,48000,hz,gain,256);
@@ -98,15 +99,15 @@ public:
         auto fill=path;
         fill.lineTo(width(),height());fill.lineTo(0,height());
         QLinearGradient shade(0,0,0,height());
-        shade.setColorAt(0,QColor(250,168,95,90));shade.setColorAt(1,Qt::transparent);
+        auto tint=palette().color(QPalette::Highlight);tint.setAlpha(90);shade.setColorAt(0,tint);shade.setColorAt(1,Qt::transparent);
         p.fillPath(fill,shade);
         p.setPen(QColor("#a49f96"));
         for(int f:{50,100,200,500,1000,2000,5000,10000})
             p.drawText(x(f)+3,height()-5,f<1000?QString::number(f):QString::number(f/1000)+"k");
         p.drawText(5,14,"+12");p.drawText(5,height()-8,"−12");
-        p.setPen(QPen(QColor("#efba77"),2));
+        p.setPen(QPen(palette().color(QPalette::Highlight),2));
         p.drawPath(path);
-        p.setBrush(QColor("#141414"));
+        p.setBrush(QColor("#171929"));
         for(int i=0;i<5;i++)if(bands[i].enabled){
             double f=bands[i].frequency;float db;
             vinyl_eq_response(bands,5,48000,&f,&db,1);
@@ -115,13 +116,40 @@ public:
     }
 };
 
+static void applySkin(QApplication &app,int skin){
+    auto palette=app.palette();
+    auto &f=finishes[skin];
+    for(auto role:{QPalette::Window,QPalette::Base,QPalette::Button})palette.setColor(role,f.background);
+    for(auto role:{QPalette::WindowText,QPalette::Text,QPalette::ButtonText})palette.setColor(role,skin==2?"#292525":"#f2efe8");
+    palette.setColor(QPalette::Highlight,f.accent);
+    palette.setColor(QPalette::HighlightedText,f.ink);
+    app.setPalette(palette);
+    app.setStyleSheet(QString::fromStdString(theme(R"(
+      QLabel#heading {font-size:15px;font-weight:bold}
+      QLabel#state {color:#abcabb}
+      QFrame#card {background:#232529;border:1px solid #383b40;border-radius:10px}
+      QComboBox,QDoubleSpinBox,QPushButton {background:#303338;border:1px solid #45484d;border-radius:5px;min-height:25px;padding:1px 7px}
+      QComboBox:hover,QPushButton:hover,QDoubleSpinBox:focus {border-color:#da9e61}
+      QPushButton:disabled {color:#85898c}
+      QWidget#switch {background:#101215;border-radius:8px}
+      #switch QPushButton {border:0;padding:0;background:transparent;color:#b1b5bd;border-radius:6px}
+      #switch QPushButton:checked {background:#edac6d;color:#21190f;font-weight:bold}
+      QSlider::groove:horizontal,QProgressBar {background:#424447;height:5px;border-radius:2px}
+      QSlider::sub-page:horizontal,QProgressBar::chunk {background:#edac6d;border-radius:2px}
+      QSlider::handle:horizontal {background:#f6e5c9;width:14px;margin:-5px 0;border-radius:7px}
+    )",skin)));
+}
+
 class Studio : public QWidget {
     Audio *audio=nullptr;
-    Deck *deck=new Deck;
+    Visual visual;
+    Canvas *deck=new Canvas(visual,View::Deck),*ampImage=new Canvas(visual,View::Amp);
+    Canvas *cover=new Canvas(visual,View::Thumbnail),*room=new Canvas(visual,View::Room,this);
     QSettings settings;
-    QLabel *status=new QLabel, *ampImage=new QLabel, *song=new QLabel;
+    QLabel *status=new QLabel, *song=new QLabel;
     const bool checking=qApp->arguments().contains("--check-ui");
     Sources sources;
+    QComboBox *pressing=new QComboBox;
     QComboBox *source=new QComboBox,*output=new QComboBox,*preset=new QComboBox,*model=new QComboBox,*profile=new QComboBox;
     Switch *power, *eq, *amp;
     QSlider *color,*noise,*drive;
@@ -132,7 +160,6 @@ class Studio : public QWidget {
     QCheckBox *active[5];
     Curve *curve=new Curve(bands);
     QString player;
-    int lastModel=-1;
     bool editing=false;
     QElapsedTimer elapsed;
     QTimer timer,media;
@@ -140,11 +167,8 @@ class Studio : public QWidget {
     void configure() {
         if(editing) return;
         int index=model->currentIndex()+1;
-        if(index!=lastModel){
-            lastModel=index;
-            auto image=QPixmap(QString(":/%1.jpg").arg(index));
-            ampImage->setPixmap(image.scaled(390,124,Qt::KeepAspectRatio,Qt::SmoothTransformation));
-        }
+        visual.model=std::max(0,index-1);
+        ampImage->update();room->update();
         audio_set(audio,power->on,profile->currentIndex(),color->value()/100.f,noise->value()/100.f,
                   eq->on?bands:nullptr,amp->on?index:0,drive->value()/100.f);
         curve->setEnabled(eq->on);
@@ -198,9 +222,21 @@ class Studio : public QWidget {
             int db=int(20*std::log10(std::max(.001f,levels[i])));
             bars[i]->setValue(std::max(db+60,bars[i]->value()-2));
         }
-        deck->advance(state==2,power->on,std::min(.1,elapsed.restart()/1000.));
+        if(pressing->currentIndex()!=visual.disc)pressing->setCurrentIndex(visual.disc);
+        double before=visual.arm;
+        auto prior=visual.art;
+        if(visual.tick(std::min(.1,elapsed.restart()/1000.),state==2,power->on,amp->on,std::max(levels[2],levels[3]))){
+            if(room->isVisible())room->update();
+            else {
+                if(before!=visual.arm || state==2 || prior!=visual.art || visual.disc==7)deck->update();
+                ampImage->update();
+                if(prior!=visual.art)cover->update();
+            }
+        }
     }
     void save() {
+        settings.setValue("skin",visual.skin);
+        settings.setValue("pressing",visual.disc);
         settings.setValue("color",color->value());
         settings.setValue("drive",drive->value());
         settings.setValue("noise",noise->value());
@@ -369,8 +405,14 @@ class Studio : public QWidget {
         keys[1]->setText(tracks.active()?(tracks.playing()?"Ⅱ":"▶"):"▶ Ⅱ");
     }
 
+    void artwork(const std::string &url,const std::string &file=""){
+        auto old=visual.art;
+        visual.artwork(url,file);
+        if(old!=visual.art){cover->update();deck->update();room->update();}
+    }
     void nowPlaying() {
         if(tracks.active()){
+            artwork("",tracks.files()[tracks.current()].string());
             song->setText(song->fontMetrics().elidedText(QString::fromStdString(tracks.label()),Qt::ElideRight,std::max(80,song->width())));
             updateKeys();
             return;
@@ -378,9 +420,9 @@ class Studio : public QWidget {
         player.clear();
         updateKeys();
         auto bus=QDBusConnection::sessionBus();
-        if(!bus.isConnected()){ song->setText(t("nowPlaying")); return; }
+        if(!bus.isConnected()){ artwork("");song->setText(t("nowPlaying")); return; }
         player.clear();
-        QString title;
+        QString title,art;
         auto names=bus.interface()->registeredServiceNames();
         auto services=names.value();
         for(auto name:services) {
@@ -393,14 +435,19 @@ class Studio : public QWidget {
             auto props=result.value();
             auto meta=qdbus_cast<QVariantMap>(props.value("Metadata"));
             player=name;
+            art=meta.value("mpris:artUrl").toString();
             title=meta.value("xesam:title").toString();
             if(props.value("PlaybackStatus")=="Playing")break;
         }
         updateKeys();
+        artwork(art.toStdString());
         song->setText(title.isEmpty()?t("nowPlaying"):song->fontMetrics().elidedText(title,Qt::ElideRight,210));
     }
 public:
     Studio(){
+        visual.disc=std::clamp(settings.value("pressing",0).toInt(),0,16);
+        visual.skin=std::clamp(settings.value("skin",0).toInt(),0,4);
+        applySkin(*qApp,visual.skin);
         setWindowTitle("Vinyl Tone");
         setWindowIcon(QIcon(":/icon.png"));
         auto root=new QVBoxLayout(this);
@@ -411,6 +458,17 @@ public:
         logo->setStyleSheet("font: bold 28px 'DejaVu Serif'");
         header->addWidget(logo);header->addSpacing(16);
         status->setObjectName("state");header->addWidget(status);header->addStretch();
+        auto skins=new QComboBox;
+        for(auto name:skinNames)skins->addItem(t(name));
+        skins->setCurrentIndex(visual.skin);
+        skins->setAccessibleName(t("appearance"));
+        connect(skins,&QComboBox::activated,this,[this](int n){
+            visual.skin=n;applySkin(*qApp,n);deck->update();cover->update();curve->update();ampImage->update();
+        });
+        auto scene=new QPushButton("3D");
+        scene->setToolTip(t("roomTitle"));
+        connect(scene,&QPushButton::clicked,room,&QWidget::showFullScreen);
+
         auto lang=new QComboBox;
         lang->addItems({"English","Русский","Español","简体中文"});
         lang->setCurrentIndex(language);
@@ -434,11 +492,22 @@ public:
         auto left=new QVBoxLayout, right=new QVBoxLayout;
         right->setSpacing(7);columns->setSpacing(16);columns->addLayout(left,10);columns->addLayout(right,11);
         root->addLayout(columns);
+        auto appearance=new QHBoxLayout;
+        appearance->addWidget(heading(t("appearance")));
+        appearance->addStretch();
+        appearance->addWidget(skins);
+        for(auto key:discNames)pressing->addItem(t(key));
+        pressing->setCurrentIndex(visual.disc);
+        connect(pressing,&QComboBox::currentIndexChanged,this,[this](int n){
+            visual.disc=n;deck->update();
+        });
+        appearance->addWidget(pressing);appearance->addWidget(scene);
+        left->addLayout(appearance);
         left->addWidget(deck,1);
         auto transport=new QHBoxLayout;
         song->setTextFormat(Qt::PlainText);
         song->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
-        transport->addWidget(song,1);
+        transport->addWidget(cover);transport->addWidget(song,1);
         musicMenu(transport);
         int key=0;
         for(auto method:{"Previous","PlayPause","Next"}){
@@ -500,7 +569,7 @@ public:
         model->setAccessibleName(t("ampTitle"));
         tubeTop->addWidget(model);tubeTop->addWidget(amp);
         tube->addLayout(tubeTop);
-        ampImage->setObjectName("chassis");ampImage->setAlignment(Qt::AlignCenter);
+        ampImage->setObjectName("chassis");
         tube->addWidget(ampImage,1);
         drive=slider(tube,"ampDrive","drive",45);
         auto meters=new QGridLayout;
@@ -513,6 +582,14 @@ public:
         right->addLayout(meters);
         for(auto sw:{power,eq,amp})sw->changed=[this](bool){configure();};
         for(auto combo:{profile,model})connect(combo,&QComboBox::currentIndexChanged,this,[this]{configure();});
+        deck->choose=[this]{
+            QMenu menu(this);
+            for(int i=0;i<17;i++){
+                auto item=menu.addAction(t(discNames[i]),this,[this,i]{visual.disc=i;deck->update();});
+                item->setCheckable(true);item->setChecked(i==visual.disc);
+            }
+            menu.exec(QCursor::pos());
+        };
         deck->toggle=[this]{power->set(!power->on);};
         elapsed.start();
         refreshOutputs();
@@ -522,6 +599,12 @@ public:
         media.start(1500);
         nowPlaying();
         resize(1090,710);
+    }
+    QWidget *preview(){
+        if(qEnvironmentVariableIsSet("VT_CHECK_ROOM")){
+            room->resize(1080,640);room->show();return room;
+        }
+        return this;
     }
     ~Studio() override {tracks.stop();save();audio_close(audio);}
 };
@@ -538,34 +621,13 @@ int main(int argc,char **argv) {
     app.setOrganizationName("VinylTone");
     app.setApplicationName("vinyl-tone");
     app.setDesktopFileName("vinyl-tone");
-    auto palette=app.palette();
-    for(auto role:{QPalette::Window,QPalette::Base,QPalette::Button})palette.setColor(role,"#191b1e");
-    for(auto role:{QPalette::WindowText,QPalette::Text,QPalette::ButtonText})palette.setColor(role,"#f2efe8");
-    palette.setColor(QPalette::Highlight,"#eda961");
-    palette.setColor(QPalette::HighlightedText,"#191b1e");
-    app.setPalette(palette);
-    app.setStyleSheet(R"(
-      QLabel#heading {font-size:15px;font-weight:bold}
-      QLabel#state {color:#abcabb}
-      QLabel#chassis {background:#151413;border-radius:6px}
-      QFrame#card {background:#232529;border:1px solid #383b40;border-radius:10px}
-      QComboBox,QDoubleSpinBox,QPushButton {background:#303338;border:1px solid #45484d;border-radius:5px;min-height:25px;padding:1px 7px}
-      QComboBox:hover,QPushButton:hover,QDoubleSpinBox:focus {border-color:#da9e61}
-      QPushButton:disabled {color:#85898c}
-      QWidget#switch {background:#101215;border-radius:8px}
-      #switch QPushButton {border:0;padding:0;background:transparent;color:#b1b5bd;border-radius:6px}
-      #switch QPushButton:checked {background:#edac6d;color:#21190f;font-weight:bold}
-      QSlider::groove:horizontal,QProgressBar {background:#424447;height:5px;border-radius:2px}
-      QSlider::sub-page:horizontal,QProgressBar::chunk {background:#edac6d;border-radius:2px}
-      QSlider::handle:horizontal {background:#f6e5c9;width:14px;margin:-5px 0;border-radius:7px}
-    )");
     int code;
     do {
         loadLanguage();
         Studio window;
         window.show();
-        if(app.arguments().contains("--check-ui"))QTimer::singleShot(700,&window,[&]{
-            app.exit(window.grab().save("window.png")?0:2);
+        if(app.arguments().contains("--check-ui"))QTimer::singleShot(1100,&window,[&,target=window.preview()]{
+            app.exit(target->grab().save("window.png")?0:2);
         });
         code=app.exec();
     } while(code==42);

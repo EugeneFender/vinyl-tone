@@ -16,13 +16,18 @@ test "$(VINYL_UI=qt XDG_CURRENT_DESKTOP=GNOME vinyl-tone --print-ui)" = qt
 test "$(VINYL_UI=gtk XDG_CURRENT_DESKTOP=KDE vinyl-tone --print-ui)" = gtk
 mkdir -p "$XDG_CONFIG_HOME/VinylTone"
 file="$XDG_CONFIG_HOME/VinylTone/vinyl-tone.conf"
-printf '[General]\nlanguage=ru\ncolor=48\npower=false\npressing=3\nband2=0 1250 3.5 1.3 1\n' > "$file"
+printf '[General]\nlanguage=ru\ncolor=48\npower=false\nskin=4\npressing=15\nband2=0 1250 3.5 1.3 1\n' > "$file"
 for ui in gtk qt gtk; do
     VINYL_UI=$ui vinyl-tone --check-ui
     cp window.png "/build/$ui.png"
-    for item in language=ru color=48 power=false pressing=3 'band2=0 1250 3.5 1.3 1'; do
+    for item in language=ru color=48 power=false skin=4 pressing=15 'band2=0 1250 3.5 1.3 1'; do
         grep -Fx "$item" "$file"
     done
+done
+for ui in gtk qt; do
+    VT_CHECK_ROOM=1 VINYL_UI=$ui vinyl-tone --check-ui
+    cp window.png "/build/$ui-room.png"
+    test "$(stat -c %s window.png)" -gt 50000
 done
 rpm -K /build/dist/*.rpm
 rpm -i --root "$PWD/rpm" --nodeps /build/dist/*.rpm
