@@ -4,16 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f2ed">
-  <meta name="description" content="Виниловая обработка, эквалайзер и ламповые модели для macOS и Android." data-i18n-content="description">
-  <meta property="og:title" content="Vinyl Tone для macOS и Android" data-i18n-content="pageTitle">
-  <meta property="og:description" content="Виниловая обработка, эквалайзер и ламповые модели для macOS и Android." data-i18n-content="description">
+  <meta name="description" content="Виниловый эффект, пятиполосный эквалайзер и пять моделей усилителей. Скачать для Mac и Android или собрать для iPhone и iPad в Xcode." data-i18n-content="description">
+  <meta property="og:title" content="Vinyl Tone для macOS, Android и iOS" data-i18n-content="pageTitle">
+  <meta property="og:description" content="Виниловый эффект, пятиполосный эквалайзер и пять моделей усилителей. Скачать для Mac и Android или собрать для iPhone и iPad в Xcode." data-i18n-content="description">
   <meta property="og:image" content="https://eugenefender.github.io/vinyl-tone/assets/workspace.webp">
   <meta property="og:type" content="website">
   <link rel="canonical" href="https://eugenefender.github.io/vinyl-tone/">
   <link rel="icon" href="assets/icon.png" type="image/png">
-  <link rel="stylesheet" href="style.css?v=7">
-  <script src="site.js?v=11" type="module"></script>
-  <title>Vinyl Tone для macOS и Android</title>
+  <link rel="stylesheet" href="style.css?v=8">
+  <script src="site.js?v=12" type="module"></script>
+  <title>Vinyl Tone для macOS, Android и iOS</title>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="skip">К содержанию</a>
@@ -40,7 +40,7 @@
     <section class="hero" aria-labelledby="headline">
       <div class="hero-copy">
         <h1 id="headline">Vinyl Tone</h1>
-        <p class="intro" data-i18n="intro">Виниловое звучание в реальном времени. На Mac обрабатывайте системный звук или одно приложение. На Android слушайте файлы или подключайте профиль к совместимому плееру.</p>
+        <p class="intro" data-i18n="intro">Виниловое звучание для системного звука или одного приложения на Mac. На Android, iPhone и iPad слушайте музыку из файлов.</p>
         <div class="download">
           <div>
             <strong>macOS 14.2+ · <span data-version>v2.6.0</span></strong>
@@ -55,6 +55,7 @@
             <a class="compatibility" href="#android" data-i18n="preview">Предварительная версия</a>
             <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.5.0/VinylTone-0.5.0-android.apk" data-i18n="apk">Скачать APK</a>
           </div>
+          <a class="ios-link" href="#ios" data-i18n="iosLink">iPhone и iPad · проект Xcode</a>
         </div>
       </div>
       <div class="views" hidden>
@@ -74,7 +75,11 @@
       <div class="section-body">
         <dl class="specs">
           <div>
-            <dt data-i18n="deckTitle">Проигрыватель</dt>
+            <dt data-i18n="compare">Сравнение звука</dt>
+            <dd data-i18n="compareBody">В новом интерфейсе «Вкл» применяет эффекты, «Выкл» возвращает исходный звук без паузы. Подсвечено текущее состояние. Эквалайзер и усилитель можно выключать по отдельности.</dd>
+          </div>
+          <div>
+            <dt data-i18n="deckTitle">Проигрыватель на Mac</dt>
             <dd><span data-i18n="gestures">Перенесите иглу на пластинку, чтобы включить обработку, или верните её на стойку, чтобы выключить. Щелчок по пластинке меняет цвет винила. Правый щелчок открывает выбор из 17 вариантов, включая жидкий винил, мрамор и диск с обложкой трека.</span> <span data-i18n="roomKeys">Нажмите ⌘3 для просмотра в 3D. Если плеер передаёт обложку, за проигрывателем появится конверт с ней. Потяните мышью, чтобы сменить ракурс. Наведите указатель на деталь и приблизьте её колёсиком мыши или разведите пальцы на трекпаде. Esc вернёт панель управления.</span></dd>
           </div>
           <div>
@@ -144,7 +149,7 @@
         <h3 class="manual" data-i18n="launch">Первый запуск</h3>
         <ol class="steps">
           <li data-i18n="installStep2">Выберите системный звук или отдельное запущенное приложение.</li>
-          <li data-i18n="installStep3">Включите обработку и разрешите запись системного звука в macOS.</li>
+          <li data-i18n="installStep3">В версии 2.6.0 нажмите «Включить» и разрешите запись системного звука. Для сравнения с оригиналом нажимайте ⌘P.</li>
         </ol>
         <p class="note" data-i18n="signing">У версии 2.6.0 локальная подпись. macOS может заблокировать первый запуск.</p>
         <p class="note" data-i18n="intelNote">Сборка включает версию для Intel. Обработка звука на Intel Mac пока не проверена.</p>
@@ -161,14 +166,34 @@
           </div>
           <div>
             <dt data-i18n="players">Другие плееры</dt>
-            <dd data-i18n="playersBody">Откройте Vinyl Tone, запустите трек в плеере и нажмите «Подключить профиль». На совместимых устройствах работают 10 полос EQ, трёхполосный компрессор и лимитер. Запасной режим использует системный EQ.</dd>
+            <dd data-i18n="playersBody">Откройте Vinyl Tone, запустите музыку в плеере и вернитесь. В APK 0.5.0 нажмите «Подключить профиль». На совместимых устройствах доступны 10 полос EQ, компрессор и лимитер. На остальных используется системный EQ, если он доступен.</dd>
           </div>
         </dl>
-        <p class="note" data-i18n="restart">Если кнопка недоступна, перезапустите плеер при открытом Vinyl Tone. Профиль работает с плеерами, которые сообщают Android номер аудиосессии.</p>
+        <p class="note" data-i18n="noise">В тестовой сборке шум пластинки следует за воспроизведением и затихает на паузе. Для этого нужен доступ к уведомлениям. В APK 0.5.0 шум доступен только для файлов и демо.</p>
+        <p class="note" data-i18n="restart">Если кнопка недоступна, перезапустите плеер при открытом Vinyl Tone. Обработка работает с плеерами, которые сообщают Android номер аудиосессии.</p>
         <p class="note"><a href="https://github.com/EugeneFender/vinyl-tone/releases/tag/android-v0.5.0">Android 0.5.0 · ARM64 / x86‑64 · SHA-256</a></p>
       </div>
     </section>
 
+    <section class="section" id="ios" aria-labelledby="ios-title">
+      <div>
+        <h2 id="ios-title">iPhone · iPad</h2>
+        <p class="note" data-i18n="iosVersion">iOS и iPadOS 17+ · В разработке</p>
+      </div>
+      <div class="section-body ios-preview">
+        <div>
+          <h3 data-i18n="iosPlayer">Проигрыватель</h3>
+          <p class="steps" data-i18n="iosBody">Нажмите «Открыть файл» и выберите один или несколько треков в «Файлах». Очередью можно управлять с экрана блокировки.</p>
+          <h3>AUv3</h3>
+          <p class="steps" data-i18n="iosEffect">В музыкальном приложении с поддержкой Audio Unit добавьте Vinyl Tone на стереодорожку. Эффект действует только на эту дорожку. Системный звук и другие плееры на iOS остаются без изменений.</p>
+          <p class="note" data-i18n="iosBuild">Для установки нужен Mac с Xcode. Проигрыватель и плагин собираются вместе.</p>
+          <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/tree/feature/ios-player/ios" data-i18n="iosProject">Проект и установка</a>
+        </div>
+        <a href="assets/ios-preview.png">
+          <img src="assets/ios-preview.png" width="358" height="780" loading="lazy" alt="Тестовая версия для iPhone с переключателем «Выкл / Вкл»" data-i18n-alt="iosAlt">
+        </a>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer shell">
