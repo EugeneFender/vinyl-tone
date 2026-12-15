@@ -2,7 +2,7 @@
 
 [Website](https://eugenefender.github.io/vinyl-tone/) · [Русский](README.ru.md)
 
-[macOS 2.7.0 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.7.0/VinylTone-2.7.0.dmg) · [Android 0.6.0 · APK](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.6.0/VinylTone-0.6.0-android.apk) · [Linux 0.1.0 · DEB / RPM / AppImage](https://github.com/EugeneFender/vinyl-tone/releases/tag/linux-v0.1.0)
+[macOS 2.7.0 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.7.0/VinylTone-2.7.0.dmg) · [Android 0.6.0 · APK](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.6.0/VinylTone-0.6.0-android.apk) · [Linux 0.2.1 · DEB / RPM / AppImage](https://github.com/EugeneFender/vinyl-tone/releases/tag/linux-v0.2.1)
 
 ## Sound controls
 
@@ -10,9 +10,11 @@ On Mac, Android and the iOS test build, the highlighted segment shows the curren
 
 ## Linux · x86-64 preview
 
-[DEB](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.1.0/vinyl-tone_0.1.0_amd64.deb) · [RPM](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.1.0/vinyl-tone-0.1.0-1.x86_64.rpm) · [AppImage](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.1.0/VinylTone-0.1.0-x86_64.AppImage) · [SHA-256](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.1.0/SHA256SUMS) · [Linux README](https://github.com/EugeneFender/vinyl-tone/blob/linux-v0.1.0/linux/README.md)
+[DEB](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.2.1/vinyl-tone_0.2.1_amd64.deb) · [RPM](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.2.1/vinyl-tone-0.2.1-1.x86_64.rpm) · [AppImage](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.2.1/VinylTone-0.2.1-x86_64.AppImage) · [SHA-256](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.2.1/SHA256SUMS) · [Linux README](https://github.com/EugeneFender/vinyl-tone/blob/linux-v0.2.1/linux/README.md)
 
-Select your speakers or headphones in Vinyl Tone. In your system mixer, route the player or all audio to Vinyl Tone. Requires PipeWire 0.3.65+, pipewire-pulse, pactl and glibc 2.36+. The app selects GTK or Qt automatically. RPM installation on Fedora is still unverified.
+Under Source, choose System Audio or an app that’s playing music. Select your speakers or headphones and click On. Off restores the previous outputs for apps connected by Vinyl Tone. For local playback, use Open music to queue tracks, a folder with its subfolders, or an M3U, M3U8 or PLS playlist.
+
+The app selects GTK or Qt automatically. Requires glibc 2.36+, PipeWire 0.3.65+, a session manager such as WirePlumber, pipewire-pulse, pactl and paplay. RPM installation and upgrades were tested in a Fedora 45 container with a virtual audio output.
 
 ## iPhone and iPad · iOS and iPadOS 17+
 
