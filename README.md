@@ -2,11 +2,17 @@
 
 [Website](https://eugenefender.github.io/vinyl-tone/) · [Русский](README.ru.md)
 
-[macOS 2.7.0 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.7.0/VinylTone-2.7.0.dmg) · [Android 0.6.0 · APK](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.6.0/VinylTone-0.6.0-android.apk)
+[macOS 2.7.0 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.7.0/VinylTone-2.7.0.dmg) · [Android 0.6.0 · APK](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.6.0/VinylTone-0.6.0-android.apk) · [Linux 0.1.0 · DEB / RPM / AppImage](https://github.com/EugeneFender/vinyl-tone/releases/tag/linux-v0.1.0)
 
 ## Sound controls
 
 On Mac, Android and the iOS test build, the highlighted segment shows the current setting. **On** applies the effects. **Off** restores the original sound without pausing playback. The EQ and amplifier have independent switches. To hear what the amplifier adds, leave processing on and switch only the amplifier off and on.
+
+## Linux · x86-64 preview
+
+[DEB](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.1.0/vinyl-tone_0.1.0_amd64.deb) · [RPM](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.1.0/vinyl-tone-0.1.0-1.x86_64.rpm) · [AppImage](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.1.0/VinylTone-0.1.0-x86_64.AppImage) · [SHA-256](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.1.0/SHA256SUMS) · [Linux README](https://github.com/EugeneFender/vinyl-tone/blob/linux-v0.1.0/linux/README.md)
+
+Select your speakers or headphones in Vinyl Tone. In your system mixer, route the player or all audio to Vinyl Tone. Requires PipeWire 0.3.65+, pipewire-pulse, pactl and glibc 2.36+. The app selects GTK or Qt automatically. RPM installation on Fedora is still unverified.
 
 ## iPhone and iPad · iOS and iPadOS 17+
 
