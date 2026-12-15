@@ -31,10 +31,24 @@ With processing and the tube stage enabled, the tubes respond to the output sign
 
 ## Install and use
 
-1. Open `VinylTone-2.6.0.dmg` and drag the app to **Applications**.
-2. Choose **System Audio** or a running app under **Source**.
-3. Click **Enable** and allow macOS to record system audio. Start playback in the selected source.
-4. Press **⌘P** or click **Disable** to return to regular playback.
+Install from the [Vinyl Tone Homebrew tap](https://github.com/EugeneFender/homebrew-tap).
+
+```sh
+brew install --cask eugenefender/tap/vinyl-tone
+```
+
+To update a Homebrew installation, run
+
+```sh
+brew update
+brew upgrade --cask eugenefender/tap/vinyl-tone
+```
+
+Alternatively, open the [macOS DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.6.0/VinylTone-2.6.0.dmg) and drag Vinyl Tone to **Applications**. Choose one installation method. The current build uses an ad hoc signature, so macOS may block the first launch.
+
+1. Choose **System Audio** or a running app under **Source**.
+2. Click **Enable** and allow macOS to record system audio. Start playback in the selected source.
+3. Press **⌘P** or click **Disable** to return to regular playback.
 
 Use the palette to switch skins. Use the globe beside the power button to change the interface language. Click **?** or choose **Help → Vinyl Tone Help** for the getting-started guide and troubleshooting. **Audio Access** opens the recording permission settings.
 

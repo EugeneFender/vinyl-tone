@@ -148,3 +148,45 @@ h3 { font-size: 1rem; font-weight: 680; }
 }
 .views button[aria-pressed="true"] { color: var(--ink); border-color: currentColor; font-weight: 600; }
 .views button:hover { color: var(--accent); }
+
+.mac-links, .brew-heading, .terminal, #copy-command { display: flex; align-items: center; }
+.mac-links { gap: .8rem; margin-top: .4rem; }
+.mac-links .primary { margin: 0; }
+.mac-links a + a, .brew-heading a { font-size: .77rem; color: var(--accent); }
+#homebrew { scroll-margin-top: 2rem; }
+.brew-heading { justify-content: space-between; flex-wrap: wrap; gap: .2rem .75rem; }
+.terminal {
+  margin-top: .5rem;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: .3rem;
+  justify-content: space-between;
+  gap: .4rem;
+  padding: .45rem .45rem .45rem .85rem;
+}
+.terminal code {
+  font: .82rem/1.55 ui-monospace, "SF Mono", Menlo, monospace;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+#copy-command {
+  flex: none;
+  min-height: 2.6rem;
+  padding: .45rem .7rem;
+  border-radius: .22rem;
+  border: 1px solid #78695d;
+  background: transparent;
+  color: inherit;
+  font: inherit; font-weight: 600; font-size: .76rem;
+  cursor: pointer;
+  gap: .4rem;
+}
+#copy-command:hover, #copy-command:focus-visible { background: #49392d; }
+#copy-command:focus-visible { outline-color: var(--paper); }
+#copy-result { color: var(--accent); font-size: .8rem; margin-top: .2rem; }
+.manual { margin: 1.1rem 0 .35rem; }
+p.steps { padding: 0; }
+@media (max-width: 540px), (min-width: 761px) and (max-width: 1000px) {
+  .terminal { flex-wrap: wrap; padding: .8rem; }
+  #copy-command { margin-left: auto; }
+}
