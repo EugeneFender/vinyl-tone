@@ -1,4 +1,10 @@
 const english = {
+  copyBrew: "Copy",
+  copied: "Command copied",
+  copyManual: "Select the command and copy it manually.",
+  manual: "Install from a DMG",
+  launch: "First launch",
+  signing: "Version 2.6.0 is ad hoc signed. macOS may block the first launch.",
   deckTitle: 'Turntable',
   controls: 'Controls',
   room: '3D view',
@@ -45,6 +51,12 @@ const english = {
 };
 
 const spanish = {
+  copyBrew: "Copiar",
+  copied: "Comando copiado",
+  copyManual: "Selecciona el comando y cópialo manualmente.",
+  manual: "Instalación desde un DMG",
+  launch: "Primer inicio",
+  signing: "La versión 2.6.0 tiene una firma ad hoc. macOS puede bloquear el primer inicio.",
   deckTitle: 'Tocadiscos',
   controls: 'Controles',
   room: 'Vista 3D',
@@ -91,6 +103,12 @@ const spanish = {
 };
 
 const simplifiedChinese = {
+  copyBrew: "复制",
+  copied: "命令已复制",
+  copyManual: "请选中命令并手动复制。",
+  manual: "使用 DMG 安装",
+  launch: "首次启动",
+  signing: "2.6.0 版使用临时签名，macOS 可能会阻止首次启动。",
   deckTitle: '唱盘',
   controls: '控制面板',
   room: '3D 视图',
@@ -137,4 +155,4 @@ const simplifiedChinese = {
 };
 
 // Russian copy is present in the HTML and doubles as the no-script fallback.
-export const translations = { ru: {}, en: english, es: spanish, 'zh-Hans': simplifiedChinese };
+export const translations = { ru: { copied: 'Команда скопирована', copyManual: 'Выделите команду и скопируйте вручную.' }, en: english, es: spanish, 'zh-Hans': simplifiedChinese };

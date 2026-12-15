@@ -11,8 +11,8 @@
   <meta property="og:type" content="website">
   <link rel="canonical" href="https://eugenefender.github.io/vinyl-tone/">
   <link rel="icon" href="assets/icon.png" type="image/png">
-  <link rel="stylesheet" href="style.css?v=6">
-  <script src="site.js?v=10" type="module"></script>
+  <link rel="stylesheet" href="style.css?v=7">
+  <script src="site.js?v=11" type="module"></script>
   <title>Vinyl Tone для macOS и Android</title>
 </head>
 <body>
@@ -45,7 +45,10 @@
           <div>
             <strong>macOS 14.2+ · <span data-version>v2.6.0</span></strong>
             <span class="compatibility">Apple silicon / Intel</span>
-            <a class="primary" data-download href="https://github.com/EugeneFender/vinyl-tone/releases/download/v2.6.0/VinylTone-2.6.0.dmg" data-i18n="download">Скачать DMG</a>
+            <div class="mac-links">
+              <a class="primary" data-download href="https://github.com/EugeneFender/vinyl-tone/releases/download/v2.6.0/VinylTone-2.6.0.dmg" data-i18n="download">Скачать DMG</a>
+              <a href="#homebrew">Homebrew</a>
+            </div>
           </div>
           <div>
             <strong>Android 10+ · v0.5.0</strong>
@@ -119,11 +122,31 @@
     <section class="section" id="install" aria-labelledby="install-title">
       <h2 id="install-title"><span data-i18n="installTitle">Установка</span> · macOS</h2>
       <div class="section-body">
+        <div id="homebrew">
+          <div class="brew-heading">
+            <h3>Homebrew</h3>
+            <a href="https://github.com/EugeneFender/homebrew-tap">EugeneFender/homebrew-tap</a>
+          </div>
+          <div class="terminal">
+            <code id="install-command">brew install --cask eugenefender/tap/vinyl-tone</code>
+            <button type="button" id="copy-command" hidden>
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <rect x="7" y="7" width="10" height="11" rx="2"/>
+                <path d="M4 13H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1"/>
+              </svg>
+              <span data-i18n="copyBrew">Скопировать</span>
+            </button>
+          </div>
+          <p role="status" id="copy-result"></p>
+        </div>
+        <h3 class="manual" data-i18n="manual">Установка из DMG</h3>
+        <p class="steps" data-i18n="installStep1">Откройте DMG и перетащите Vinyl Tone в папку «Программы».</p>
+        <h3 class="manual" data-i18n="launch">Первый запуск</h3>
         <ol class="steps">
-          <li data-i18n="installStep1">Откройте DMG и перетащите Vinyl Tone в папку «Программы».</li>
           <li data-i18n="installStep2">Выберите системный звук или отдельное запущенное приложение.</li>
           <li data-i18n="installStep3">Включите обработку и разрешите запись системного звука в macOS.</li>
         </ol>
+        <p class="note" data-i18n="signing">У версии 2.6.0 локальная подпись. macOS может заблокировать первый запуск.</p>
         <p class="note" data-i18n="intelNote">Сборка включает версию для Intel. Обработка звука на Intel Mac пока не проверена.</p>
       </div>
     </section>
