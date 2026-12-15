@@ -2,7 +2,7 @@
 
 [Сайт](https://eugenefender.github.io/vinyl-tone/) · [English](README.md)
 
-[macOS 2.7.0 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.7.0/VinylTone-2.7.0.dmg) · [Android 0.6.0 · APK](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.6.0/VinylTone-0.6.0-android.apk) · [Linux 0.3.0 · DEB / RPM / AppImage](https://github.com/EugeneFender/vinyl-tone/releases/tag/linux-v0.3.0)
+[macOS 2.7.0 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.7.0/VinylTone-2.7.0.dmg) · [Android 0.6.0 · APK](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.6.0/VinylTone-0.6.0-android.apk) · [Linux 0.3.1 · DEB / RPM / AppImage](https://github.com/EugeneFender/vinyl-tone/releases/tag/linux-v0.3.1)
 
 ## Управление звуком
 
@@ -10,7 +10,7 @@
 
 ## Linux · пробная версия x86-64
 
-[DEB](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.3.0/vinyl-tone_0.3.0_amd64.deb) · [RPM](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.3.0/vinyl-tone-0.3.0-1.x86_64.rpm) · [AppImage](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.3.0/VinylTone-0.3.0-x86_64.AppImage) · [SHA-256](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.3.0/SHA256SUMS) · [Linux README](https://github.com/EugeneFender/vinyl-tone/blob/linux-v0.3.0/linux/README.md)
+[DEB](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.3.1/vinyl-tone_0.3.1_amd64.deb) · [RPM](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.3.1/vinyl-tone-0.3.1-1.x86_64.rpm) · [AppImage](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.3.1/VinylTone-0.3.1-x86_64.AppImage) · [SHA-256](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.3.1/SHA256SUMS) · [Linux README](https://github.com/EugeneFender/vinyl-tone/blob/linux-v0.3.1/linux/README.md)
 
 Выберите одно из пяти оформлений и один из 17 вариантов винила. В режиме 3D можно поворачивать камеру и приближать проигрыватель. Если у трека есть обложка, она появится на этикетке и конверте. [Демонстрация комнаты в Linux, 10 секунд](https://eugenefender.github.io/vinyl-tone/#linux)
 
