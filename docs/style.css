@@ -202,6 +202,7 @@ p.steps { padding: 0; }
 }
 .linux-link { flex-basis: 100%; }
 .download .ios-link { margin-top: -.55rem; }
+.linux-demo { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; margin: 1.1rem 0 .65rem; border-radius: .6rem; background: #171929; }
 .linux-install { display: grid; gap: .75rem; font-size: .92rem; }
 .linux-install p { margin: 0; }
 .linux-files { display: flex; flex-wrap: wrap; gap: .5rem; }

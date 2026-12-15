@@ -2,7 +2,7 @@
 
 [Сайт](https://eugenefender.github.io/vinyl-tone/) · [English](README.md)
 
-[macOS 2.7.0 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.7.0/VinylTone-2.7.0.dmg) · [Android 0.6.0 · APK](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.6.0/VinylTone-0.6.0-android.apk) · [Linux 0.2.1 · DEB / RPM / AppImage](https://github.com/EugeneFender/vinyl-tone/releases/tag/linux-v0.2.1)
+[macOS 2.7.0 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.7.0/VinylTone-2.7.0.dmg) · [Android 0.6.0 · APK](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.6.0/VinylTone-0.6.0-android.apk) · [Linux 0.3.0 · DEB / RPM / AppImage](https://github.com/EugeneFender/vinyl-tone/releases/tag/linux-v0.3.0)
 
 ## Управление звуком
 
@@ -10,11 +10,13 @@
 
 ## Linux · пробная версия x86-64
 
-[DEB](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.2.1/vinyl-tone_0.2.1_amd64.deb) · [RPM](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.2.1/vinyl-tone-0.2.1-1.x86_64.rpm) · [AppImage](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.2.1/VinylTone-0.2.1-x86_64.AppImage) · [SHA-256](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.2.1/SHA256SUMS) · [Linux README](https://github.com/EugeneFender/vinyl-tone/blob/linux-v0.2.1/linux/README.md)
+[DEB](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.3.0/vinyl-tone_0.3.0_amd64.deb) · [RPM](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.3.0/vinyl-tone-0.3.0-1.x86_64.rpm) · [AppImage](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.3.0/VinylTone-0.3.0-x86_64.AppImage) · [SHA-256](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.3.0/SHA256SUMS) · [Linux README](https://github.com/EugeneFender/vinyl-tone/blob/linux-v0.3.0/linux/README.md)
+
+Выберите одно из пяти оформлений и один из 17 вариантов винила. В режиме 3D можно поворачивать камеру и приближать проигрыватель. Если у трека есть обложка, она появится на этикетке и конверте. [Демонстрация комнаты в Linux, 10 секунд](https://eugenefender.github.io/vinyl-tone/#linux)
 
 В поле «Источник» выберите «Системный звук» или приложение, в котором уже играет музыка. Укажите колонки или наушники и нажмите «Вкл». При выключении Vinyl Tone вернёт подключённые им приложения на прежние выходы. Чтобы слушать локальную музыку, нажмите «Открыть музыку» и выберите треки, папку с подпапками или плейлист M3U, M3U8 или PLS.
 
-Приложение автоматически выбирает GTK или Qt. Нужны glibc 2.36+, PipeWire 0.3.65+, менеджер сеанса (например, WirePlumber), pipewire-pulse, pactl и paplay. Установка и обновление RPM проверены в контейнере Fedora 45 с виртуальным аудиовыходом.
+Приложение автоматически выбирает GTK или Qt. Нужны glibc 2.36+, PipeWire 0.3.65+, менеджер сеанса (например, WirePlumber), pipewire-pulse, pactl и paplay. Для графики нужны Cairo и GdkPixbuf. Обложки по HTTPS загружаются через curl.
 
 ## iPhone и iPad · iOS и iPadOS 17+
 
