@@ -276,12 +276,7 @@ private struct StudioView: View {
     }
 
     private var powerButton: some View {
-        Button { player.toggle() } label: {
-            DeckPowerLabel(skin: skin, enabled: player.enabled,
-                           title: strings[player.enabled ? .disable : .enable])
-        }
-        .buttonStyle(DeckKeyStyle(skin: skin, active: player.enabled, prominent: !player.enabled))
-        .keyboardShortcut("p", modifiers: .command)
+        PowerSwitch(skin: skin, strings: strings, enabled: player.enabled) { _ in player.toggle() }
         .help(player.enabled ? strings[.disableProcessing] : strings[.enableProcessing])
     }
 
