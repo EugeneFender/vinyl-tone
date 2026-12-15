@@ -181,3 +181,7 @@
 "skippedSongs" = "Tracks skipped";
 "readingMusic" = "Finding tracks…";
 "playError" = "Cannot play track";
+"localOnly" = "Local files only";
+"routeReady" = "Ready · Start playback";
+"routeSilent" = "Connected · Silence";
+"routeFailed" = "Check audio routing";

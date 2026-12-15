@@ -181,3 +181,7 @@
 "skippedSongs" = "Pistas omitidas";
 "readingMusic" = "Buscando pistas…";
 "playError" = "No se puede reproducir la pista";
+"localOnly" = "Solo archivos locales";
+"routeReady" = "Listo · Reproduce música";
+"routeSilent" = "Conectado · Silencio";
+"routeFailed" = "Revisa la salida de audio";

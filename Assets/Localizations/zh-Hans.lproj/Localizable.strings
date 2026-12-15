@@ -181,3 +181,7 @@
 "skippedSongs" = "已跳过歌曲";
 "readingMusic" = "正在查找歌曲…";
 "playError" = "无法播放歌曲";
+"localOnly" = "仅本地文件";
+"routeReady" = "已就绪 · 请播放音乐";
+"routeSilent" = "已连接 · 静音";
+"routeFailed" = "请检查音频路由";

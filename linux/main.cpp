@@ -1,3 +1,4 @@
+#include "sources.h"
 #include "music.h"
 #include "help.h"
 #include <cstring>
@@ -53,7 +54,7 @@ public:
         auto *row=new QHBoxLayout(this);
         row->setContentsMargins(3,3,3,3);
         row->setSpacing(0);
-        setFixedSize(132,38);
+        setFixedSize(126,34);
         setAttribute(Qt::WA_StyledBackground);
         setObjectName("switch");
         for(int i=0;i<2;i++) {
@@ -61,7 +62,7 @@ public:
             b->setAccessibleName(name+", "+b->text());
             b->setObjectName(i?"on":"off");
             b->setCheckable(true);
-            b->setFixedSize(63,32);
+            b->setFixedSize(60,28);
             row->addWidget(b);
             connect(b,&QPushButton::clicked,this,[this,i]{set(i);});
         }
@@ -78,7 +79,7 @@ public:
 class Curve : public QWidget {
 public:
     VinylEQBand *bands;
-    Curve(VinylEQBand *data):bands(data){setFixedHeight(98);}
+    Curve(VinylEQBand *data):bands(data){setFixedHeight(92);}
     void paintEvent(QPaintEvent*) override {
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
@@ -94,6 +95,15 @@ public:
         QPainterPath path;
         path.moveTo(0,y(gain[0]));
         for(int i=1;i<256;i++)path.lineTo(x(hz[i]),y(gain[i]));
+        auto fill=path;
+        fill.lineTo(width(),height());fill.lineTo(0,height());
+        QLinearGradient shade(0,0,0,height());
+        shade.setColorAt(0,QColor(250,168,95,90));shade.setColorAt(1,Qt::transparent);
+        p.fillPath(fill,shade);
+        p.setPen(QColor("#a49f96"));
+        for(int f:{50,100,200,500,1000,2000,5000,10000})
+            p.drawText(x(f)+3,height()-5,f<1000?QString::number(f):QString::number(f/1000)+"k");
+        p.drawText(5,14,"+12");p.drawText(5,height()-8,"−12");
         p.setPen(QPen(QColor("#efba77"),2));
         p.drawPath(path);
         p.setBrush(QColor("#141414"));
@@ -110,7 +120,9 @@ class Studio : public QWidget {
     Deck *deck=new Deck;
     QSettings settings;
     QLabel *status=new QLabel, *ampImage=new QLabel, *song=new QLabel;
-    QComboBox *output=new QComboBox,*preset=new QComboBox,*model=new QComboBox,*profile=new QComboBox;
+    const bool checking=qApp->arguments().contains("--check-ui");
+    Sources sources;
+    QComboBox *source=new QComboBox,*output=new QComboBox,*preset=new QComboBox,*model=new QComboBox,*profile=new QComboBox;
     Switch *power, *eq, *amp;
     QSlider *color,*noise,*drive;
     QProgressBar *bars[4];
@@ -131,7 +143,7 @@ class Studio : public QWidget {
         if(index!=lastModel){
             lastModel=index;
             auto image=QPixmap(QString(":/%1.jpg").arg(index));
-            ampImage->setPixmap(image.scaled(340,104,Qt::KeepAspectRatio,Qt::SmoothTransformation));
+            ampImage->setPixmap(image.scaled(390,124,Qt::KeepAspectRatio,Qt::SmoothTransformation));
         }
         audio_set(audio,power->on,profile->currentIndex(),color->value()/100.f,noise->value()/100.f,
                   eq->on?bands:nullptr,amp->on?index:0,drive->value()/100.f);
@@ -164,9 +176,18 @@ class Studio : public QWidget {
         int state=audio_status(audio);
         if(tracks.poll(state>0))nowPlaying();
         openMusic->setEnabled(!tracks.loading());
-        QString message=state<0 ? t("connectionFailed")+" · PipeWire" :
-            state==0 ? t("connecting") : state==1 ? t("waitingForSource") :
-            t(power->on?"processingOn":"processingOff");
+        auto id=source->currentData().toString();
+        if(sources.update(audio,power->on && state>0,id.toStdString(),checking)){
+            QSignalBlocker lock(source);
+            while(source->count()>2)source->removeItem(2);
+            for(auto &app:sources.apps){
+                auto name=QString::fromStdString(app);
+                source->addItem(name,name);
+            }
+            source->setCurrentIndex(source->findData(id));
+        }
+        QString message=t(sources.status(state));
+        if(state<0)message+=" · PipeWire";
         if(tracks.loading())message=t("readingMusic");
         else if(!tracks.error.empty())message=t(QString::fromStdString(tracks.error));
         else if(tracks.skipped)message+=" · "+t("skippedSongs")+" "+QString::number(tracks.skipped);
@@ -186,6 +207,7 @@ class Studio : public QWidget {
         settings.setValue("profile",profile->currentIndex());
         settings.setValue("model",model->currentIndex());
         settings.setValue("power",power->on);
+        settings.setValue("source",source->currentData());
         settings.setValue("amp",amp->on);
         settings.setValue("eq",eq->on);
         for(int i=0;i<5;i++) {
@@ -216,8 +238,8 @@ class Studio : public QWidget {
         auto card=new QFrame;
         card->setObjectName("card");
         auto box=new QVBoxLayout(card);
-        box->setContentsMargins(16,12,16,12);
-        box->setSpacing(8);
+        box->setContentsMargins(14,8,14,8);
+        box->setSpacing(6);
         column->addWidget(card);
         return box;
     }
@@ -228,7 +250,7 @@ class Studio : public QWidget {
     }
     void eqPanel(QVBoxLayout *box) {
         auto top=new QHBoxLayout;
-        top->addWidget(heading("EQ"));top->addStretch();
+        top->addWidget(heading(t("equalizer")));top->addStretch();
         for(auto item:{"eqFlat","eqBass","eqVocals","eqWarm","eqAir","eqRock","eqCustom"})preset->addItem(t(item));
         preset->setAccessibleName(t("eqPreset"));
         top->addWidget(preset);
@@ -236,6 +258,7 @@ class Studio : public QWidget {
         box->addLayout(top);
         box->addWidget(curve);
         auto grid=new QGridLayout;
+        grid->setVerticalSpacing(4);
         QStringList titles={"",t("eqShape"),"Hz","dB","Q"};
         for(int j=1;j<5;j++)grid->addWidget(new QLabel(titles[j]),0,j);
         for(int i=0;i<5;i++){
@@ -382,12 +405,12 @@ public:
         setWindowIcon(QIcon(":/icon.png"));
         auto root=new QVBoxLayout(this);
         root->setContentsMargins(20,12,20,16);
-        root->setSpacing(12);
+        root->setSpacing(8);
         auto header=new QHBoxLayout;
         auto logo=new QLabel("Vinyl Tone");
         logo->setStyleSheet("font: bold 28px 'DejaVu Serif'");
         header->addWidget(logo);header->addSpacing(16);
-        header->addWidget(status);header->addStretch();
+        status->setObjectName("state");header->addWidget(status);header->addStretch();
         auto lang=new QComboBox;
         lang->addItems({"English","Русский","Español","简体中文"});
         lang->setCurrentIndex(language);
@@ -401,7 +424,7 @@ public:
         connect(help,&QPushButton::clicked,this,[this]{
             QMessageBox::information(this,"Vinyl Tone " VINYL_VERSION,QString::fromUtf8(helpText[language]));
         });
-        power=new Switch(t("processing"),settings.value("power",true).toBool());
+        power=new Switch(t("processing"),settings.value("power",false).toBool());
         eq=new Switch(t("equalizer"),settings.value("eq",true).toBool());
         amp=new Switch(t("ampTitle"),settings.value("amp",true).toBool());
         header->addWidget(lang);header->addWidget(help);header->addSpacing(10);
@@ -409,7 +432,7 @@ public:
         root->addLayout(header);
         auto columns=new QHBoxLayout;
         auto left=new QVBoxLayout, right=new QVBoxLayout;
-        columns->setSpacing(16);columns->addLayout(left,10);columns->addLayout(right,11);
+        right->setSpacing(7);columns->setSpacing(16);columns->addLayout(left,10);columns->addLayout(right,11);
         root->addLayout(columns);
         left->addWidget(deck,1);
         auto transport=new QHBoxLayout;
@@ -445,27 +468,39 @@ public:
         color=slider(vinyl,"coloration","color",65);
         noise=slider(vinyl,"recordNoise","noise",15);
         auto line=new QHBoxLayout;
-        line->addWidget(new QLabel(t("meterOutput")));
+        line->setSpacing(12);
+        line->addWidget(heading(t("source")));
+        source->setAccessibleName(t("source"));
+        source->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+        source->addItem(t("systemAudio"),"*");
+        source->addItem(t("localOnly"),"");
+        auto choice=settings.value("source","*").toString();
+        if(!choice.isEmpty() && choice!="*")source->addItem(choice,choice);
+        source->setCurrentIndex(source->findData(choice));
+        line->addWidget(source,1);
+        line->addWidget(heading("  →  "));
+        line->addWidget(heading(t("meterOutput")));
         output->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
         output->setMinimumContentsLength(10);
         output->setAccessibleName(t("meterOutput"));
         line->addWidget(output,1);
-        auto refresh=new QPushButton("↻");
+        auto refresh=new QPushButton;
+        refresh->setIcon(style()->standardIcon(QStyle::SP_BrowserReload));
         refresh->setAccessibleName(local("Refresh","Обновить","Actualizar","刷新"));
         line->addWidget(refresh);
         connect(refresh,&QPushButton::clicked,this,[this]{refreshOutputs();});
         connect(output,&QComboBox::activated,this,[this]{connectOutput();});
-        left->addLayout(line);
+        root->insertLayout(1,line);
         eqPanel(panel(right));
         auto tube=panel(right);
         auto tubeTop=new QHBoxLayout;
-        tubeTop->addWidget(heading(t("amp")));tubeTop->addStretch();
+        tubeTop->addWidget(heading(t("ampTitle")));tubeTop->addStretch();
         model->addItems({"300B SET","KT88 Push-Pull","EL84 Chime","6L6 Reserve","6V6 Velvet"});
         model->setCurrentIndex(settings.value("model",0).toInt());
         model->setAccessibleName(t("ampTitle"));
         tubeTop->addWidget(model);tubeTop->addWidget(amp);
         tube->addLayout(tubeTop);
-        ampImage->setAlignment(Qt::AlignCenter);
+        ampImage->setObjectName("chassis");ampImage->setAlignment(Qt::AlignCenter);
         tube->addWidget(ampImage,1);
         drive=slider(tube,"ampDrive","drive",45);
         auto meters=new QGridLayout;
@@ -476,9 +511,6 @@ public:
             meters->addWidget(bar,i%2,i%2?i:i+1);
         }
         right->addLayout(meters);
-        auto hint=new QLabel(local("System mixer  →  Vinyl Tone  →  Output","Системный микшер  →  Vinyl Tone  →  Выход",
-                                   "Mezclador del sistema  →  Vinyl Tone  →  Salida","系统混音器  →  Vinyl Tone  →  输出"));
-        hint->setObjectName("hint");root->addWidget(hint);
         for(auto sw:{power,eq,amp})sw->changed=[this](bool){configure();};
         for(auto combo:{profile,model})connect(combo,&QComboBox::currentIndexChanged,this,[this]{configure();});
         deck->toggle=[this]{power->set(!power->on);};
@@ -489,7 +521,7 @@ public:
         connect(&media,&QTimer::timeout,this,[this]{nowPlaying();});
         media.start(1500);
         nowPlaying();
-        resize(1010,726);
+        resize(1090,710);
     }
     ~Studio() override {tracks.stop();save();audio_close(audio);}
 };
@@ -506,14 +538,26 @@ int main(int argc,char **argv) {
     app.setOrganizationName("VinylTone");
     app.setApplicationName("vinyl-tone");
     app.setDesktopFileName("vinyl-tone");
-    // Keep the platform style, palette, fonts and accessibility preferences.
+    auto palette=app.palette();
+    for(auto role:{QPalette::Window,QPalette::Base,QPalette::Button})palette.setColor(role,"#191b1e");
+    for(auto role:{QPalette::WindowText,QPalette::Text,QPalette::ButtonText})palette.setColor(role,"#f2efe8");
+    palette.setColor(QPalette::Highlight,"#eda961");
+    palette.setColor(QPalette::HighlightedText,"#191b1e");
+    app.setPalette(palette);
     app.setStyleSheet(R"(
-      QLabel#heading {font-size:16px;font-weight:bold}
-      QFrame#card {border:1px solid palette(mid);border-radius:10px}
-      QComboBox,QDoubleSpinBox,QPushButton {min-height:26px}
-      QWidget#switch {background:palette(midlight);border-radius:18px}
-      #switch QPushButton {border:0;padding:0;background:transparent;color:palette(window-text);border-radius:16px}
-      #switch QPushButton:checked {background:palette(highlight);color:palette(highlighted-text);font-weight:bold}
+      QLabel#heading {font-size:15px;font-weight:bold}
+      QLabel#state {color:#abcabb}
+      QLabel#chassis {background:#151413;border-radius:6px}
+      QFrame#card {background:#232529;border:1px solid #383b40;border-radius:10px}
+      QComboBox,QDoubleSpinBox,QPushButton {background:#303338;border:1px solid #45484d;border-radius:5px;min-height:25px;padding:1px 7px}
+      QComboBox:hover,QPushButton:hover,QDoubleSpinBox:focus {border-color:#da9e61}
+      QPushButton:disabled {color:#85898c}
+      QWidget#switch {background:#101215;border-radius:8px}
+      #switch QPushButton {border:0;padding:0;background:transparent;color:#b1b5bd;border-radius:6px}
+      #switch QPushButton:checked {background:#edac6d;color:#21190f;font-weight:bold}
+      QSlider::groove:horizontal,QProgressBar {background:#424447;height:5px;border-radius:2px}
+      QSlider::sub-page:horizontal,QProgressBar::chunk {background:#edac6d;border-radius:2px}
+      QSlider::handle:horizontal {background:#f6e5c9;width:14px;margin:-5px 0;border-radius:7px}
     )");
     int code;
     do {

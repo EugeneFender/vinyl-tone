@@ -1,3 +1,4 @@
+#include "sources.h"
 #include "music.h"
 #include "session.h"
 #include "presets.h"
@@ -16,7 +17,9 @@ static music::Queue tracks;
 static W openMusic,queueItem,stopItem;
 static gboolean media(gpointer);
 static W window,status,song,transport[3],deck,curve,ampImage,bars[4];
-static W output,profile,model,power,eq,amp,color,noise,drive,preset;
+static Sources sources;
+static bool checking;
+static W source,output,profile,model,power,eq,amp,color,noise,drive,preset;
 static W shape[5],active[5],values[5][3];
 static VinylEQBand bands[5];
 static Audio *audio;
@@ -67,7 +70,7 @@ static void configure(){
     if(n!=shown && n>=0){
         shown=n;
         const char *images[]={"single-ended","push-pull","chime","headroom","velvet"};
-        auto pix=gdk_pixbuf_new_from_file_at_scale((assets+"Chassis/"+images[n]+".jpg").c_str(),340,100,true,nullptr);
+        auto pix=gdk_pixbuf_new_from_file_at_scale((assets+"Chassis/"+images[n]+".jpg").c_str(),390,124,true,nullptr);
         gtk_image_set_from_pixbuf(GTK_IMAGE(ampImage),pix);
         if(pix)g_object_unref(pix);
     }
@@ -83,7 +86,7 @@ static W toggle(W parent,const char *key){
     W off=add(row,gtk_radio_button_new_with_label(nullptr,t("disable")));
     W yes=add(row,gtk_radio_button_new_with_label_from_widget(GTK_RADIO_BUTTON(off),t("enable")));
     for(W w:{off,yes})gtk_toggle_button_set_mode(GTK_TOGGLE_BUTTON(w),false);
-    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(setting(key,"true")=="true"?yes:off),true);
+    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(setting(key,strcmp(key,"power")?"true":"false")=="true"?yes:off),true);
     g_signal_connect(yes,"toggled",G_CALLBACK(+[](W,gpointer){configure();}),nullptr);
     return yes;
 }
@@ -180,7 +183,21 @@ static gboolean graph(W w,cairo_t *p,gpointer){
     cairo_stroke(p);
     cairo_set_source_rgb(p,.94,.73,.47);cairo_set_line_width(p,2);
     for(int i=0;i<256;i++)cairo_line_to(p,i*width/255,h*(.5-db[i]/32));
-    cairo_stroke(p);
+    cairo_stroke_preserve(p);
+    cairo_line_to(p,width,h);cairo_line_to(p,0,h);
+    auto gradient=cairo_pattern_create_linear(0,0,0,h);
+    cairo_pattern_add_color_stop_rgba(gradient,0,1,.68,.35,.35);
+    cairo_pattern_add_color_stop_rgba(gradient,1,1,.68,.35,0);
+    cairo_set_source(p,gradient);cairo_fill(p);cairo_pattern_destroy(gradient);
+    cairo_set_source_rgb(p,.67,.64,.60);
+    cairo_set_font_size(p,11);
+    for(int f:{50,100,200,500,1000,2000,5000,10000}){
+        cairo_move_to(p,width*log10(f/20.)/3+3,h-5);
+        cairo_show_text(p,(f<1000?std::to_string(f):std::to_string(f/1000)+"k").c_str());
+    }
+    cairo_move_to(p,5,14);cairo_show_text(p,"+12");
+    cairo_move_to(p,5,h-8);cairo_show_text(p,"−12");
+    cairo_set_source_rgb(p,.94,.73,.47);
     for(auto b:bands)if(b.enabled){
         double f=b.frequency;float gain;
         vinyl_eq_response(bands,5,48000,&f,&gain,1);
@@ -190,7 +207,7 @@ static gboolean graph(W w,cairo_t *p,gpointer){
 }
 static void equalizer(W parent){
     W row=box(parent);
-    label(row,"EQ",true);
+    gtk_widget_set_name(label(row,"equalizer",true),"heading");
     preset=combo(row,{"eqFlat","eqBass","eqVocals","eqWarm","eqAir","eqRock","eqCustom"},0);
     eq=toggle(row,"eq");
     curve=add(parent,gtk_drawing_area_new());
@@ -271,9 +288,11 @@ static gboolean paint(W w,cairo_t *p,gpointer){
     for(double f:{0.,.38,.5,.62,1.})cairo_pattern_add_color_stop_rgba(g,f,1,.96,.89,f==.5?.22:0);
     cairo_set_source(p,g);cairo_pattern_destroy(g);
     cairo_arc(p,0,0,144,0,2*M_PI);cairo_fill(p);
-    cairo_rotate(p,angle);disc(0,0,47,0xd7a061);disc(0,0,42,0x942f20);
-    rgb(0xffdfae);cairo_set_font_size(p,12);cairo_move_to(p,-29,-15);cairo_show_text(p,"Vinyl Tone");
-    cairo_move_to(p,-8,26);cairo_show_text(p,"33");metal(0,0,5);
+    cairo_rotate(p,angle);disc(0,0,46,0x181516);disc(0,0,43,0xecac60);disc(0,0,37,0xedbb76);
+    rgb(0x432b19);cairo_select_font_face(p,"serif",CAIRO_FONT_SLANT_NORMAL,CAIRO_FONT_WEIGHT_BOLD);
+    cairo_set_font_size(p,16);cairo_move_to(p,-12,-10);cairo_show_text(p,"VT");
+    cairo_set_font_size(p,8);
+    cairo_move_to(p,-18,20);cairo_show_text(p,"33 ⅓  •  A");metal(0,0,5);
     cairo_restore(p);
     disc(164,-91,34,0x181613);metal(164,-92,30);disc(164,-92,22,0x272422);
     cairo_save(p);cairo_translate(p,164,-92);cairo_rotate(p,.015+arm*.49);
@@ -301,7 +320,16 @@ static gboolean tick(gpointer){
     int s=audio_status(audio);
     if(tracks.poll(s>0))media(nullptr);
     gtk_widget_set_sensitive(openMusic,!tracks.loading());
-    string msg=t(s<0?"connectionFailed":s==0?"connecting":s==1?"waitingForSource":on(power)?"processingOn":"processingOff");
+    auto selected=gtk_combo_box_get_active_id(GTK_COMBO_BOX(source));
+    string id=selected?selected:"*";
+    if(sources.update(audio,on(power) && s>0,id,checking)){
+        auto combo=GTK_COMBO_BOX_TEXT(source);
+        auto rows=gtk_combo_box_get_model(GTK_COMBO_BOX(source));
+        while(gtk_tree_model_iter_n_children(rows,nullptr)>2)gtk_combo_box_text_remove(combo,2);
+        for(auto &app:sources.apps)gtk_combo_box_text_append(combo,app.c_str(),app.c_str());
+        gtk_combo_box_set_active_id(GTK_COMBO_BOX(source),id.c_str());
+    }
+    string msg=t(sources.status(s));
     if(s<0)msg+=" · PipeWire";
     if(tracks.loading())msg=t("readingMusic");
     else if(!tracks.error.empty())msg=t(tracks.error.c_str());
@@ -466,6 +494,17 @@ static void build(){
         gtk_dialog_run(GTK_DIALOG(d));gtk_widget_destroy(d);
     }),nullptr);
     label(header,"processing");power=toggle(header,"power");
+    gtk_widget_set_name(status,"state");
+    W route=box(root);
+    gtk_box_set_spacing(GTK_BOX(route),12);
+    gtk_widget_set_name(label(route,"source"),"heading");
+    source=add(route,gtk_combo_box_text_new(),true);
+    gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(source),"*",t("systemAudio"));
+    gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(source),"",t("localOnly"));
+    auto choice=setting("source","*");
+    if(!choice.empty() && choice!="*")gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(source),choice.c_str(),choice.c_str());
+    gtk_combo_box_set_active_id(GTK_COMBO_BOX(source),choice.c_str());
+    label(route,"  →  ");
     W columns=box(root,false,true);
     gtk_box_set_spacing(GTK_BOX(columns),18);
     W left=box(columns,true,true),right=box(columns,true,true);
@@ -486,25 +525,31 @@ static void build(){
         gtk_widget_set_sensitive(transport[i],false);
         g_signal_connect(transport[i],"clicked",G_CALLBACK(sendAction),(gpointer)actions[i]);
     }
-    row=box(left);label(row,"vinyl",true);
+    W vinyl=box(left,true);
+    gtk_widget_set_name(vinyl,"card");
+    row=box(vinyl);gtk_widget_set_name(label(row,"vinyl",true),"heading");
     profile=combo(row,{"hiFi","warm","vintage"},number("profile",1,2));
-    color=slider(left,"coloration","color",65);
-    noise=slider(left,"recordNoise","noise",15);
-    row=box(left);label(row,"meterOutput");
+    color=slider(vinyl,"coloration","color",65);
+    noise=slider(vinyl,"recordNoise","noise",15);
+    row=route;gtk_widget_set_name(label(row,"meterOutput"),"heading");
     output=add(row,gtk_combo_box_text_new(),true);
-    auto cells=gtk_cell_layout_get_cells(GTK_CELL_LAYOUT(output));
+    for(auto control:{output,source}){
+    auto cells=gtk_cell_layout_get_cells(GTK_CELL_LAYOUT(control));
     if(cells)g_object_set(cells->data,"ellipsize",PANGO_ELLIPSIZE_END,"width-chars",18,nullptr);
     g_list_free(cells);
-    W reload=add(row,gtk_button_new_with_label("↻"));
+    }
+    W reload=add(row,gtk_button_new_from_icon_name("view-refresh-symbolic",GTK_ICON_SIZE_BUTTON));
     g_signal_connect(reload,"clicked",G_CALLBACK(+[](W,gpointer){refresh();}),nullptr);
     g_signal_connect(output,"changed",G_CALLBACK(+[](W,gpointer){reconnect();}),nullptr);
-    equalizer(right);
-    add(right,gtk_separator_new(GTK_ORIENTATION_HORIZONTAL));
-    row=box(right);label(row,"amp",true);
+    W filters=box(right,true),tube=box(right,true,true);
+    for(auto section:{filters,tube})gtk_widget_set_name(section,"card");
+    equalizer(filters);
+    row=box(tube);gtk_widget_set_name(label(row,"ampTitle",true),"heading");
     model=combo(row,{"300B SET","KT88 Push-Pull","EL84 Chime","6L6 Reserve","6V6 Velvet"},number("model",0,4));
     amp=toggle(row,"amp");
-    ampImage=add(right,gtk_image_new(),true);
-    drive=slider(right,"ampDrive","drive",45);
+    ampImage=add(tube,gtk_image_new(),true);
+    gtk_widget_set_name(ampImage,"chassis");
+    drive=slider(tube,"ampDrive","drive",45);
     for(auto w:{model,profile})g_signal_connect(w,"changed",G_CALLBACK(+[](W,gpointer){configure();}),nullptr);
     row=box(right);
     for(int i:{0,2}){
@@ -513,9 +558,6 @@ static void build(){
         gtk_widget_set_valign(pair,GTK_ALIGN_CENTER);
         for(int j=0;j<2;j++)bars[i+j]=add(pair,gtk_progress_bar_new());
     }
-    const char *hint[]={"System mixer  →  Vinyl Tone  →  Output","Системный микшер  →  Vinyl Tone  →  Выход",
-                        "Mezclador del sistema  →  Vinyl Tone  →  Salida","系统混音器  →  Vinyl Tone  →  输出"};
-    label(root,hint[lang]);
     loadBands();
     g_signal_connect(window,"delete-event",G_CALLBACK(+[](W,GdkEvent*,gpointer)->gboolean{gtk_main_quit();return true;}),nullptr);
 }
@@ -532,6 +574,28 @@ int main(int argc,char **argv){
     if(argc==2 && !strcmp(argv[1],"--probe"))return gtk_init_check(&argc,&argv)?0:1;
     if(!lock_session())return 1;
     gtk_init(&argc,&argv);
+    checking=argc==2 && !strcmp(argv[1],"--check-ui");
+    g_object_set(gtk_settings_get_default(),"gtk-application-prefer-dark-theme",true,nullptr);
+    auto css=gtk_css_provider_new();
+    gtk_css_provider_load_from_data(css,R"(
+        window {background:#191b1e;color:#f2efe8}
+        #state {color:#abcabb}
+        #heading {font-weight:bold;font-size:15px}
+        #chassis {background:#151413;border-radius:6px}
+        #card {padding:10px 14px;background:#232529;border:1px solid #383b40;border-radius:10px}
+        button,spinbutton {background:#303338;color:#f2efe8;border:1px solid #45484d;box-shadow:none;text-shadow:none;min-height:26px;padding:0 9px}
+        button:hover {border-color:#da9e61}
+        button:disabled {color:#85898c}
+        spinbutton {padding:0}
+        spinbutton entry {min-height:26px;padding:0 5px;color:#f2efe8}
+        spinbutton button {border-width:0 0 0 1px;min-width:16px;padding:0 3px}
+        button:checked,check:checked,scale highlight,progressbar progress {background:#edac6d;color:#21190f;border-color:#edac6d}
+        button:checked {font-weight:bold}
+        scale slider {background:#f6e5c9;border:0;min-width:14px;min-height:14px;margin:-5px}
+        scale trough,progressbar trough {background:#424447;border:0}
+    )",-1,nullptr);
+    gtk_style_context_add_provider_for_screen(gdk_screen_get_default(),GTK_STYLE_PROVIDER(css),GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+    g_object_unref(css);
     g_set_application_name("Vinyl Tone");
     char *exe=g_file_read_link("/proc/self/exe",nullptr);
     char *dir=g_path_get_dirname(exe);
@@ -560,6 +624,7 @@ int main(int argc,char **argv){
     gtk_main();
     tracks.stop();
     audio_close(audio);
+    if(auto id=gtk_combo_box_get_active_id(GTK_COMBO_BOX(source)))put("source",id);
     put("power",on(power)?"true":"false");put("eq",on(eq)?"true":"false");put("amp",on(amp)?"true":"false");
     put("profile",std::to_string(indexOf(profile)));put("model",std::to_string(indexOf(model)));
     put("pressing",std::to_string(tint));put("color",std::to_string(percent(color)));
