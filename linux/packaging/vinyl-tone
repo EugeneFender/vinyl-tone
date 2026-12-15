@@ -1,0 +1,26 @@
+#!/bin/sh
+# Select the session's toolkit before any UI library is loaded.
+set -eu
+dir=$(dirname "$(readlink -f "$0")")
+desktop=$(printf '%s' "${XDG_CURRENT_DESKTOP:-${XDG_SESSION_DESKTOP:-${DESKTOP_SESSION:-}}}" | tr '[:upper:]' '[:lower:]')
+case "${VINYL_UI:-auto}" in
+  auto)
+    case "$desktop" in
+      *kde*|*plasma*|*lxqt*) order='qt gtk' ;;
+      *gnome*|*cinnamon*|*xfce*|*mate*|*unity*|*budgie*|*pantheon*) order='gtk qt' ;;
+      *) if [ -n "${KDE_FULL_SESSION:-}" ]; then order='qt gtk'; else order='gtk qt'; fi ;;
+    esac ;;
+  gtk|qt) order=$VINYL_UI ;;
+  *) echo 'VINYL_UI: auto, qt, gtk' >&2; exit 2 ;;
+esac
+for ui in $order; do
+  if "$dir/vinyl-tone-$ui" --probe >/dev/null 2>&1; then
+    if [ "${1:-}" = --print-ui ]; then echo "$ui"; exit 0; fi
+    exec "$dir/vinyl-tone-$ui" "$@"
+  fi
+done
+if [ -x "$dir/../fallback/run" ] && [ "${VINYL_UI:-auto}" != gtk ]; then
+  exec "$dir/../fallback/run" "$@"
+fi
+echo "Vinyl Tone requires GTK 3 or Qt 6.4+ and PipeWire. Requested toolkit: ${VINYL_UI:-auto}" >&2
+exit 1

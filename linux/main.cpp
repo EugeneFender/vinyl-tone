@@ -1,4 +1,7 @@
+#include "help.h"
+#include <cstring>
 #include "deck.h"
+#include "session.h"
 #include "presets.h"
 #include <QtWidgets>
 #include <QtDBus>
@@ -180,7 +183,7 @@ class Studio : public QWidget {
         settings.setValue("eq",eq->on);
         for(int i=0;i<5;i++) {
             auto &b=bands[i];
-            settings.setValue("band"+QString::number(i),QVariantList{b.kind,b.frequency,b.gain,b.q,b.enabled});
+            settings.setValue("band"+QString::number(i),QString("%1 %2 %3 %4 %5").arg(b.kind).arg(b.frequency).arg(b.gain).arg(b.q).arg(int(b.enabled)));
         }
         settings.sync();
     }
@@ -229,9 +232,9 @@ class Studio : public QWidget {
         QStringList titles={"",t("eqShape"),"Hz","dB","Q"};
         for(int j=1;j<5;j++)grid->addWidget(new QLabel(titles[j]),0,j);
         for(int i=0;i<5;i++){
-            auto saved=settings.value("band"+QString::number(i)).toList();
+            auto saved=settings.value("band"+QString::number(i)).toString().split(' ');
             bands[i]=presets[0][i];
-            if(saved.size()==5)bands[i]={saved[0].toInt(),saved[1].toFloat(),saved[2].toFloat(),saved[3].toFloat(),saved[4].toBool()};
+            if(saved.size()==5)bands[i]={saved[0].toInt(),saved[1].toFloat(),saved[2].toFloat(),saved[3].toFloat(),bool(saved[4].toInt())};
             active[i]=new QCheckBox(QString::number(i+1));
             active[i]->setAccessibleName(t("eqBandEnabled")+" "+QString::number(i+1));
             grid->addWidget(active[i],i+1,0);
@@ -239,7 +242,7 @@ class Studio : public QWidget {
                 if(editing)return;
                 bands[i]={shape[i]->currentIndex(),float(controls[i][0]->value()),float(controls[i][1]->value()),
                           float(controls[i][2]->value()),active[i]->isChecked()};
-                preset->setCurrentIndex(6);
+                preset->setCurrentIndex(presetIndex(bands));
                 configure();
             };
             connect(active[i],&QCheckBox::toggled,this,apply);
@@ -261,7 +264,7 @@ class Studio : public QWidget {
         }
         box->addLayout(grid);
         updateBands();
-        preset->setCurrentIndex(settings.contains("band0")?6:0);
+        preset->setCurrentIndex(presetIndex(bands));
         connect(preset,&QComboBox::activated,this,[this](int n){
             if(n>=6)return;
             std::copy_n(presets[n],5,bands);
@@ -283,7 +286,7 @@ class Studio : public QWidget {
     }
     void nowPlaying() {
         auto bus=QDBusConnection::sessionBus();
-        if(!bus.isConnected())return;
+        if(!bus.isConnected()){ song->setText(t("nowPlaying")); return; }
         player.clear();
         QString title;
         auto names=bus.interface()->registeredServiceNames();
@@ -312,7 +315,7 @@ public:
         root->setSpacing(12);
         auto header=new QHBoxLayout;
         auto logo=new QLabel("Vinyl Tone");
-        logo->setStyleSheet("font: bold 28px 'DejaVu Serif'; color:#fff0dc");
+        logo->setStyleSheet("font: bold 28px 'DejaVu Serif'");
         header->addWidget(logo);header->addSpacing(16);
         header->addWidget(status);header->addStretch();
         auto lang=new QComboBox;
@@ -326,11 +329,7 @@ public:
         auto help=new QPushButton("?");
         help->setAccessibleName(t("help"));
         connect(help,&QPushButton::clicked,this,[this]{
-            QMessageBox::information(this,"Vinyl Tone " VINYL_VERSION,local(
-                "Choose your speakers or headphones under Output. In your system mixer, send the player or all audio to Vinyl Tone. Off keeps music playing without effects. Click the record to change its color. Media keys control the active MPRIS player independently.",
-                "Выберите колонки или наушники в поле «Выход». В системном микшере направьте плеер или весь звук в Vinyl Tone. «Выкл» возвращает исходный звук без паузы. Щелчок по пластинке меняет цвет. Кнопки воспроизведения управляют активным плеером MPRIS независимо.",
-                "Elige los altavoces o auriculares en Salida. En el mezclador del sistema envía el reproductor o todo el audio a Vinyl Tone. Apagado mantiene la música sin efectos. Pulsa el disco para cambiar el color. Los controles actúan sobre el reproductor MPRIS activo.",
-                "在输出中选择扬声器或耳机。在系统混音器中将播放器或全部音频发送到 Vinyl Tone。关掉音效不影响播放。点击唱片更换颜色。播放按钮单独控制活动的 MPRIS 播放器。"));
+            QMessageBox::information(this,"Vinyl Tone " VINYL_VERSION,QString::fromUtf8(helpText[language]));
         });
         power=new Switch(t("processing"),settings.value("power",true).toBool());
         eq=new Switch(t("equalizer"),settings.value("eq",true).toBool());
@@ -420,33 +419,26 @@ public:
 };
 
 int main(int argc,char **argv) {
+    if(argc==2 && !strcmp(argv[1],"--probe")){
+        QCoreApplication probe(argc,argv);
+        const QString platforms=QLibraryInfo::path(QLibraryInfo::PluginsPath)+"/platforms/";
+        return (qEnvironmentVariableIsSet("DISPLAY") && QFile::exists(platforms+"libqxcb.so")) ||
+            (qEnvironmentVariableIsSet("WAYLAND_DISPLAY") && !QDir(platforms).entryList({"libqwayland*.so"}).isEmpty()) ? 0 : 1;
+    }
+    if(!lock_session())return 1;
     QApplication app(argc,argv);
     app.setOrganizationName("VinylTone");
     app.setApplicationName("vinyl-tone");
     app.setDesktopFileName("vinyl-tone");
-    app.setStyle("Fusion");
+    // Keep the platform style, palette, fonts and accessibility preferences.
     app.setStyleSheet(R"(
-      QWidget {background:#1b1a19; color:#eee5d8; font:13px 'DejaVu Sans'}
-      QLabel,QCheckBox,QSlider {background:transparent}
-      QLabel#heading {font:bold 17px 'DejaVu Serif';color:#f6dcb5}
-      QLabel#hint {color:#c4b8a8;font-size:12px}
-      QFrame#card {background:#262524;border:1px solid #403a35;border-radius:14px}
-      QPushButton,QComboBox,QDoubleSpinBox {background:#34312f;border:1px solid #504a43;
-        border-radius:6px;padding:4px 7px;min-height:21px;selection-background-color:#845325}
-      QComboBox {padding-right:22px}
-      QPushButton:hover,QComboBox:hover,QDoubleSpinBox:focus {border-color:#e4ac6e}
-      QPushButton:disabled {color:#867f76}
-      QWidget#switch {background:#25272a;border-radius:19px}
-      #switch QPushButton {border:0;padding:0;background:transparent;color:#c3c5c9;font-weight:bold;border-radius:16px}
-      QPushButton#on:checked {background:#ffb866;color:#26170a}
-      QPushButton#off:checked {background:#54575d;color:white}
-      QSlider::groove:horizontal,QProgressBar {height:5px;border:0;border-radius:2px;background:#48443e}
-      QSlider::sub-page:horizontal,QProgressBar::chunk {background:#e9ae69;border-radius:2px}
-      QSlider::handle:horizontal {width:14px;margin:-5px 0;border-radius:7px;background:#ffcb8b}
+      QLabel#heading {font-size:16px;font-weight:bold}
+      QFrame#card {border:1px solid palette(mid);border-radius:10px}
+      QComboBox,QDoubleSpinBox,QPushButton {min-height:26px}
+      QWidget#switch {background:palette(midlight);border-radius:18px}
+      #switch QPushButton {border:0;padding:0;background:transparent;color:palette(window-text);border-radius:16px}
+      #switch QPushButton:checked {background:palette(highlight);color:palette(highlighted-text);font-weight:bold}
     )");
-    QLockFile lock(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation)+"/vinyl-tone.lock");
-    lock.setStaleLockTime(0);
-    if(!lock.tryLock())return 1;
     int code;
     do {
         loadLanguage();

@@ -4,6 +4,8 @@
 
 [macOS 2.7.0 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.7.0/VinylTone-2.7.0.dmg) · [Android 0.6.0 · APK](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.6.0/VinylTone-0.6.0-android.apk)
 
+[Пробная версия Linux · DEB, RPM и AppImage](linux/README.md) — x86-64, PipeWire, автоматический выбор GTK или Qt.
+
 ## Управление звуком
 
 На Mac, Android и в тестовой сборке iOS подсвечена текущая половина переключателя. **Вкл** применяет эффекты, **Выкл** возвращает исходный звук без паузы. У эквалайзера и усилителя есть отдельные переключатели. Чтобы услышать вклад усилителя, оставьте общую обработку включённой и переключайте только **Выкл / Вкл** в блоке усилителя.

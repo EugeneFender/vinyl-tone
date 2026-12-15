@@ -20,8 +20,9 @@ Priority: optional
 Architecture: amd64
 Maintainer: Eugene Fender <EugeneFender@users.noreply.github.com>
 Homepage: https://github.com/EugeneFender/vinyl-tone
-Depends: libc6 (>= 2.36), libstdc++6 (>= 12), libqt6core6 (>= 6.4), libqt6gui6 (>= 6.4), libqt6widgets6 (>= 6.4), libqt6dbus6 (>= 6.4), qt6-qpa-plugins, libpipewire-0.3-0 (>= 0.3.65), pipewire-pulse, pulseaudio-utils
-Recommends: wireplumber, qt6-wayland
+Depends: libc6 (>= 2.36), libstdc++6 (>= 12), libgtk-3-0 (>= 3.24) | libqt6widgets6 (>= 6.4), libgtk-3-0 (>= 3.24) | libqt6dbus6 (>= 6.4), libgtk-3-0 (>= 3.24) | qt6-qpa-plugins, libpipewire-0.3-0 (>= 0.3.65), pipewire-pulse, pulseaudio-utils
+Recommends: wireplumber
+Suggests: qt6-wayland
 Description: Real-time vinyl effects for PipeWire
  Stereo virtual output with parametric EQ and tube amplification.
 CONTROL
@@ -42,9 +43,12 @@ ln -s vinyl-tone.png "$app/.DirIcon"
 plugins=/usr/lib/x86_64-linux-gnu/qt6/plugins
 cp "$plugins/platforms/libqxcb.so" "$app/usr/plugins/platforms/"
 cp "$plugins/imageformats/libqjpeg.so" "$app/usr/plugins/imageformats/"
-printf '[Paths]\nPrefix=..\nPlugins=plugins\n' > "$app/usr/bin/qt.conf"
+mkdir "$app/usr/fallback"
+ln "$app/usr/bin/vinyl-tone-qt" "$app/usr/fallback/vinyl-tone-qt"
+cp fallback "$app/usr/fallback/run"
+printf '[Paths]\nPrefix=..\nPlugins=plugins\n' > "$app/usr/fallback/qt.conf"
 # Keep host graphics drivers, PipeWire and its SPA plugins on the same system ABI.
-for file in $(ldd "$app/usr/bin/vinyl-tone" "$app"/usr/plugins/*/*.so | awk '/=> \// {print $3}' | sort -u); do
+for file in $(ldd "$app/usr/bin/vinyl-tone-qt" "$app"/usr/plugins/*/*.so | awk '/=> \// {print $3}' | sort -u); do
   case "$(basename "$file")" in
     libQt6*|libicu*|libdouble-conversion*|libmd4c*|libb2.*|libpcre2-16*|libxcb-*|libxkbcommon-x11*|libjpeg.*)
       cp -L "$file" "$app/usr/lib/"
@@ -57,7 +61,7 @@ done
 cp /usr/share/common-licenses/{LGPL-3,GPL-3} "$app/usr/share/doc/"
 runtime="$build/runtime-x86_64"
 echo "617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46  $runtime" | sha256sum -c -
-mksquashfs "$app" "$stage/app.squashfs" -noappend -all-root -comp xz -processors 3 -no-progress
+mksquashfs "$app" "$stage/app.squashfs" -noappend -no-xattrs -all-root -comp zstd -Xcompression-level 17 -processors 3 -no-progress
 cat "$runtime" "$stage/app.squashfs" > "$dist/$image"
 chmod +x "$dist/$image"
 cd "$dist"

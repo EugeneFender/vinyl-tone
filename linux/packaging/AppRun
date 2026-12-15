@@ -1,9 +1,4 @@
 #!/bin/sh
 set -eu
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-export LD_LIBRARY_PATH="$here/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-export QT_PLUGIN_PATH="$here/usr/plugins"
-export QT_QPA_PLATFORM_PLUGIN_PATH="$here/usr/plugins/platforms"
-# Ship XCB for both X11 and XWayland. Do not mix Qt plugins from another Qt ABI.
-export QT_QPA_PLATFORM=xcb
 exec "$here/usr/bin/vinyl-tone" "$@"

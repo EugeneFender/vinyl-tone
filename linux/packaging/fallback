@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+here=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+export LD_LIBRARY_PATH="$here/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export QT_PLUGIN_PATH="$here/plugins"
+export QT_QPA_PLATFORM_PLUGIN_PATH="$here/plugins/platforms"
+export QT_QPA_PLATFORM=xcb
+if [ "${1:-}" = --print-ui ]; then echo qt-bundled; exit 0; fi
+exec "$here/fallback/vinyl-tone-qt" "$@"

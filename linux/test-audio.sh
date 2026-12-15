@@ -34,6 +34,14 @@ for i in {1..50}; do pactl info >/dev/null 2>&1 && break; sleep .2; done
 pactl load-module module-null-sink sink_name=vt_test rate=48000 channels=2
 waitsink vt_test
 for i in {1..15}; do pactl set-default-sink vt_test && break; sleep .25; done
+if [[ -n "${VT_UI_CHECK:-}" ]]; then
+  mkdir -p "$XDG_CONFIG_HOME/VinylTone"
+  printf '[General]\nlanguage=ru\n' > "$XDG_CONFIG_HOME/VinylTone/vinyl-tone.conf"
+  for ui in gtk qt; do
+    VINYL_UI="$ui" xvfb-run -a vinyl-tone --check-ui
+    cp window.png "$VT_UI_CHECK/$ui-live.png"
+  done
+fi
 "$1/test-route" vt_test >route.log 2>&1 & testpid=$!
 waitsink vinyl-tone
 test "$(pactl get-default-sink)" = vt_test

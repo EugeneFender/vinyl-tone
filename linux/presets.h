@@ -12,3 +12,20 @@ constexpr VinylEQBand presets[][5]={
     {bell(120,-.5,.71,1),bell(320,-1.2,1.1),bell(1100,0,.8),bell(5500,1.3,1.05),bell(10500,3.5,.71,2)},
     {bell(100,3.2,.71,1),bell(280,-1,1),bell(850,-2.2,.85),bell(3500,1.8,1.1),bell(7000,2.8,.71,2)}
 };
+
+// Identify the curve after loading either toolkit's settings.
+inline int presetIndex(const VinylEQBand *bands) {
+    for (int n=0;n<6;n++) {
+        bool match=true;
+        for (int i=0;i<5;i++) {
+            const auto &a=bands[i], &b=presets[n][i];
+            if (a.kind!=b.kind || a.frequency!=b.frequency || a.gain!=b.gain ||
+                a.q!=b.q || a.enabled!=b.enabled) {
+                match=false;
+                break;
+            }
+        }
+        if (match) return n;
+    }
+    return 6;
+}

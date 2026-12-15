@@ -4,6 +4,8 @@
 
 [macOS 2.7.0 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.7.0/VinylTone-2.7.0.dmg) · [Android 0.6.0 · APK](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.6.0/VinylTone-0.6.0-android.apk)
 
+[Linux preview · DEB, RPM and AppImage](linux/README.md) — x86-64, PipeWire, automatic selection of GTK or Qt.
+
 ## Sound controls
 
 On Mac, Android and the iOS test build, the highlighted segment shows the current setting. **On** applies the effects. **Off** restores the original sound without pausing playback. The EQ and amplifier have independent switches. To hear what the amplifier adds, leave processing on and switch only the amplifier off and on.
