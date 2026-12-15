@@ -1,3 +1,4 @@
+#include "music.h"
 #include "help.h"
 #include <cstring>
 #include "deck.h"
@@ -153,6 +154,7 @@ class Studio : public QWidget {
         connectOutput();
     }
     void connectOutput() {
+        tracks.stop();
         audio_close(audio);
         audio=audio_open(output->currentData().toString().toUtf8().constData());
         configure();
@@ -160,9 +162,14 @@ class Studio : public QWidget {
     }
     void tick() {
         int state=audio_status(audio);
+        if(tracks.poll(state>0))nowPlaying();
+        openMusic->setEnabled(!tracks.loading());
         QString message=state<0 ? t("connectionFailed")+" · PipeWire" :
             state==0 ? t("connecting") : state==1 ? t("waitingForSource") :
             t(power->on?"processingOn":"processingOff");
+        if(tracks.loading())message=t("readingMusic");
+        else if(!tracks.error.empty())message=t(QString::fromStdString(tracks.error));
+        else if(tracks.skipped)message+=" · "+t("skippedSongs")+" "+QString::number(tracks.skipped);
         if(status->text()!=message) status->setText(message);
         float levels[4];
         audio_peaks(audio,levels);
@@ -284,7 +291,69 @@ class Studio : public QWidget {
         }
         editing=false;
     }
+    music::Queue tracks;
+    QPushButton *keys[3], *openMusic;
+    void chooseMusic(music::Kind kind) {
+        QStringList names;
+        if(kind==music::Folder) {
+            auto folder=QFileDialog::getExistingDirectory(this,t("folderChoice"));
+            if(!folder.isEmpty()) names<<folder;
+        } else if(kind==music::Playlist) {
+            auto file=QFileDialog::getOpenFileName(this,t("playlistChoice"),{}, "*.m3u *.m3u8 *.pls *.M3U *.M3U8 *.PLS");
+            if(!file.isEmpty()) names<<file;
+        } else {
+            names=QFileDialog::getOpenFileNames(this,t("filesChoice"),{},
+                "*.mp3 *.flac *.wav *.aiff *.aif *.ogg *.opus *.oga *.au *.caf *.wave;;*");
+        }
+        music::Files files;
+        for(auto &name:names)files.emplace_back(name.toStdString());
+        tracks.open(kind,std::move(files));
+    }
+    void showQueue(){
+        QDialog dialog(this);
+        dialog.setWindowTitle(t("playQueue"));
+        auto box=new QVBoxLayout(&dialog);
+        auto list=new QListWidget;
+        for(auto &path:tracks.files())list->addItem(QString::fromStdString(path.filename().string()));
+        list->setCurrentRow(int(tracks.current()));
+        box->addWidget(list);
+        auto stop=new QPushButton(t("stopQueue"));
+        box->addWidget(stop);
+        connect(stop,&QPushButton::clicked,&dialog,[&]{ tracks.stop(); dialog.reject(); });
+        connect(list,&QListWidget::itemClicked,&dialog,[&]{ dialog.accept(); });
+        connect(list,&QListWidget::itemActivated,&dialog,[&]{ dialog.accept(); });
+        dialog.resize(420,400);
+        if(dialog.exec()==QDialog::Accepted)tracks.select(list->currentRow());
+        nowPlaying();
+    }
+    void musicMenu(QHBoxLayout *row) {
+        openMusic=new QPushButton(t("openMusic"));
+        auto menu=new QMenu(openMusic);
+        menu->addAction(t("filesChoice"),this,[this]{chooseMusic(music::Tracks);});
+        menu->addAction(t("folderChoice"),this,[this]{chooseMusic(music::Folder);});
+        menu->addAction(t("playlistChoice"),this,[this]{chooseMusic(music::Playlist);});
+        menu->addSeparator();
+        auto list=menu->addAction(t("playQueue"),this,[this]{showQueue();});
+        auto stop=menu->addAction(t("stopQueue"),this,[this]{tracks.stop();nowPlaying();});
+        connect(menu,&QMenu::aboutToShow,this,[this,list,stop]{
+            list->setEnabled(tracks.active());stop->setEnabled(tracks.active());
+        });
+        openMusic->setMenu(menu);
+        row->addWidget(openMusic);
+    }
+    void updateKeys(){
+        for(int i=0;i<3;i++)keys[i]->setEnabled(tracks.active()?tracks.can(i-1):!player.isEmpty());
+        keys[1]->setText(tracks.active()?(tracks.playing()?"Ⅱ":"▶"):"▶ Ⅱ");
+    }
+
     void nowPlaying() {
+        if(tracks.active()){
+            song->setText(song->fontMetrics().elidedText(QString::fromStdString(tracks.label()),Qt::ElideRight,std::max(80,song->width())));
+            updateKeys();
+            return;
+        }
+        player.clear();
+        updateKeys();
         auto bus=QDBusConnection::sessionBus();
         if(!bus.isConnected()){ song->setText(t("nowPlaying")); return; }
         player.clear();
@@ -292,7 +361,7 @@ class Studio : public QWidget {
         auto names=bus.interface()->registeredServiceNames();
         auto services=names.value();
         for(auto name:services) {
-            if(!name.startsWith("org.mpris.MediaPlayer2."))continue;
+            if(name=="org.mpris.MediaPlayer2.VinylTone" || !name.startsWith("org.mpris.MediaPlayer2."))continue;
             auto req=QDBusMessage::createMethodCall(name,"/org/mpris/MediaPlayer2",
                 "org.freedesktop.DBus.Properties","GetAll");
             req<<"org.mpris.MediaPlayer2.Player";
@@ -304,6 +373,7 @@ class Studio : public QWidget {
             title=meta.value("xesam:title").toString();
             if(props.value("PlaybackStatus")=="Playing")break;
         }
+        updateKeys();
         song->setText(title.isEmpty()?t("nowPlaying"):song->fontMetrics().elidedText(title,Qt::ElideRight,210));
     }
 public:
@@ -346,14 +416,20 @@ public:
         song->setTextFormat(Qt::PlainText);
         song->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
         transport->addWidget(song,1);
+        musicMenu(transport);
+        int key=0;
         for(auto method:{"Previous","PlayPause","Next"}){
-            auto button=new QPushButton;
+            auto button=keys[key++]=new QPushButton;
             QString action(method);
             button->setText(action=="Previous"?"|◀":action=="Next"?"▶|":"▶ Ⅱ");
             button->setAccessibleName(t(action=="Previous"?"previousTrack":action=="Next"?"nextTrack":"playPause"));
             button->setEnabled(false);
-            connect(&media,&QTimer::timeout,button,[this,button]{button->setEnabled(!player.isEmpty());});
             connect(button,&QPushButton::clicked,this,[this,action]{
+                if(tracks.active()){
+                    tracks.control(action=="Previous"?-1:action=="Next"?1:0);
+                    nowPlaying();
+                    return;
+                }
                 if(!player.isEmpty())QDBusConnection::sessionBus().send(QDBusMessage::createMethodCall(
                     player,"/org/mpris/MediaPlayer2","org.mpris.MediaPlayer2.Player",action));
             });
@@ -415,7 +491,7 @@ public:
         nowPlaying();
         resize(1010,726);
     }
-    ~Studio() override {save();audio_close(audio);}
+    ~Studio() override {tracks.stop();save();audio_close(audio);}
 };
 
 int main(int argc,char **argv) {

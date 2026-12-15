@@ -4,6 +4,7 @@ Release: 1
 Summary: Real-time vinyl effects for PipeWire
 License: MIT
 URL: https://github.com/EugeneFender/vinyl-tone
+Requires: glib2
 Requires: pipewire >= 0.3.65
 Requires: pipewire-pulseaudio
 Requires: pulseaudio-utils

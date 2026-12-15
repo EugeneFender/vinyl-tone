@@ -1,3 +1,4 @@
+#include "music.h"
 #include "session.h"
 #include "presets.h"
 #include "help.h"
@@ -11,6 +12,9 @@
 
 using W=GtkWidget*;
 using std::string;
+static music::Queue tracks;
+static W openMusic,queueItem,stopItem;
+static gboolean media(gpointer);
 static W window,status,song,transport[3],deck,curve,ampImage,bars[4];
 static W output,profile,model,power,eq,amp,color,noise,drive,preset;
 static W shape[5],active[5],values[5][3];
@@ -104,6 +108,7 @@ static W slider(W parent,const char *key,const char *store,int initial){
 }
 static void reconnect(){
     if(editing)return;
+    tracks.stop();
     audio_close(audio);
     auto id=gtk_combo_box_get_active_id(GTK_COMBO_BOX(output));
     audio=audio_open(id?id:"");
@@ -294,8 +299,13 @@ static gboolean tick(gpointer){
     auto now=g_get_monotonic_time();
     double dt=std::min(.1,(now-last)/1e6);last=now;
     int s=audio_status(audio);
+    if(tracks.poll(s>0))media(nullptr);
+    gtk_widget_set_sensitive(openMusic,!tracks.loading());
     string msg=t(s<0?"connectionFailed":s==0?"connecting":s==1?"waitingForSource":on(power)?"processingOn":"processingOff");
     if(s<0)msg+=" · PipeWire";
+    if(tracks.loading())msg=t("readingMusic");
+    else if(!tracks.error.empty())msg=t(tracks.error.c_str());
+    else if(tracks.skipped)msg+=string(" · ")+t("skippedSongs")+" "+std::to_string(tracks.skipped);
     if(msg!=gtk_label_get_text(GTK_LABEL(status)))gtk_label_set_text(GTK_LABEL(status),msg.c_str());
     float peaks[4];audio_peaks(audio,peaks);
     for(int i=0;i<4;i++){
@@ -310,8 +320,94 @@ static gboolean tick(gpointer){
     return true;
 }
 static const char *path="/org/mpris/MediaPlayer2",*iface="org.mpris.MediaPlayer2.Player";
+static void updateKeys(){
+    for(int i=0;i<3;i++)gtk_widget_set_sensitive(transport[i],tracks.active()?tracks.can(i-1):!player.empty());
+    auto icon=tracks.playing()?"media-playback-pause-symbolic":"media-playback-start-symbolic";
+    gtk_button_set_image(GTK_BUTTON(transport[1]),gtk_image_new_from_icon_name(icon,GTK_ICON_SIZE_BUTTON));
+    gtk_widget_set_sensitive(queueItem,tracks.active());
+    gtk_widget_set_sensitive(stopItem,tracks.active());
+}
+static void chooseMusic(W,gpointer data){
+    auto kind=music::Kind(GPOINTER_TO_INT(data));
+    auto action=kind==music::Folder?GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER:GTK_FILE_CHOOSER_ACTION_OPEN;
+    auto picker=gtk_file_chooser_native_new(t("openMusic"),GTK_WINDOW(window),action,nullptr,nullptr);
+    auto chooser=GTK_FILE_CHOOSER(picker);
+    gtk_file_chooser_set_select_multiple(chooser,kind==music::Tracks);
+    if(kind!=music::Folder){
+        auto filter=gtk_file_filter_new();
+        gtk_file_filter_set_name(filter,t(kind==music::Playlist?"playlistChoice":"filesChoice"));
+        if(kind==music::Playlist){
+            for(auto glob:{"*.m3u","*.m3u8","*.pls","*.M3U","*.M3U8","*.PLS"})gtk_file_filter_add_pattern(filter,glob);
+        }else gtk_file_filter_add_mime_type(filter,"audio/*");
+        gtk_file_chooser_add_filter(chooser,filter);
+    }
+    if(gtk_native_dialog_run(GTK_NATIVE_DIALOG(picker))==GTK_RESPONSE_ACCEPT){
+        auto names=gtk_file_chooser_get_filenames(chooser);
+        music::Files paths;
+        for(auto n=names;n;n=n->next)paths.emplace_back((char*)n->data);
+        g_slist_free_full(names,g_free);
+        tracks.open(kind,std::move(paths));
+    }
+    g_object_unref(picker);
+}
+static void showQueue(W,gpointer){
+    W dialog=gtk_dialog_new_with_buttons(t("playQueue"),GTK_WINDOW(window),GTK_DIALOG_MODAL,
+        t("stopQueue"),GTK_RESPONSE_REJECT,nullptr);
+    gtk_window_set_default_size(GTK_WINDOW(dialog),420,400);
+    W scroll=gtk_scrolled_window_new(nullptr,nullptr);
+    add(gtk_dialog_get_content_area(GTK_DIALOG(dialog)),scroll,true);
+    W list=gtk_list_box_new();
+    gtk_container_add(GTK_CONTAINER(scroll),list);
+    for(const auto &file:tracks.files()){
+        W name=gtk_label_new(file.filename().c_str());
+        gtk_label_set_ellipsize(GTK_LABEL(name),PANGO_ELLIPSIZE_END);
+        gtk_widget_set_margin_top(name,7);
+        gtk_widget_set_margin_bottom(name,7);
+        gtk_container_add(GTK_CONTAINER(list),name);
+    }
+    gtk_list_box_select_row(GTK_LIST_BOX(list),gtk_list_box_get_row_at_index(GTK_LIST_BOX(list),tracks.current()));
+    g_signal_connect(list,"row-activated",G_CALLBACK(+[](GtkListBox*,GtkListBoxRow *row,gpointer d){
+        tracks.select(gtk_list_box_row_get_index(row));
+        gtk_dialog_response(GTK_DIALOG(d),GTK_RESPONSE_OK);
+    }),dialog);
+    gtk_widget_show_all(dialog);
+    if(gtk_dialog_run(GTK_DIALOG(dialog))==GTK_RESPONSE_REJECT)tracks.stop();
+    gtk_widget_destroy(dialog);
+    media(nullptr);
+}
+static void musicMenu(W row){
+    openMusic=add(row,gtk_menu_button_new());
+    gtk_button_set_label(GTK_BUTTON(openMusic),t("openMusic"));
+    W menu=gtk_menu_new();
+    int i=0;
+    for(auto key:{"filesChoice","folderChoice","playlistChoice","playQueue","stopQueue"}){
+        W item=gtk_menu_item_new_with_label(t(key));
+        gtk_menu_shell_append(GTK_MENU_SHELL(menu),item);
+        if(i<3)g_signal_connect(item,"activate",G_CALLBACK(chooseMusic),GINT_TO_POINTER(i));
+        else if(i==3){
+            queueItem=item;
+            g_signal_connect(item,"activate",G_CALLBACK(showQueue),nullptr);
+        }else{
+            stopItem=item;
+            g_signal_connect(item,"activate",G_CALLBACK(+[](W,gpointer){tracks.stop();media(nullptr);}),nullptr);
+        }
+        i++;
+    }
+    gtk_widget_show_all(menu);
+    gtk_menu_button_set_popup(GTK_MENU_BUTTON(openMusic),menu);
+}
+
 static gboolean media(gpointer){
-    if(!bus)return false;
+    if(tracks.active()){
+        gtk_label_set_text(GTK_LABEL(song),tracks.label().c_str());
+        updateKeys();
+        return true;
+    }
+    if(!bus){
+        gtk_label_set_text(GTK_LABEL(song),t("nowPlaying"));
+        updateKeys();
+        return true;
+    }
     auto names=g_dbus_connection_call_sync(bus,"org.freedesktop.DBus","/org/freedesktop/DBus",
         "org.freedesktop.DBus","ListNames",nullptr,G_VARIANT_TYPE("(as)"),G_DBUS_CALL_FLAGS_NONE,150,nullptr,nullptr);
     player.clear();
@@ -320,7 +416,7 @@ static gboolean media(gpointer){
         GVariantIter *it;const char *name;
         g_variant_get(names,"(as)",&it);
         while(g_variant_iter_next(it,"&s",&name)){
-            if(!g_str_has_prefix(name,"org.mpris.MediaPlayer2."))continue;
+            if(!strcmp(name,"org.mpris.MediaPlayer2.VinylTone") || !g_str_has_prefix(name,"org.mpris.MediaPlayer2."))continue;
             auto props=g_dbus_connection_call_sync(bus,name,path,"org.freedesktop.DBus.Properties","GetAll",
                 g_variant_new("(s)",iface),G_VARIANT_TYPE("(a{sv})"),G_DBUS_CALL_FLAGS_NONE,150,nullptr,nullptr);
             if(!props)continue;
@@ -337,10 +433,15 @@ static gboolean media(gpointer){
         g_variant_iter_free(it);g_variant_unref(names);
     }
     gtk_label_set_text(GTK_LABEL(song),title.empty()?t("nowPlaying"):title.c_str());
-    for(auto w:transport)gtk_widget_set_sensitive(w,!player.empty());
+    updateKeys();
     return true;
 }
-static void sendAction(W,gpointer action){
+static void sendAction(W w,gpointer action){
+    if(tracks.active()){
+        tracks.control(w==transport[0]?-1:w==transport[2]?1:0);
+        media(nullptr);
+        return;
+    }
     if(!player.empty())g_dbus_connection_call(bus,player.c_str(),path,iface,(const char*)action,
         nullptr,nullptr,G_DBUS_CALL_FLAGS_NONE,500,nullptr,nullptr,nullptr);
 }
@@ -377,6 +478,7 @@ static void build(){
     song=label(row,"nowPlaying",true);
     gtk_label_set_ellipsize(GTK_LABEL(song),PANGO_ELLIPSIZE_END);
     gtk_label_set_max_width_chars(GTK_LABEL(song),24);
+    musicMenu(row);
     const char *actions[]={"Previous","PlayPause","Next"};
     const char *icons[]={"media-skip-backward-symbolic","media-playback-start-symbolic","media-skip-forward-symbolic"};
     for(int i=0;i<3;i++){
@@ -456,6 +558,7 @@ int main(int argc,char **argv){
     g_timeout_add(1500,media,nullptr);
     if(argc==2 && !strcmp(argv[1],"--check-ui"))g_timeout_add(850,screenshot,nullptr);
     gtk_main();
+    tracks.stop();
     audio_close(audio);
     put("power",on(power)?"true":"false");put("eq",on(eq)?"true":"false");put("amp",on(amp)?"true":"false");
     put("profile",std::to_string(indexOf(profile)));put("model",std::to_string(indexOf(model)));

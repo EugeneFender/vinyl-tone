@@ -42,6 +42,13 @@ if [[ -n "${VT_UI_CHECK:-}" ]]; then
     cp window.png "$VT_UI_CHECK/$ui-live.png"
   done
 fi
+python3 - <<'PYWAV'
+import math, struct, wave
+with wave.open('queue.wav','wb') as f:
+    f.setparams((1,2,44100,0,'NONE',''))
+    f.writeframes(b''.join(struct.pack('<h',int(2000*math.sin(i*.06))) for i in range(66150)))
+PYWAV
+"$1/test-music" "$PWD/queue.wav"
 "$1/test-route" vt_test >route.log 2>&1 & testpid=$!
 waitsink vinyl-tone
 test "$(pactl get-default-sink)" = vt_test

@@ -170,3 +170,14 @@
 "amp" = "电子管";
 "demo" = "演示";
 "file" = "打开音频";
+"openMusic" = "打开音乐";
+"filesChoice" = "选择一首或多首歌曲";
+"folderChoice" = "选择文件夹";
+"playlistChoice" = "播放列表 · M3U、M3U8、PLS";
+"playlistFolder" = "请选择包含列表中歌曲的文件夹。";
+"playQueue" = "播放队列";
+"stopQueue" = "停止并清空队列";
+"emptySongs" = "未找到歌曲，请检查文件夹和列表中的路径。";
+"skippedSongs" = "已跳过歌曲";
+"readingMusic" = "正在查找歌曲…";
+"playError" = "无法播放歌曲";

@@ -4,7 +4,9 @@
 
 [macOS 2.7.0 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.7.0/VinylTone-2.7.0.dmg) · [Android 0.6.0 · APK](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.6.0/VinylTone-0.6.0-android.apk)
 
-[Пробная версия Linux · DEB, RPM и AppImage](linux/README.md) — x86-64, PipeWire, автоматический выбор GTK или Qt.
+[Пробная версия Linux 0.2.0 · DEB, RPM и AppImage](linux/README.md) — x86-64, PipeWire, автоматический выбор GTK или Qt.
+
+В меню «Открыть музыку» выберите треки, папку с подпапками или плейлист M3U, M3U8 либо PLS. Очередь и системные медиакнопки MPRIS работают в GTK и Qt. Для локального воспроизведения нужен paplay.
 
 ## Управление звуком
 

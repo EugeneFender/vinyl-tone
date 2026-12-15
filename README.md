@@ -4,7 +4,9 @@
 
 [macOS 2.7.0 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.7.0/VinylTone-2.7.0.dmg) · [Android 0.6.0 · APK](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.6.0/VinylTone-0.6.0-android.apk)
 
-[Linux preview · DEB, RPM and AppImage](linux/README.md) — x86-64, PipeWire, automatic selection of GTK or Qt.
+[Linux 0.2.0 preview · DEB, RPM and AppImage](linux/README.md) — x86-64, PipeWire, automatic selection of GTK or Qt.
+
+Open music queues tracks, folders with subfolders and local M3U, M3U8 or PLS playlists. The GTK and Qt interfaces share playback controls and MPRIS integration. Local playback requires paplay.
 
 ## Sound controls
 
