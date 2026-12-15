@@ -1,0 +1,26 @@
+Name: vinyl-tone
+Version: %{vt_version}
+Release: 1
+Summary: Real-time vinyl effects for PipeWire
+License: MIT
+URL: https://github.com/EugeneFender/vinyl-tone
+Requires: pipewire >= 0.3.65
+Requires: pipewire-pulseaudio
+Requires: pulseaudio-utils
+Requires: qt6-qtbase-gui >= 6.4
+%global _build_id_links none
+%global debug_package %{nil}
+
+%description
+Stereo virtual output with five-band parametric equalization,
+record surface noise, wow, flutter and five tube amplifier models.
+
+%install
+mkdir -p %{buildroot}
+cp -a %{vt_root}/usr %{buildroot}/
+
+%files
+%{_bindir}/vinyl-tone
+%{_datadir}/applications/vinyl-tone.desktop
+%{_datadir}/icons/hicolor/64x64/apps/vinyl-tone.png
+%license %{_datadir}/doc/vinyl-tone/copyright

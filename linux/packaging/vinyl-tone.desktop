@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Vinyl Tone
+GenericName=Vinyl audio processor
+GenericName[ru]=Виниловая обработка звука
+Comment=Real-time vinyl effects, parametric EQ and tube amplification for PipeWire
+Exec=vinyl-tone
+Icon=vinyl-tone
+Terminal=false
+Categories=AudioVideo;Audio;Mixer;
+StartupWMClass=vinyl-tone

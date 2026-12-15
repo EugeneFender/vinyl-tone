@@ -314,36 +314,7 @@ typedef struct {
     unsigned count;
 } Channel;
 
-static Channel channel(const AudioBufferList *list, unsigned index) {
-    for (unsigned i = 0; i < list->mNumberBuffers; i++) {
-        AudioBuffer buffer = list->mBuffers[i];
-        if (index < buffer.mNumberChannels && buffer.mData) {
-            unsigned frames = buffer.mDataByteSize / sizeof(float) / buffer.mNumberChannels;
-            if (frames) return (Channel){(float *)buffer.mData + index, buffer.mNumberChannels, frames};
-        }
-        if (index < buffer.mNumberChannels) break;
-        index -= buffer.mNumberChannels;
-    }
-    return (Channel){0};
-}
-
-OSStatus vinyl_io(AudioObjectID device, const AudioTimeStamp *now,
-                  const AudioBufferList *input, const AudioTimeStamp *input_time,
-                  AudioBufferList *output, const AudioTimeStamp *output_time, void *context) {
-    (void)device; (void)now; (void)input_time; (void)output_time;
-    VinylDSP *dsp = context;
-    for (unsigned i = 0; i < output->mNumberBuffers; i++) {
-        AudioBuffer buffer = output->mBuffers[i];
-        if (buffer.mData) memset(buffer.mData, 0, buffer.mDataByteSize);
-    }
-    Channel out_l = channel(output, 0), out_r = channel(output, 1);
-    if (!out_l.count) return noErr;
-
-    // The HAL appends the stereo subtap after the physical subdevice inputs.
-    unsigned channels = 0;
-    for (unsigned i = 0; i < input->mNumberBuffers; i++) channels += input->mBuffers[i].mNumberChannels;
-    Channel in_l = channel(input, channels > 1 ? channels - 2 : 0);
-    Channel in_r = channels > 1 ? channel(input, channels - 1) : in_l;
+static void process(VinylDSP *dsp, Channel in_l, Channel in_r, Channel out_l, Channel out_r) {
     apply_settings(dsp);
     float click_decay = 1 - 85 / (float)dsp->rate;
     for (unsigned i = 0; i < out_l.count; i++) {
@@ -382,9 +353,50 @@ OSStatus vinyl_io(AudioObjectID device, const AudioTimeStamp *now,
         dsp->cursor = (dsp->cursor + 1) & (DELAY_LENGTH - 1);
         if (dsp->fade_left && --dsp->fade_left == 0) dsp->active_eq ^= 1;
     }
+}
+
+void vinyl_process_stereo(VinylDSP *dsp, float *samples, unsigned frames) {
+    if (!dsp || !samples || !frames) return;
+    Channel left = {samples, 2, frames}, right = {samples + 1, 2, frames};
+    process(dsp, left, right, left, right);
+}
+
+#ifdef __APPLE__
+static Channel channel(const AudioBufferList *list, unsigned index) {
+    for (unsigned i = 0; i < list->mNumberBuffers; i++) {
+        AudioBuffer buffer = list->mBuffers[i];
+        if (index < buffer.mNumberChannels && buffer.mData) {
+            unsigned frames = buffer.mDataByteSize / sizeof(float) / buffer.mNumberChannels;
+            if (frames) return (Channel){(float *)buffer.mData + index, buffer.mNumberChannels, frames};
+        }
+        if (index < buffer.mNumberChannels) break;
+        index -= buffer.mNumberChannels;
+    }
+    return (Channel){0};
+}
+
+OSStatus vinyl_io(AudioObjectID device, const AudioTimeStamp *now,
+                  const AudioBufferList *input, const AudioTimeStamp *input_time,
+                  AudioBufferList *output, const AudioTimeStamp *output_time, void *context) {
+    (void)device; (void)now; (void)input_time; (void)output_time;
+    VinylDSP *dsp = context;
+    for (unsigned i = 0; i < output->mNumberBuffers; i++) {
+        AudioBuffer buffer = output->mBuffers[i];
+        if (buffer.mData) memset(buffer.mData, 0, buffer.mDataByteSize);
+    }
+    Channel out_l = channel(output, 0), out_r = channel(output, 1);
+    if (!out_l.count) return noErr;
+
+    // The HAL appends the stereo subtap after the physical subdevice inputs.
+    unsigned channels = 0;
+    for (unsigned i = 0; i < input->mNumberBuffers; i++) channels += input->mBuffers[i].mNumberChannels;
+    Channel in_l = channel(input, channels > 1 ? channels - 2 : 0);
+    Channel in_r = channels > 1 ? channel(input, channels - 1) : in_l;
+    process(dsp, in_l, in_r, out_l, out_r);
     return noErr;
 }
 
 OSStatus vinyl_register(AudioObjectID device, VinylDSP *dsp, AudioDeviceIOProcID *io_proc) {
     return AudioDeviceCreateIOProcID(device, vinyl_io, dsp, io_proc);
 }
+#endif

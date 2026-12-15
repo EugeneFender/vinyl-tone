@@ -1,0 +1,13 @@
+<RCC><qresource prefix="/">
+  <file alias="icon.png">../docs/assets/icon.png</file>
+  <file alias="wood.jpg">../Assets/Materials/walnut.jpg</file>
+  <file alias="1.jpg">../Assets/Chassis/single-ended.jpg</file>
+  <file alias="2.jpg">../Assets/Chassis/push-pull.jpg</file>
+  <file alias="3.jpg">../Assets/Chassis/chime.jpg</file>
+  <file alias="4.jpg">../Assets/Chassis/headroom.jpg</file>
+  <file alias="5.jpg">../Assets/Chassis/velvet.jpg</file>
+  <file alias="ru">../Assets/Localizations/ru.lproj/Localizable.strings</file>
+  <file alias="en">../Assets/Localizations/en.lproj/Localizable.strings</file>
+  <file alias="es">../Assets/Localizations/es.lproj/Localizable.strings</file>
+  <file alias="zh">../Assets/Localizations/zh-Hans.lproj/Localizable.strings</file>
+</qresource></RCC>
