@@ -2,15 +2,19 @@
 
 [Сайт](https://eugenefender.github.io/vinyl-tone/) · [English](README.md)
 
-[macOS 2.7.0 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.7.0/VinylTone-2.7.0.dmg) · [Android 0.6.0 · APK](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.6.0/VinylTone-0.6.0-android.apk)
-
-[Пробная версия Linux 0.2.0 · DEB, RPM и AppImage](linux/README.md) — x86-64, PipeWire, автоматический выбор GTK или Qt.
-
-В меню «Открыть музыку» выберите треки, папку с подпапками или плейлист M3U, M3U8 либо PLS. Очередь и системные медиакнопки MPRIS работают в GTK и Qt. Для локального воспроизведения нужен paplay.
+[macOS 2.7.0 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.7.0/VinylTone-2.7.0.dmg) · [Android 0.6.0 · APK](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.6.0/VinylTone-0.6.0-android.apk) · [Linux 0.2.1 · DEB / RPM / AppImage](https://github.com/EugeneFender/vinyl-tone/releases/tag/linux-v0.2.1)
 
 ## Управление звуком
 
 На Mac, Android и в тестовой сборке iOS подсвечена текущая половина переключателя. **Вкл** применяет эффекты, **Выкл** возвращает исходный звук без паузы. У эквалайзера и усилителя есть отдельные переключатели. Чтобы услышать вклад усилителя, оставьте общую обработку включённой и переключайте только **Выкл / Вкл** в блоке усилителя.
+
+## Linux · пробная версия x86-64
+
+[DEB](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.2.1/vinyl-tone_0.2.1_amd64.deb) · [RPM](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.2.1/vinyl-tone-0.2.1-1.x86_64.rpm) · [AppImage](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.2.1/VinylTone-0.2.1-x86_64.AppImage) · [SHA-256](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.2.1/SHA256SUMS) · [Linux README](https://github.com/EugeneFender/vinyl-tone/blob/linux-v0.2.1/linux/README.md)
+
+В поле «Источник» выберите «Системный звук» или приложение, в котором уже играет музыка. Укажите колонки или наушники и нажмите «Вкл». При выключении Vinyl Tone вернёт подключённые им приложения на прежние выходы. Чтобы слушать локальную музыку, нажмите «Открыть музыку» и выберите треки, папку с подпапками или плейлист M3U, M3U8 или PLS.
+
+Приложение автоматически выбирает GTK или Qt. Нужны glibc 2.36+, PipeWire 0.3.65+, менеджер сеанса (например, WirePlumber), pipewire-pulse, pactl и paplay. Установка и обновление RPM проверены в контейнере Fedora 45 с виртуальным аудиовыходом.
 
 ## iPhone и iPad · iOS и iPadOS 17+
 

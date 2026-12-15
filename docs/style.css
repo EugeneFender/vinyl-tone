@@ -191,7 +191,7 @@ p.steps { padding: 0; }
   #copy-command { margin-left: auto; }
 }
 
-.ios-link { flex-basis: 100%; font-size: .83rem; color: var(--accent); }
+.linux-link, .ios-link { font-size: .83rem; color: var(--accent); }
 .ios-preview { display: grid; grid-template-columns: minmax(0, 1fr) 34%; gap: 1.6rem; align-items: start; }
 .ios-preview h3 + p { margin-top: .35rem; }
 .ios-preview p + h3, .ios-preview .primary { margin-top: 1rem; }
@@ -200,3 +200,9 @@ p.steps { padding: 0; }
   .ios-preview { grid-template-columns: 1fr; }
   .ios-preview > a { width: min(65%, 14rem); justify-self: center; }
 }
+.linux-link { flex-basis: 100%; }
+.download .ios-link { margin-top: -.55rem; }
+.linux-install { display: grid; gap: .75rem; font-size: .92rem; }
+.linux-install p { margin: 0; }
+.linux-files { display: flex; flex-wrap: wrap; gap: .5rem; }
+.linux-files .primary { text-align: center; min-width: 4rem; }

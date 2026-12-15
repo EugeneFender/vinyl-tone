@@ -4,16 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f2ed">
-  <meta name="description" content="Виниловый эффект, пятиполосный эквалайзер и пять моделей усилителей. Скачать для Mac и Android или собрать для iPhone и iPad в Xcode." data-i18n-content="description">
-  <meta property="og:title" content="Vinyl Tone для macOS, Android и iOS" data-i18n-content="pageTitle">
-  <meta property="og:description" content="Виниловый эффект, пятиполосный эквалайзер и пять моделей усилителей. Скачать для Mac и Android или собрать для iPhone и iPad в Xcode." data-i18n-content="description">
+  <meta name="description" content="Виниловый эффект, пятиполосный эквалайзер и пять моделей усилителей. Скачать для Mac, Linux и Android или собрать для iPhone и iPad в Xcode." data-i18n-content="description">
+  <meta property="og:title" content="Vinyl Tone для macOS, Linux, Android и iOS" data-i18n-content="pageTitle">
+  <meta property="og:description" content="Виниловый эффект, пятиполосный эквалайзер и пять моделей усилителей. Скачать для Mac, Linux и Android или собрать для iPhone и iPad в Xcode." data-i18n-content="description">
   <meta property="og:image" content="https://eugenefender.github.io/vinyl-tone/assets/workspace.webp">
   <meta property="og:type" content="website">
   <link rel="canonical" href="https://eugenefender.github.io/vinyl-tone/">
   <link rel="icon" href="assets/icon.png" type="image/png">
-  <link rel="stylesheet" href="style.css?v=8">
-  <script src="site.js?v=13" type="module"></script>
-  <title>Vinyl Tone для macOS, Android и iOS</title>
+  <link rel="stylesheet" href="style.css?v=9">
+  <script src="site.js?v=15" type="module"></script>
+  <title>Vinyl Tone для macOS, Linux, Android и iOS</title>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="skip">К содержанию</a>
@@ -40,7 +40,7 @@
     <section class="hero" aria-labelledby="headline">
       <div class="hero-copy">
         <h1 id="headline">Vinyl Tone</h1>
-        <p class="intro" data-i18n="intro">Виниловое звучание для системного звука или одного приложения на Mac. На Android, iPhone и iPad слушайте музыку из файлов.</p>
+        <p class="intro" data-i18n="intro">Добавьте виниловое звучание одному приложению или всей системе на Mac и Linux. На Android, iPhone и iPad слушайте музыку из файлов.</p>
         <div class="download">
           <div>
             <strong>macOS 14.2+ · <span data-version>v2.7.0</span></strong>
@@ -55,6 +55,7 @@
             <a class="compatibility" href="#android" data-i18n="preview">Предварительная версия</a>
             <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.6.0/VinylTone-0.6.0-android.apk" data-i18n="apk">Скачать APK</a>
           </div>
+          <a class="linux-link" href="#linux"><strong>Linux</strong> · DEB / RPM / AppImage</a>
           <a class="ios-link" href="#ios" data-i18n="iosLink">iPhone и iPad · проект Xcode</a>
         </div>
       </div>
@@ -153,6 +154,26 @@
         </ol>
         <p class="note" data-i18n="signing">У версии 2.7.0 локальная подпись. macOS может заблокировать первый запуск.</p>
         <p class="note" data-i18n="intelNote">Сборка включает версию для Intel. Обработка звука на Intel Mac пока не проверена.</p>
+      </div>
+    </section>
+
+    <section class="section" id="linux" aria-labelledby="linux-title">
+      <div>
+        <h2 id="linux-title"><span data-i18n="installTitle">Установка</span> · Linux</h2>
+        <p class="note">x86-64 · v0.2.1 · <span data-i18n="preview">Предварительная версия</span></p>
+      </div>
+      <div class="section-body linux-install">
+        <div class="linux-files" role="group" aria-label="Пакеты для Linux" data-i18n-aria-label="linuxPackages">
+          <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.2.1/vinyl-tone_0.2.1_amd64.deb">DEB</a>
+          <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.2.1/vinyl-tone-0.2.1-1.x86_64.rpm">RPM</a>
+          <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.2.1/VinylTone-0.2.1-x86_64.AppImage">AppImage</a>
+        </div>
+        <p data-i18n="linuxSetup">Для Debian и Ubuntu выберите DEB, для Fedora — RPM. Чтобы запустить AppImage без установки, разрешите выполнение файла.</p>
+        <p data-i18n="linuxAudio">В поле «Источник» выберите «Системный звук» или приложение, в котором уже играет музыка. Укажите колонки или наушники и нажмите «Вкл». При выключении Vinyl Tone вернёт подключённые им приложения на прежние выходы.</p>
+        <p data-i18n="linuxMusic">Чтобы слушать локальную музыку, нажмите «Открыть музыку» и выберите треки, папку с подпапками или плейлист M3U, M3U8 или PLS.</p>
+        <p class="note" data-i18n="linuxUI">В KDE Plasma и LXQt приложение предпочитает Qt, в GNOME, Cinnamon, Xfce и MATE — GTK. Настройки звука общие.</p>
+        <p class="note">glibc 2.36+ · PipeWire 0.3.65+ · WirePlumber · pipewire-pulse · pactl · paplay</p>
+        <p class="note"><a href="https://github.com/EugeneFender/vinyl-tone/releases/tag/linux-v0.2.1">Linux 0.2.1</a> · <a href="https://github.com/EugeneFender/vinyl-tone/blob/linux-v0.2.1/linux/README.md">README</a> · <a href="https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.2.1/SHA256SUMS">SHA-256</a></p>
       </div>
     </section>
 
