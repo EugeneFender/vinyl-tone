@@ -2,7 +2,7 @@
 
 [Сайт](https://eugenefender.github.io/vinyl-tone/) · [English](README.md)
 
-[macOS 2.7.0 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.7.0/VinylTone-2.7.0.dmg) · [Android 0.6.0 · APK](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.6.0/VinylTone-0.6.0-android.apk) · [Linux 0.3.1 · DEB / RPM / AppImage](https://github.com/EugeneFender/vinyl-tone/releases/tag/linux-v0.3.1)
+[macOS 2.7.0 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.7.0/VinylTone-2.7.0.dmg) · [Android · исходники](https://github.com/EugeneFender/vinyl-tone/tree/feature/android-audio-lab/android) · [Linux 0.3.1 · DEB / RPM / AppImage](https://github.com/EugeneFender/vinyl-tone/releases/tag/linux-v0.3.1)
 
 ## Управление звуком
 
@@ -30,11 +30,7 @@
 
 Откройте отдельные треки, папку с подпапками или плейлист M3U, M3U8 или PLS. Для локальной музыки доступны все эффекты и обложки. Для совместимых сторонних плееров сохранены системный EQ и виниловый шум. Для синхронизации шума с паузой можно разрешить доступ к уведомлениям.
 
-Приостановлены захват аудио, маршрутизация через USB, компрессор, лимитер и показ названий и обложек сторонних треков.
-
-**Подписанный APK 0.6.0** · В этой версии перечисленных изменений ещё нет.
-
-[Релиз и контрольная сумма](https://github.com/EugeneFender/vinyl-tone/releases/tag/android-v0.6.0) · [Код Android](https://github.com/EugeneFender/vinyl-tone/tree/android-v0.6.0/android) · [Руководство](https://github.com/EugeneFender/vinyl-tone/blob/android-v0.6.0/android/README.md)
+Доступны только исходники. Скачайте всю ветку и откройте каталог android в Android Studio.
 
 ## macOS 14.2+
 
