@@ -10,6 +10,11 @@ typedef struct VinylDSP VinylDSP;
 
 VinylDSP *vinyl_create(double sample_rate);
 void vinyl_destroy(VinylDSP *dsp);
+// Call on the render queue before processing or after a seek. Mode 0/1/2
+// selects 33 1/3, 45 or 78 rpm. The music keeps its original tempo.
+void vinyl_locate(VinylDSP *dsp, unsigned mode, unsigned pickup, float wear,
+                  unsigned pressing, double elapsed, double duration);
+double vinyl_turn(const VinylDSP *dsp);
 #define VINYL_EQ_BANDS 5
 
 typedef struct {
