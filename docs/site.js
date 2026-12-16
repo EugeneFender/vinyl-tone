@@ -1,4 +1,4 @@
-import { translations } from './languages.js?v=9';
+import { translations } from './languages.js?v=13';
 
 const languageSelect = document.querySelector('#language');
 const defaultTitle = document.title;
@@ -40,6 +40,7 @@ function preferredLanguage() {
 
 function renderLanguage(language) {
   locale = language;
+  document.querySelector('#copy-result').textContent = '';
   const strings = translations[locale];
   document.documentElement.lang = locale;
   document.title = strings.pageTitle ?? defaultTitle;
@@ -91,7 +92,7 @@ async function updateDownload() {
     versionLabel.textContent = tag;
     for (const link of document.querySelectorAll('[data-download]')) link.href = url;
   } catch {
-    // The plain GitHub latest-release link still works when the API is unavailable.
+    // The versioned DMG link still works when the API is unavailable.
   }
 }
 
@@ -108,3 +109,24 @@ for (const button of viewButtons) {
   });
 }
 views.hidden = false;
+
+const command = document.querySelector('#install-command');
+const copy = document.querySelector('#copy-command');
+const result = document.querySelector('#copy-result');
+let feedbackTimer;
+copy.hidden = false;
+copy.addEventListener('click', async () => {
+  clearTimeout(feedbackTimer);
+  try {
+    await navigator.clipboard.writeText(command.textContent);
+    result.textContent = translations[locale].copied;
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(command);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    result.textContent = translations[locale].copyManual;
+  }
+  feedbackTimer = setTimeout(() => { result.textContent = ''; }, 4500);
+});

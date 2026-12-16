@@ -1,0 +1,27 @@
+apply plugin: 'com.android.application'
+
+android {
+    sourceSets.main.assets.srcDirs = ['src/main/assets','../../Assets/Chassis','../../Assets/Materials']
+    namespace 'app.vinyltone.lab'
+    compileSdk = 37
+    defaultConfig {
+        applicationId = 'app.vinyltone.lab'
+        testInstrumentationRunner = 'app.vinyltone.check.AudioCheck'
+        minSdk = 29
+        targetSdk 36
+        versionCode 8
+        versionName "0.7.1"
+        ndk { abiFilters 'arm64-v8a', 'x86_64' }
+    }
+    def prebuilt = System.getenv('VINYL_JNI_DIR')
+    if (prebuilt) {
+        ['arm64-v8a','x86_64'].each { abi ->
+            if (!file("$prebuilt/$abi/libvinyltone.so").isFile()) throw new GradleException("Missing JNI for $abi")
+        }
+        sourceSets.main.jniLibs.srcDirs = [file(prebuilt)]
+    } else {
+        ndkVersion '28.2.13676358'
+        if (System.getenv('VINYL_NDK')) ndkPath System.getenv('VINYL_NDK')
+        externalNativeBuild { ndkBuild { path file('src/main/jni/Android.mk') } }
+    }
+}

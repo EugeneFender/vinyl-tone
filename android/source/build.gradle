@@ -1,0 +1,12 @@
+apply plugin: 'com.android.application'
+android {
+    namespace 'app.vinyltone.source'
+    compileSdk = 37
+    defaultConfig {
+        applicationId 'app.vinyltone.source'
+        minSdk 29
+        targetSdk 36
+        versionCode 1
+        versionName '0.1-test'
+    }
+}

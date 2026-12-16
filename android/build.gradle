@@ -1,0 +1,6 @@
+buildscript {
+    repositories { google()
+        if (System.getenv('GITHUB_ACTIONS')) maven { url = uri('https://maven-central.storage-download.googleapis.com/maven2/') }
+        mavenCentral() }
+    dependencies { classpath 'com.android.tools.build:gradle:9.4.1' }
+}

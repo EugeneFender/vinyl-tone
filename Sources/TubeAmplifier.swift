@@ -95,7 +95,7 @@ struct AmplifierStrip: View {
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
             .help(strings[.ampOpen])
-            BypassKey(settings: $settings, skin: skin, strings: strings)
+            AmplifierSwitch(settings: $settings, skin: skin, strings: strings)
         }
         .padding(.horizontal, 9)
         .padding(.vertical, 6)
@@ -129,7 +129,7 @@ struct AmplifierEditor: View {
                     .font(.system(size: embedded ? 17 : 22, weight: .semibold))
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
-                BypassKey(settings: $settings, skin: skin, strings: strings)
+                AmplifierSwitch(settings: $settings, skin: skin, strings: strings)
             }
 
             TubeLighting(presentation: presentation) { glow in
@@ -192,26 +192,16 @@ struct AmplifierEditor: View {
     }
 }
 
-private struct BypassKey: View {
+private struct AmplifierSwitch: View {
     @Binding var settings: TubeSettings
     let skin: StudioSkin
     let strings: AppStrings
 
     var body: some View {
-        Button {
-            settings.enabled.toggle()
-        } label: {
-            Label(strings[settings.enabled ? .ampInChain : .ampBypassed],
-                  systemImage: settings.enabled ? "powerplug.fill" : "powerplug")
-                .font(.system(size: 10, weight: .semibold))
-                .lineLimit(1)
-                .padding(.horizontal, 7)
-                .frame(minHeight: 23)
+        PowerSwitch(skin: skin, strings: strings, subject: .ampTitle, enabled: settings.enabled) {
+            settings.enabled = $0
         }
-        .buttonStyle(DeckKeyStyle(skin: skin, active: settings.enabled))
         .help(strings[settings.enabled ? .ampBypassAction : .ampInsertAction])
-        .accessibilityLabel(strings[settings.enabled ? .ampBypassAction : .ampInsertAction])
-        .accessibilityValue(strings[settings.enabled ? .ampInChain : .ampBypassed])
     }
 }
 

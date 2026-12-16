@@ -133,8 +133,7 @@ enum TextKey: String, CaseIterable {
     case eqDone
     case ampTitle
     case ampOpen
-    case ampInChain
-    case ampBypassed
+    case processing, amp, demo, file
     case ampBypassAction
     case ampInsertAction
     case ampDrive

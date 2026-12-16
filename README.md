@@ -2,13 +2,49 @@
 
 [Website](https://eugenefender.github.io/vinyl-tone/) · [Русский](README.ru.md)
 
+[macOS 2.7.0 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.7.0/VinylTone-2.7.0.dmg) · [Android 0.6.0 · APK](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.6.0/VinylTone-0.6.0-android.apk) · [Linux 0.3.1 · DEB / RPM / AppImage](https://github.com/EugeneFender/vinyl-tone/releases/tag/linux-v0.3.1)
+
+## Sound controls
+
+On Mac, Android and the iOS test build, the highlighted segment shows the current setting. **On** applies the effects. **Off** restores the original sound without pausing playback. The EQ and amplifier have independent switches. To hear what the amplifier adds, leave processing on and switch only the amplifier off and on.
+
+## Linux · x86-64 preview
+
+[DEB](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.3.1/vinyl-tone_0.3.1_amd64.deb) · [RPM](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.3.1/vinyl-tone-0.3.1-1.x86_64.rpm) · [AppImage](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.3.1/VinylTone-0.3.1-x86_64.AppImage) · [SHA-256](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.3.1/SHA256SUMS) · [Linux README](https://github.com/EugeneFender/vinyl-tone/blob/linux-v0.3.1/linux/README.md)
+
+Choose from five skins and 17 record finishes. In 3D, drag to rotate the camera and scroll to zoom in. When available, album art appears on the record label and sleeve. [Linux room preview, 10 seconds](https://eugenefender.github.io/vinyl-tone/#linux)
+
+Under Source, choose System Audio or an app that’s playing music. Select your speakers or headphones and click On. Off restores the previous outputs for apps connected by Vinyl Tone. For local playback, use Open music to queue tracks, a folder with its subfolders, or an M3U, M3U8 or PLS playlist.
+
+The app selects GTK or Qt automatically. Requires glibc 2.36+, PipeWire 0.3.65+, a session manager such as WirePlumber, pipewire-pulse, pactl and paplay. Graphics require Cairo and GdkPixbuf. HTTPS artwork uses curl.
+
+## iPhone and iPad · iOS and iPadOS 17+
+
+[Xcode project and setup guide in Russian](https://github.com/EugeneFender/vinyl-tone/tree/feature/ios-player/ios) · 0.4.5 · In development
+
+Build both targets in Xcode on a Mac using the same signing team. Choose tracks, a folder or an M3U, M3U8 or PLS playlist and control playback from the Lock Screen. System Audio plays a separate layer of vinyl noise. Apple Music controls require permission. Track details and artwork appear only for local music. The bundled AUv3 plug-in processes a stereo track in a compatible host.
+
+## Android 10+
+
+**[0.7.1 source and build instructions](https://github.com/EugeneFender/vinyl-tone/tree/feature/android-audio-lab/android)** · In development
+
+Open individual tracks, folders with subfolders or M3U, M3U8 and PLS playlists. Local music supports all effects and artwork. Compatible external players retain system EQ and vinyl noise. Optional notification access lets the noise follow playback and pause.
+
+Audio capture, USB routing, compression, limiting and external track details and artwork are suspended.
+
+**Signed APK 0.6.0** · This earlier build does not include the changes above.
+
+[Release notes and SHA-256](https://github.com/EugeneFender/vinyl-tone/releases/tag/android-v0.6.0) · [Android source](https://github.com/EugeneFender/vinyl-tone/tree/android-v0.6.0/android) · [Guide in Russian](https://github.com/EugeneFender/vinyl-tone/blob/android-v0.6.0/android/README.md)
+
+## macOS 14.2+
+
 Vinyl Tone is a native macOS app that gives system audio or a single app the sound of a record. It applies the effect in real time through the current audio output.
 
 - Three vinyl presets with adjustable coloration and record noise, plus a five-band parametric equalizer.
 - A textured turntable with machined controls, a stylus that lands after spin-up and follows the grooves, and support for Reduce Motion.
 - A Now Playing panel for the active macOS media session, independent of the selected audio source. Cover art appears in the panel, on the spinning record and on a sleeve behind the turntable in 3D when the player supplies it.
 - A live language switcher for English, Russian, Spanish and Simplified Chinese, plus built-in help.
-- Five optional tube amplifier voicings with saturation control and bypass.
+- Five optional tube amplifier voicings with saturation and an On/Off switch.
 - Five interface skins with distinct controls, finishes and tonearms.
 
 Drag the cartridge onto the record to start processing, or back to its rest to stop. Click the record to change its color. Right-click to choose from 17 finishes, including liquid vinyl, marble and a picture disc with the current cover art. Press ⌘3 for 3D view. Drag to change the camera angle. Point at a detail and zoom in with the scroll wheel or spread two fingers on the trackpad. Press Esc to return to the controls.
@@ -17,10 +53,24 @@ With processing and the tube stage enabled, the tubes respond to the output sign
 
 ## Install and use
 
-1. Open `Vinyl Tone.dmg` and drag the app to **Applications**.
-2. Choose **System Audio** or a running app under **Source**.
-3. Click **Enable** and allow macOS to record system audio. Start playback in the selected source.
-4. Press **⌘P** or click **Disable** to return to regular playback.
+Install from the [Vinyl Tone Homebrew tap](https://github.com/EugeneFender/homebrew-tap).
+
+```sh
+brew install --cask eugenefender/tap/vinyl-tone
+```
+
+To update a Homebrew installation, run
+
+```sh
+brew update
+brew upgrade --cask eugenefender/tap/vinyl-tone
+```
+
+Alternatively, open the [macOS DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.7.0/VinylTone-2.7.0.dmg) and drag Vinyl Tone to **Applications**. Choose one installation method. The current build uses an ad hoc signature, so macOS may block the first launch.
+
+1. Choose **System Audio** or a running app under **Source**.
+2. Click **On** and allow macOS to record system audio. Start playback in the selected source.
+3. Press **⌘P** or click **Off** to return to regular playback.
 
 Use the palette to switch skins. Use the globe beside the power button to change the interface language. Click **?** or choose **Help → Vinyl Tone Help** for the getting-started guide and troubleshooting. **Audio Access** opens the recording permission settings.
 
@@ -40,7 +90,7 @@ Open the equalizer by clicking its graph or the adjustment button. Each of the f
 
 ## Tube Amplifier
 
-Click the tube amplifier strip below the record to open its controls. Select a model, adjust **Saturation**, and use the strip’s plug button to insert or bypass the stage. The stage runs after Vinyl and EQ. If audio processing is off, the selected stage takes effect when processing is enabled again.
+Click the tube amplifier strip below the record to open its controls. Select a model, adjust **Saturation**, and switch the amplifier off and on to compare the sound with and without the amplifier. The stage runs after Vinyl and EQ. If audio processing is off, the selected stage takes effect when processing is enabled again.
 
 Each model has an original photo-realistic chassis with individually illuminated filaments and animated reflections. The tubes warm up and gently flicker while that stage is in the active chain, then fade as it cools. The glow is visual and follows the macOS Reduce Motion preference.
 
@@ -52,7 +102,7 @@ Each model has an original photo-realistic chassis with individually illuminated
 | 6L6 Reserve | Full bass with a slight treble lift. Light compression preserves drum attacks. |
 | 6V6 Velvet | Forward mids and smooth highs. Fast compression rounds off peaks and asymmetric saturation adds even harmonics. |
 
-These voicings are modeled after selected circuit characteristics. The DSP includes 2× oversampling of the nonlinear stage, DC removal, and short crossfades when switching or bypassing models.
+These voicings are modeled after selected circuit characteristics. The DSP includes 2× oversampling of the nonlinear stage, DC removal, and short crossfades when changing models or turning the amplifier off.
 
 ## Interface skins
 

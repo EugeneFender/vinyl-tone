@@ -71,62 +71,48 @@ struct DeckKeyStyle: ButtonStyle {
     }
 }
 
-struct DeckPowerLabel: View {
+/// The highlighted half always describes the current state.
+struct PowerSwitch: View {
     let skin: StudioSkin
+    let strings: AppStrings
+    var subject: TextKey = .processing
     let enabled: Bool
-    let title: String
+    let change: (Bool) -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
-            switch skin {
-            case .studio:
-                Image(systemName: "power")
-            case .graphite:
-                indicator(inactive: Color(rgb: 0x3c5552), square: true)
-                Image(systemName: enabled ? "stop.fill" : "play.fill")
-                    .font(.system(size: 9))
-            case .porcelain:
-                Capsule()
-                    .fill(enabled ? .white.opacity(0.40) : .black.opacity(0.20))
-                    .overlay(alignment: enabled ? .trailing : .leading) {
-                        Circle().fill(.white).frame(width: 9, height: 9).padding(2)
-                    }
-                    .frame(width: 23, height: 13)
-            case .chrome:
-                indicator(inactive: Color(rgb: 0x983a35), square: false)
-                Image(systemName: enabled ? "stop.fill" : "play.fill")
-                    .font(.system(size: 9))
-            case .walnut:
-                RoundedRectangle(cornerRadius: 3)
-                    .fill(Color(rgb: 0x221710))
-                    .frame(width: 21, height: 15)
-                    .overlay(alignment: enabled ? .trailing : .leading) {
-                        RoundedRectangle(cornerRadius: 2)
-                            .fill(LinearGradient(colors: [Color(rgb: 0xe0c396), Color(rgb: 0x8e6a43)],
-                                                 startPoint: .top, endPoint: .bottom))
-                            .frame(width: 10, height: 11)
-                            .padding(2)
-                    }
-            }
-            Text(title)
-                .lineLimit(1)
+        HStack(spacing: 0) {
+            segment(false)
+            segment(true)
         }
-        .font(.system(size: 12, weight: .semibold))
-        .frame(minWidth: 118)
-        .padding(.horizontal, 8)
-        .frame(height: 36)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title)
+        .padding(3)
+        .background(Color(rgb: 0x25272a), in: Capsule())
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(strings[subject])
     }
 
-    private func indicator(inactive: Color, square: Bool) -> some View {
-        RoundedRectangle(cornerRadius: square ? 1 : 4)
-            .fill(RadialGradient(colors: [enabled ? .white : inactive, enabled ? skin.palette.accent : .black.opacity(0.7)],
-                                 center: .topLeading, startRadius: 0, endRadius: 7))
-            .frame(width: 7, height: 7)
-            .overlay(RoundedRectangle(cornerRadius: square ? 1 : 4).strokeBorder(.black.opacity(0.35), lineWidth: 0.7))
-            .shadow(color: enabled ? skin.palette.accent.opacity(0.82) : .clear, radius: 4)
-            .accessibilityHidden(true)
+    private func segment(_ on: Bool) -> some View {
+        let selected = enabled == on
+        let label = strings[on ? .enable : .disable]
+        #if os(macOS)
+        let height: CGFloat = subject == .processing ? 30 : 22
+        #else
+        let height: CGFloat = 44
+        #endif
+        return Button {
+            if !selected { change(on) }
+        } label: {
+            Text(label)
+                .font(.system(size: 13, weight: .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(width: 61, height: height)
+                .foregroundStyle(selected ? (on ? skin.palette.onButton : Color.white) : Color(rgb: 0xc3c5c9))
+                .background(selected ? (on ? skin.palette.button : Color(rgb: 0x54575d)) : Color.clear, in: Capsule())
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(strings[subject] + ", " + label)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
