@@ -186,3 +186,9 @@
 "routeReady" = "已就绪 · 请播放音乐";
 "routeSilent" = "已连接 · 静音";
 "routeFailed" = "请检查音频路由";
+"recordShelf" = "收藏";
+"storeRecord" = "将队列保存为唱片…";
+"removeRecord" = "从收藏中移除";
+"recordWear" = "磨损";
+"recordError" = "请检查名称和写入权限";
+"cancelRecord" = "取消";

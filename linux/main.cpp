@@ -1,6 +1,6 @@
 #include "theme.h"
 #include "sources.h"
-#include "music.h"
+#include "shelf.h"
 #include "help.h"
 #include <cstring>
 #include "deck.h"
@@ -169,6 +169,7 @@ class Studio : public QWidget {
         int index=model->currentIndex()+1;
         visual.model=std::max(0,index-1);
         ampImage->update();room->update();
+        audio_disc(audio,visual.rpm,visual.pickup,visual.wear);
         audio_set(audio,power->on,profile->currentIndex(),color->value()/100.f,noise->value()/100.f,
                   eq->on?bands:nullptr,amp->on?index:0,drive->value()/100.f);
         curve->setEnabled(eq->on);
@@ -226,6 +227,7 @@ class Studio : public QWidget {
         double before=visual.arm;
         auto prior=visual.art;
         if(visual.tick(std::min(.1,elapsed.restart()/1000.),state==2,power->on,amp->on,std::max(levels[2],levels[3]))){
+            if(state==2 && power->on)visual.angle=audio_turn(audio)*6.283185307179586;
             if(room->isVisible())room->update();
             else {
                 if(before!=visual.arm || state==2 || prior!=visual.art || visual.disc==7)deck->update();
@@ -240,6 +242,9 @@ class Studio : public QWidget {
         settings.setValue("color",color->value());
         settings.setValue("drive",drive->value());
         settings.setValue("noise",noise->value());
+        settings.setValue("rpm",visual.rpm);
+        settings.setValue("pickup",visual.pickup);
+        settings.setValue("wear",visual.wear);
         settings.setValue("profile",profile->currentIndex());
         settings.setValue("model",model->currentIndex());
         settings.setValue("power",power->on);
@@ -397,6 +402,47 @@ class Studio : public QWidget {
         connect(menu,&QMenu::aboutToShow,this,[this,list,stop]{
             list->setEnabled(tracks.active());stop->setEnabled(tracks.active());
         });
+        auto collection=menu->addMenu(t("recordShelf"));
+        connect(collection,&QMenu::aboutToShow,this,[this,collection]{
+            collection->clear();
+            collection->addAction(t("storeRecord"),this,[this]{
+                if(!tracks.active())return;
+                auto files=tracks.files();
+                bool ok=false;
+                auto name=QInputDialog::getText(this,t("recordShelf"),t("storeRecord"),QLineEdit::Normal,
+                    QString::fromStdString(files.front().stem().string()),&ok).trimmed();
+                if(ok && !shelf::update({name.toStdString(),files,visual.rpm,visual.pickup,visual.wear}))
+                    QMessageBox::warning(this,t("recordShelf"),t("recordError"));
+            })->setEnabled(tracks.active());
+            for(auto &r:shelf::records()){
+                auto sub=collection->addMenu(QString::fromStdString(r.title).replace("&","&&"));
+                for(int i=0;i<(r.files.size()>1?2:1);i++){
+                    sub->addAction(i?"B":"A",this,[this,r,i]{
+                        visual.rpm=r.rpm;visual.pickup=r.pickup;visual.wear=r.wear;
+                        configure();tracks.open(music::Tracks,r.side(i));nowPlaying();
+                    });
+                }
+                sub->addAction(t("removeRecord"),this,[this,r]{
+                    if(!shelf::update({r.title,{},0,0,0}))QMessageBox::warning(this,t("recordShelf"),t("recordError"));
+                });
+            }
+        });
+        auto options=[this,menu](QString title,auto &labels,int &value,bool wear=false){
+            auto sub=menu->addMenu(title);
+            connect(sub,&QMenu::aboutToShow,this,[this,sub,&labels,&value,wear]{
+                sub->clear();
+                int i=0;
+                for(auto label:labels){
+                    int n=wear?shelf::wearValues[i]:i;
+                    auto item=sub->addAction(label,this,[this,&value,n]{value=n;configure();});
+                    item->setCheckable(true);item->setChecked(value==n);
+                    ++i;
+                }
+            });
+        };
+        options("RPM",shelf::speeds,visual.rpm);
+        options("MM / MC",shelf::pickups,visual.pickup);
+        options(t("recordWear"),shelf::wears,visual.wear,true);
         openMusic->setMenu(menu);
         row->addWidget(openMusic);
     }
@@ -429,6 +475,9 @@ class Studio : public QWidget {
 public:
     Studio(){
         visual.disc=std::clamp(settings.value("pressing",0).toInt(),0,16);
+        visual.rpm=std::clamp(settings.value("rpm",0).toInt(),0,2);
+        visual.pickup=std::clamp(settings.value("pickup",1).toInt(),0,2);
+        visual.wear=std::clamp(settings.value("wear",28).toInt(),0,100);
         visual.skin=std::clamp(settings.value("skin",0).toInt(),0,4);
         applySkin(*qApp,visual.skin);
         setWindowTitle("Vinyl Tone");

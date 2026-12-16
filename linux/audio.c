@@ -18,6 +18,9 @@ struct Audio {
     struct spa_hook sink_hook, output_hook, core_hook;
     struct Router *router;
     VinylDSP *dsp;
+    atomic_uint disc,turn;
+    unsigned applied;
+    double elapsed;
     atomic_bool enabled, failed;
     atomic_int input_state, output_state;
     _Atomic float peaks[4];
@@ -91,7 +94,16 @@ static void play(void *data) {
             atomic_store_explicit(&a->read,r+count,memory_order_release);
             bool wet=atomic_load(&a->enabled);
             for(int pass=0;pass<2;pass++){
-                if(pass && wet)vinyl_process_stereo(a->dsp,pcm,count);
+                if(pass && wet){
+                    unsigned disc=atomic_load(&a->disc);
+                    if(disc!=a->applied){
+                        vinyl_locate(a->dsp,disc&3,(disc>>2)&3,(disc>>4)*.01f,0,a->elapsed,0);
+                        a->applied=disc;
+                    }
+                    vinyl_process_stereo(a->dsp,pcm,count);
+                    a->elapsed+=count/48000.;
+                    atomic_store(&a->turn,(unsigned)(vinyl_turn(a->dsp)*1000000));
+                }
                 float l=0,rpeak=0;
                 for(unsigned i=0;i<count;i++){
                     l=fmaxf(l,fabsf(pcm[i*2]));
@@ -155,6 +167,9 @@ Audio *audio_open(const char *target) {
     pw_init(NULL, NULL);
     Audio *a = calloc(1, sizeof(*a));
     if (!a) return NULL;
+    atomic_init(&a->disc,0);
+    atomic_init(&a->turn,0);
+    a->applied=~0u;
     atomic_init(&a->enabled, false);
     atomic_init(&a->failed, false);
     atomic_init(&a->input_state, 0);
@@ -234,6 +249,12 @@ int audio_status(Audio *a) {
     return last && now_ms()-last<500 ? 2:1;
 }
 
+double audio_turn(Audio *a){
+    return a?atomic_load(&a->turn)/1000000.0:0;
+}
+void audio_disc(Audio *a,int rpm,int pickup,int wear){
+    if(a)atomic_store(&a->disc,(unsigned)(rpm | pickup<<2 | wear<<4));
+}
 void audio_set(Audio *a, bool enabled, int profile, float color, float noise,
                const VinylEQBand *bands, unsigned tube, float drive) {
     if (!a) return;

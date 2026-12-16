@@ -186,3 +186,9 @@
 "routeReady" = "Listo · Reproduce música";
 "routeSilent" = "Conectado · Silencio";
 "routeFailed" = "Revisa la salida de audio";
+"recordShelf" = "Colección";
+"storeRecord" = "Guardar cola como disco…";
+"removeRecord" = "Quitar de la colección";
+"recordWear" = "Desgaste";
+"recordError" = "Comprueba el nombre y los permisos";
+"cancelRecord" = "Cancelar";

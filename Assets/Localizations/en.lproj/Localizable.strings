@@ -186,3 +186,9 @@
 "routeReady" = "Ready · Start playback";
 "routeSilent" = "Connected · Silence";
 "routeFailed" = "Check audio routing";
+"recordShelf" = "Collection";
+"storeRecord" = "Save queue as record…";
+"removeRecord" = "Remove from collection";
+"recordWear" = "Wear";
+"recordError" = "Check the record name and write permissions";
+"cancelRecord" = "Cancel";

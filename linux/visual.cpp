@@ -447,7 +447,7 @@ bool Visual::tick(double dt,bool playing,bool power,bool tubes,double peak){
     time+=dt;
     double before=arm,oldHeat=heat;
     arm=clamp(arm+(power?1:-1)*dt*2.1,0.,1.);
-    if(playing)angle=fmod(angle+dt*tau*5/9,tau);
+    if(playing)angle=fmod(angle+dt*tau*(rpm==2?1.3:rpm==1?.75:5./9),tau);
     heat+=((power && tubes?1.:0.)-heat)*(1-exp(-dt*(power && tubes?1.1:.62)));
     level+=(clamp(sqrt(max(0.,peak)),0.,1.)-level)*(1-exp(-dt*(peak>level?26:6)));
     return pollArt() || disc==7 || playing || before!=arm || oldHeat>.002 || heat>.002 || level>.005;

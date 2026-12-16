@@ -1,7 +1,8 @@
+#include <functional>
 #include "player.h"
 #include "theme.h"
 #include "sources.h"
-#include "music.h"
+#include "shelf.h"
 #include "session.h"
 #include "presets.h"
 #include "help.h"
@@ -72,6 +73,7 @@ static void configure(){
     int n=indexOf(model);
     visual.model=std::max(0,n);
     gtk_widget_queue_draw(ampImage);
+    audio_disc(audio,visual.rpm,visual.pickup,visual.wear);
     audio_set(audio,on(power),indexOf(profile),percent(color)/100.f,percent(noise)/100.f,
               on(eq)?bands:nullptr,on(amp)?n+1:0,percent(drive)/100.f);
     gtk_widget_set_sensitive(drive,on(amp));
@@ -336,6 +338,7 @@ static gboolean tick(gpointer){
     double before=visual.arm;
     auto prior=visual.art;
     if(visual.tick(dt,s==2,on(power),on(amp),std::max(peaks[2],peaks[3]))){
+        if(s==2 && on(power))visual.angle=audio_turn(audio)*6.283185307179586;
         if(gtk_widget_get_visible(room))gtk_widget_queue_draw(room);
         else {
             if(before!=visual.arm || s==2 || prior!=visual.art || visual.disc==7)gtk_widget_queue_draw(deck);
@@ -404,6 +407,72 @@ static void showQueue(W,gpointer){
     gtk_widget_destroy(dialog);
     media(nullptr);
 }
+static W menuEntry(W parent,const char *title,std::function<void()> action={}){
+    W item=gtk_menu_item_new_with_label(title);
+    gtk_menu_shell_append(GTK_MENU_SHELL(parent),item);
+    using Action=std::function<void()>;
+    if(action)g_signal_connect_data(item,"activate",G_CALLBACK(+[](W,gpointer p){
+        auto callback=*static_cast<Action*>(p);
+        callback();
+    }),new Action(std::move(action)),+[](gpointer p,GClosure*){delete static_cast<Action*>(p);},G_CONNECT_DEFAULT);
+    return item;
+}
+static W submenu(W menu,const char *name){
+    W sub=gtk_menu_new();
+    gtk_menu_item_set_submenu(GTK_MENU_ITEM(menuEntry(menu,name)),sub);
+    return sub;
+}
+static void updateShelf(shelf::Record r){
+    if(shelf::update(r))return;
+    W dialog=gtk_message_dialog_new(GTK_WINDOW(window),GTK_DIALOG_MODAL,GTK_MESSAGE_ERROR,GTK_BUTTONS_CLOSE,"%s",t("recordError"));
+    gtk_dialog_run(GTK_DIALOG(dialog));gtk_widget_destroy(dialog);
+}
+static void fillShelf(W menu,gpointer){
+    GList *children=gtk_container_get_children(GTK_CONTAINER(menu));
+    for(auto p=children;p;p=p->next)gtk_widget_destroy(GTK_WIDGET(p->data));
+    g_list_free(children);
+    W save=menuEntry(menu,t("storeRecord"),[]{
+        if(!tracks.active())return;
+        W dialog=gtk_dialog_new_with_buttons(t("storeRecord"),GTK_WINDOW(window),GTK_DIALOG_MODAL,
+            t("cancelRecord"),GTK_RESPONSE_CANCEL,"OK",GTK_RESPONSE_OK,nullptr);
+        W entry=gtk_entry_new();
+        gtk_entry_set_text(GTK_ENTRY(entry),tracks.files().front().stem().c_str());
+        gtk_container_add(GTK_CONTAINER(gtk_dialog_get_content_area(GTK_DIALOG(dialog))),entry);
+        gtk_widget_show_all(dialog);
+        auto record=shelf::Record{"",tracks.files(),visual.rpm,visual.pickup,visual.wear};
+        if(gtk_dialog_run(GTK_DIALOG(dialog))==GTK_RESPONSE_OK){
+            record.title=gtk_entry_get_text(GTK_ENTRY(entry));updateShelf(record);
+        }
+        gtk_widget_destroy(dialog);
+    });
+    gtk_widget_set_sensitive(save,tracks.active());
+    for(auto &r:shelf::records()){
+        W sub=submenu(menu,r.title.c_str());
+        for(int i=0;i<(r.files.size()>1?2:1);i++)
+            menuEntry(sub,i?"B":"A",[r,i]{
+                visual.rpm=r.rpm;visual.pickup=r.pickup;visual.wear=r.wear;
+                configure();tracks.open(music::Tracks,r.side(i));media(nullptr);
+            });
+        menuEntry(sub,t("removeRecord"),[r]{updateShelf({r.title,{},0,0,0});});
+    }
+    gtk_container_foreach(GTK_CONTAINER(menu),+[](W w,gpointer){gtk_widget_show_all(w);},nullptr);
+}
+static void addDiscMenus(W menu){
+    W collection=submenu(menu,t("recordShelf"));
+    g_signal_connect(collection,"show",G_CALLBACK(fillShelf),nullptr);
+    auto options=[menu](const char *title,auto &labels,int &value,bool wear=false){
+        W sub=submenu(menu,title);
+        int i=0;
+        for(auto label:labels){
+            int n=wear?shelf::wearValues[i]:i;
+            menuEntry(sub,label,[&value,n]{value=n;configure();});
+            ++i;
+        }
+    };
+    options("RPM",shelf::speeds,visual.rpm);
+    options("MM / MC",shelf::pickups,visual.pickup);
+    options(t("recordWear"),shelf::wears,visual.wear,true);
+}
 static void musicMenu(W row){
     openMusic=add(row,gtk_menu_button_new());
     gtk_button_set_label(GTK_BUTTON(openMusic),t("openMusic"));
@@ -422,6 +491,7 @@ static void musicMenu(W row){
         }
         i++;
     }
+    addDiscMenus(menu);
     gtk_widget_show_all(menu);
     gtk_menu_button_set_popup(GTK_MENU_BUTTON(openMusic),menu);
 }
@@ -623,6 +693,9 @@ int main(int argc,char **argv){
         if(pos!=string::npos && line.size()>=pos+7)words[line.substr(1,pos-1)]=line.substr(pos+5,line.size()-pos-7);
     }
     visual.disc=number("pressing",0,16);
+    visual.rpm=number("rpm",0,2);
+    visual.pickup=number("pickup",1,2);
+    visual.wear=number("wear",28,100);
     visual.skin=number("skin",0,4);
     applySkin();
     build();refresh();tick(nullptr);media(nullptr);
@@ -640,6 +713,9 @@ int main(int argc,char **argv){
     audio_close(audio);
     if(auto id=gtk_combo_box_get_active_id(GTK_COMBO_BOX(source)))put("source",id);
     put("power",on(power)?"true":"false");put("eq",on(eq)?"true":"false");put("amp",on(amp)?"true":"false");
+    put("rpm",std::to_string(visual.rpm));
+    put("pickup",std::to_string(visual.pickup));
+    put("wear",std::to_string(visual.wear));
     put("profile",std::to_string(indexOf(profile)));put("model",std::to_string(indexOf(model)));
     put("skin",std::to_string(visual.skin));
     put("pressing",std::to_string(visual.disc));put("color",std::to_string(percent(color)));
