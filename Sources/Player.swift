@@ -38,9 +38,26 @@ final class Player: ObservableObject {
     @Published var settings = VinylSettings() {
         didSet {
             saveSettings()
-            let snapshot = settings
-            queue.async { [engine] in engine.configure(snapshot) }
+            configureSound()
         }
+    }
+
+    @Published var equalizerOn = true {
+        didSet {
+            defaults.set(equalizerOn, forKey: "equalizerOn")
+            configureSound()
+        }
+    }
+    private var audibleSettings: VinylSettings {
+        var result = settings
+        if !equalizerOn {
+            for index in result.bands.indices { result.bands[index].enabled = false }
+        }
+        return result
+    }
+    private func configureSound() {
+        let snapshot = audibleSettings
+        queue.async { [engine] in engine.configure(snapshot) }
     }
 
     private let engine = AudioEngine()
@@ -60,6 +77,7 @@ final class Player: ObservableObject {
                             pid: nil, bundleID: nil, path: nil)
         }
         settings = VinylSettings.load(from: defaults)
+        equalizerOn = defaults.object(forKey: "equalizerOn") as? Bool ?? true
         let timer = Timer(timeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
@@ -94,6 +112,7 @@ final class Player: ObservableObject {
 
     func useEqualizerPreset(_ preset: EQPreset) {
         settings.bands = preset.bands
+        if !equalizerOn { equalizerOn = true }
     }
 
     func resetEqualizer() { useEqualizerPreset(.flat) }
@@ -153,7 +172,7 @@ final class Player: ObservableObject {
         guard enabled, !sampling else { return }
         sampling = true
         let selection = selection
-        let settings = settings
+        let settings = audibleSettings
         let generation = generation
         let checkRoute = now >= nextRouteCheck
         if checkRoute { nextRouteCheck = now.addingTimeInterval(1.5) }

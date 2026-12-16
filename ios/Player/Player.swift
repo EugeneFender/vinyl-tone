@@ -15,7 +15,19 @@ final class Player: ObservableObject {
     @Published var eq = !UserDefaults.standard.bool(forKey: "eqOff") {
         didSet { UserDefaults.standard.set(!eq, forKey: "eqOff"); configure() }
     }
-    @Published var bypass = false { didSet { configure() } }
+    @Published private(set) var systemAudio = true
+    @Published var bypass = true {
+        didSet {
+            configure()
+            if systemAudio && oldValue != bypass { monitorMusic() }
+        }
+    }
+    private var monitor: Timer?
+    private var renderingSurface = false
+    private var detectedMusic = false
+    #if DEBUG
+    private var testMusic: Bool?
+    #endif
     @Published var state = Audio.State(playing: false, elapsed: 0, duration: 0, levels: [0,0,0,0])
     @Published var title = "Vinyl Tone"
     @Published var artist = ""
@@ -26,11 +38,46 @@ final class Player: ObservableObject {
     @Published var repeatQueue = false
     @Published var labelImage: CGImage?
     let meter = MeterDisplay()
+    private var importRevision = 0
+    private var libraries: [MusicBatch] = []
+    @Published private(set) var scanning = false
     private var request = 0
     private var opened = false
     private var metadata: Task<Void,Never>?
     #if os(iOS)
     private var artwork: MPMediaItemArtwork?
+    @Published private(set) var musicAccess = MPMediaLibrary.authorizationStatus()
+    private lazy var music = MusicTransport { [weak self] playing in
+        guard let self, self.systemAudio else { return }
+        self.applePlaying = playing
+    }
+    @Published private(set) var applePlaying: Bool?
+    func sendApple(_ command: MusicCommand) {
+        guard systemAudio, applePlaying != nil else { return }
+        music.send(command)
+    }
+
+    func refreshMusic() {
+        musicAccess = MPMediaLibrary.authorizationStatus()
+        guard systemAudio else { return }
+        if musicAccess == .authorized { music.start() }
+        else {
+            music.stop()
+            applePlaying = nil
+        }
+    }
+
+    func requestMusic() {
+        switch MPMediaLibrary.authorizationStatus() {
+        case .notDetermined:
+            MPMediaLibrary.requestAuthorization { [weak self] _ in
+                DispatchQueue.main.async { self?.refreshMusic() }
+            }
+        case .denied:
+            if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+        default: refreshMusic()
+        }
+    }
     #endif
 
     init() {
@@ -54,8 +101,11 @@ final class Player: ObservableObject {
         audio.failure = { [weak self] message, request in
             DispatchQueue.main.async {
                 guard self?.request == request else { return }
-                self?.error = message
-                self?.opened = false
+                guard let self else { return }
+                self.error = message
+                if self.systemAudio { self.bypass = true; return }
+                self.opened = false
+                if self.index + 1 < self.queue.count { self.select(self.index + 1) }
             }
         }
         configure()
@@ -80,24 +130,106 @@ final class Player: ObservableObject {
             self?.seek(e.positionTime)
             return .success
         }
+        setTransport(false)
         let session = AVAudioSession.sharedInstance()
         NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: session, queue: .main) { [weak self] n in
             if n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue {
-                self?.audio.pause()
+                self?.interrupt()
             }
         }
         NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: session, queue: .main) { [weak self] n in
             if n.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue {
-                self?.audio.pause()
+                self?.interrupt()
             }
         }
         #endif
     }
 
+    deinit { monitor?.invalidate() }
+
+    private func interrupt() {
+        if systemAudio { bypass = true }
+        else { audio.pause() }
+    }
+
+    private func setTransport(_ enabled: Bool) {
+        #if os(iOS)
+        let center = MPRemoteCommandCenter.shared()
+        for command in [center.playCommand, center.pauseCommand, center.togglePlayPauseCommand,
+                        center.changePlaybackPositionCommand] { command.isEnabled = enabled }
+        center.nextTrackCommand.isEnabled = enabled && queue.count > 1
+        center.previousTrackCommand.isEnabled = enabled && queue.count > 1
+        #endif
+    }
+
+    private func monitorMusic() {
+        detectedMusic = false
+        monitor?.invalidate()
+        monitor = nil
+        if !bypass {
+            monitor = Timer.scheduledTimer(withTimeInterval: 0.35, repeats: true) { [weak self] _ in
+                self?.syncMusic()
+            }
+        }
+        syncMusic()
+    }
+
+    private func syncMusic() {
+        guard systemAudio else { return }
+        var active = false
+        #if os(iOS)
+        let session = AVAudioSession.sharedInstance()
+        active = !bypass && (session.isOtherAudioPlaying || session.secondaryAudioShouldBeSilencedHint)
+        #endif
+        #if DEBUG
+        active = testMusic ?? active
+        #endif
+        // Some sources never advertise a session. Honour manual power until
+        // iOS has actually identified another player during this run.
+        if active { detectedMusic = true }
+        let desired = !bypass && (active || !detectedMusic)
+        guard desired != renderingSurface else { return }
+        renderingSurface = desired
+        request += 1
+        if desired { audio.open(nil, request: request, external: true) }
+        else {
+            audio.close()
+            resetDisplay()
+        }
+    }
+
+    private func resetDisplay() {
+        state = Audio.State(playing:false,elapsed:0,duration:0,levels:[0,0,0,0])
+        meter.motion = AmplifierMotion()
+    }
+
+    func useSystem() {
+        importRevision += 1
+        guard !systemAudio else { return }
+        request += 1
+        metadata?.cancel()
+        audio.close()
+        opened = false
+        systemAudio = true
+        setTransport(false)
+        #if os(iOS)
+        artwork = nil
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        #endif
+        title = "Vinyl Tone"
+        artist = ""
+        cover = nil
+        labelImage = nil
+        resetDisplay()
+        refreshMusic()
+        monitorMusic()
+    }
+
     private func configure() { audio.configure(settings, eq: eq, bypass: bypass) }
     func seek(_ time: Double) { audio.seek(time) }
     func toggle() {
-        if !opened { open(nil) }
+        if systemAudio { bypass.toggle(); return }
+        if !opened { if queue.isEmpty { open(nil) } else { select(index) } }
         else if state.playing { audio.pause() }
         else { audio.play() }
     }
@@ -113,20 +245,64 @@ final class Player: ObservableObject {
         load(queue[i])
     }
 
-    func enqueue(_ urls: [URL], append: Bool = false) {
+    @MainActor
+    func importFolder(_ folder: URL, playlist: URL?, append: Bool, strings: AppStrings) async {
+        guard !scanning else { return }
+        scanning = true
+        let before = importRevision
+        defer { scanning = false }
+        do {
+            let batch = try await Task.detached(priority:.userInitiated) {
+                try MusicBatch.scan(folder:folder,playlist:playlist)
+            }.value
+            guard importRevision == before else { return }
+            guard !batch.urls.isEmpty else { error = strings[.emptySongs]; return }
+            enqueue(batch.urls,append:append,batch:batch)
+            if batch.skipped > 0 { error = strings[.skippedSongs] + " · " + String(batch.skipped) }
+        } catch { self.error = error.localizedDescription }
+    }
+
+    func clearQueue() {
+        if !systemAudio {
+            bypass = true
+            useSystem()
+        }
+        importRevision += 1
+        queue = []
+        libraries.removeAll()
+        index = 0
+    }
+
+    func enqueue(_ urls: [URL], append: Bool = false, batch: MusicBatch? = nil) {
         guard !urls.isEmpty else { return }
+        importRevision += 1
+        if !append { libraries.removeAll() }
+        if let batch { libraries.append(batch) }
         if append && !queue.isEmpty { queue += urls; publish(); return }
         queue = urls
         select(0)
     }
 
     func open(_ url: URL?) {
+        importRevision += 1
+        libraries.removeAll()
         queue = url.map { [$0] } ?? []
         index = 0
         load(url)
     }
 
     private func load(_ url: URL?) {
+        if systemAudio {
+            monitor?.invalidate()
+            monitor = nil
+            renderingSurface = false
+            music.stop()
+            applePlaying = nil
+            systemAudio = false
+            bypass = false
+            setTransport(true)
+        }
+        resetDisplay()
         request += 1
         metadata?.cancel()
         artist = ""
@@ -162,6 +338,7 @@ final class Player: ObservableObject {
     }
 
     private func publish() {
+        guard !systemAudio else { return }
         #if os(iOS)
         MPRemoteCommandCenter.shared().nextTrackCommand.isEnabled = queue.count > 1
         MPRemoteCommandCenter.shared().previousTrackCommand.isEnabled = queue.count > 1
@@ -180,7 +357,7 @@ final class Player: ObservableObject {
     }
 }
 
-#if targetEnvironment(simulator) && DEBUG
+#if DEBUG
 extension Player {
     private func testTrack() throws -> URL {
         let url = URL.temporaryDirectory.appending(path:"mono-test.caf")
@@ -206,8 +383,24 @@ extension Player {
             }
             throw CocoaError(.fileReadUnknown)
         }
-        var stage = "demo"
+        var stage = "external"
+        record("running")
         do {
+            testMusic = false
+            bypass = false
+            try await wait { self.state.playing }
+            testMusic = true
+            syncMusic()
+            try await wait { self.state.playing && self.state.duration == 0 }
+            guard AVAudioSession.sharedInstance().categoryOptions.contains(.mixWithOthers),
+                  !MPRemoteCommandCenter.shared().playCommand.isEnabled else { throw CocoaError(.fileReadUnknown) }
+            testMusic = false
+            try await wait { !self.state.playing }
+            testMusic = true
+            try await wait { self.state.playing }
+            bypass = true
+            try await wait { !self.state.playing }
+            stage = "demo"
             open(nil)
             try await wait { self.state.elapsed > 0.25 && self.state.levels.allSatisfy { $0 > 0 && $0.isFinite } }
             stage = "mono"
@@ -230,7 +423,12 @@ extension Player {
             let first = try testTrack()
             let second = URL.temporaryDirectory.appending(path:"second-test.caf")
             try Data(contentsOf:first).write(to:second)
-            enqueue([first,second])
+            let mix = URL.temporaryDirectory.appending(path:"test.m3u8")
+            try Data("#EXTM3U\nmono-test.caf\nmissing.caf\nsecond-test.caf".utf8).write(to:mix)
+            let batch = try MusicBatch.scan(folder:first.deletingLastPathComponent(),playlist:mix)
+            guard batch.urls.map(\.lastPathComponent) == [first.lastPathComponent,second.lastPathComponent],
+                  batch.skipped == 1 else { throw CocoaError(.fileReadCorruptFile) }
+            enqueue(batch.urls,batch:batch)
             try await wait { self.state.playing && self.state.elapsed > 0.1 }
             seek(1.7)
             try await wait { self.index == 1 && self.state.playing && self.state.elapsed < 1 }
@@ -243,7 +441,40 @@ extension Player {
             seek(1.7)
             try await wait { self.index == 0 && self.state.playing && self.state.elapsed < 1 }
             repeatQueue = false
-            open(nil)
+            clearQueue()
+            guard queue.isEmpty && !state.playing else { throw CocoaError(.fileReadUnknown) }
+            let root = URL.temporaryDirectory.appending(path:UUID().uuidString)
+            let album = root.appending(path:"Album")
+            try FileManager.default.createDirectory(at:album,withIntermediateDirectories:true)
+            defer { try? FileManager.default.removeItem(at:root) }
+            for name in ["10.caf","2.caf"] {
+                try FileManager.default.copyItem(at:first,to:album.appending(path:name))
+            }
+            stage = "folder"
+            await importFolder(root,playlist:nil,append:false,strings:AppStrings(.system))
+            try await wait { self.queue.map(\.lastPathComponent) == ["2.caf","10.caf"] && self.state.elapsed > 0.1 }
+            for ext in ["m3u","m3u8","pls"] {
+                stage = ext
+                let url = root.appending(path:"mix." + ext)
+                let body = ext == "pls" ? "[playlist]\nFile2=Album/2.caf\nFile1=Album/10.caf" : "#EXTM3U\nAlbum/10.caf\nAlbum/2.caf"
+                try Data(body.utf8).write(to:url)
+                await importFolder(root,playlist:url,append:false,strings:AppStrings(.system))
+                try await wait { self.title == "10" && self.state.elapsed > 0.1 }
+                seek(1.7)
+                try await wait { self.title == "2" && self.state.playing }
+            }
+            stage = "append"
+            await importFolder(root,playlist:nil,append:true,strings:AppStrings(.system))
+            guard queue.count == 4 && index == 1 else { throw CocoaError(.fileReadUnknown) }
+            useSystem()
+            try await wait { self.state.playing && self.state.duration == 0 }
+            select(2)
+            try await wait { self.state.elapsed > 0.1 && self.index == 2 }
+            clearQueue()
+            stage = "external privacy"
+            guard systemAudio, artist.isEmpty, cover == nil, labelImage == nil else {
+                throw CocoaError(.fileReadUnknown)
+            }
             record("passed")
         } catch { record("failure at "+stage+" "+(self.error ?? error.localizedDescription)) }
     }

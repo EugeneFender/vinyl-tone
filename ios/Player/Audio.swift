@@ -5,6 +5,7 @@ final class Audio {
     private let queue = DispatchQueue(label: "app.vinyltone.render", qos: .userInitiated)
     private let engine = AVAudioEngine()
     private let node = AVAudioPlayerNode()
+    private var surface: Surface?
     private var file: AVAudioFile?
     private var format = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 2)!
     private var dsp: OpaquePointer?
@@ -33,7 +34,12 @@ final class Audio {
     var update: ((State) -> Void)?
     var failure: ((String, Int) -> Void)?
 
-    init() { engine.attach(node) }
+    init() {
+        engine.attach(node)
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-verifyPlayback") { engine.mainMixerNode.outputVolume = 0 }
+        #endif
+    }
 
     deinit {
         engine.stop()
@@ -53,7 +59,7 @@ final class Audio {
     private func configureDSP() {
         guard let dsp else { return }
         let bands = eq ? settings.bands.map(\.parameters) : []
-        vinyl_configure(dsp, settings.profile, Float(settings.amount), Float(settings.noise),
+        vinyl_configure(dsp, settings.profile, Float(settings.amount), surface == nil ? Float(settings.noise) : 0,
                         bands, bands.count, settings.tube.signalPath, Float(settings.tube.drive))
     }
 
@@ -69,7 +75,7 @@ final class Audio {
         }
     }
 
-    func open(_ url: URL?, request: Int) {
+    func open(_ url: URL?, request: Int, external: Bool = false) {
         perform { audio in
             audio.request = request
             audio.stopGraph()
@@ -78,7 +84,9 @@ final class Audio {
             audio.scopedURL = nil
             audio.length = 0
             audio.origin = 0
-            if let url {
+            if external {
+                audio.surface = Surface()
+            } else if let url {
                 if url.startAccessingSecurityScopedResource() { audio.scopedURL = url }
                 let f = try AVAudioFile(forReading: url, commonFormat: .pcmFormatFloat32, interleaved: false)
                 guard (1...2).contains(f.processingFormat.channelCount), f.length > 0,
@@ -97,7 +105,19 @@ final class Audio {
         }
     }
 
+    func close() {
+        queue.async {
+            self.stopGraph()
+            self.file = nil
+            self.length = 0
+            self.scopedURL?.stopAccessingSecurityScopedResource()
+            self.scopedURL = nil
+            self.releaseSession()
+        }
+    }
+
     private func stopGraph() {
+        surface = nil
         generation += 1
         playing = false
         node.stop()
@@ -146,7 +166,11 @@ final class Audio {
     private func start(at frame: Int64) throws {
         #if os(iOS)
         let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.playback, mode: .default)
+        var mix = surface != nil
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-verifyPlayback") { mix = true }
+        #endif
+        try session.setCategory(.playback, mode: .default, options: mix ? [.mixWithOthers] : [])
         try session.setActive(true)
         #endif
         cursor = frame
@@ -165,8 +189,8 @@ final class Audio {
     }
 
     private func schedule() throws {
-        guard cursor < length, let dsp else { return }
-        let capacity = AVAudioFrameCount(min(length-cursor, Int64(format.sampleRate/40)))
+        guard surface != nil || cursor < length, let dsp else { return }
+        let capacity = AVAudioFrameCount(surface != nil ? 1200 : min(length-cursor, Int64(format.sampleRate/40)))
         guard let out = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity),
               let channels = out.floatChannelData else { throw CocoaError(.fileReadUnknown) }
         if let file {
@@ -179,13 +203,18 @@ final class Audio {
             }
         } else {
             out.frameLength = capacity
-            Self.demo(channels, start: Int(cursor), frames: Int(capacity))
+            if surface == nil { Self.demo(channels, start: Int(cursor), frames: Int(capacity)) }
         }
         let n = Int(out.frameLength)
         var stereo = [Float](repeating: 0, count: n*2)
-        for i in 0..<n { stereo[i*2] = channels[0][i]; stereo[i*2+1] = channels[1][i] }
+        if surface != nil {
+            surface?.render(&stereo, noise: Float(settings.noise), amount: Float(settings.amount),
+                            profile: settings.profile, tube: settings.tube.signalPath, drive: Float(settings.tube.drive))
+        } else {
+            for i in 0..<n { stereo[i*2] = channels[0][i]; stereo[i*2+1] = channels[1][i] }
+        }
         vinyl_process_stereo(dsp, &stereo, out.frameLength)
-        if !bypass {
+        if surface != nil || !bypass {
             for i in 0..<n { channels[0][i] = stereo[2*i]; channels[1][i] = stereo[2*i+1] }
         }
         cursor += Int64(n)
@@ -193,7 +222,7 @@ final class Audio {
         pending += 1
         // Only wait for the output device on the last buffer. Bluetooth
         // latency must not delay refilling the software queue.
-        node.scheduleBuffer(out, completionCallbackType: cursor >= length ? .dataPlayedBack : .dataRendered) { [weak self] _ in
+        node.scheduleBuffer(out, completionCallbackType: surface == nil && cursor >= length ? .dataPlayedBack : .dataRendered) { [weak self] _ in
             self?.perform { a in
                 guard a.generation == token else { return }
                 a.pending -= 1

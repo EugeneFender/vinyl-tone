@@ -1,0 +1,7 @@
+<resources>
+    <style name="LabTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#131517</item>
+        <item name="android:colorAccent">#F2B978</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+</resources>

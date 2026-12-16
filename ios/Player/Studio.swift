@@ -1,3 +1,5 @@
+import AVFoundation
+import MediaPlayer
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -13,6 +15,7 @@ struct VinylTone: App {
 
 struct Studio: View {
     @ObservedObject var p: Player
+    @Environment(\.scenePhase) private var scenePhase
     @AppStorage("language") private var language = AppLanguage.system
     @AppStorage("skin") private var skin = StudioSkin.walnut
     @AppStorage("pressing") private var pressing = Pressing.black
@@ -30,14 +33,41 @@ struct Studio: View {
     @State private var drag: Double?
     private var s: AppStrings { AppStrings(language) }
     private var accent: Color { skin.palette.accent }
-    private var openLabel: String {
-        switch language.resolve() {
-        case .russian: "Открыть файл"
-        case .spanish: "Abrir archivo"
-        case .simplifiedChinese: "打开音频"
-        default: "Open audio"
+    @State private var choosing = false
+    @State private var folderPrompt = false
+    @State private var playlist: URL?
+    private enum Source { case files, folder, list }
+    @State private var source = Source.files
+    private var openLabel: String { s[p.scanning ? .readingMusic : .openMusic] }
+    private var types: [UTType] {
+        switch source {
+        case .folder: return [.folder]
+        case .files: return [.audio]
+        case .list: return [.item]
         }
     }
+    private func pick(_ kind: Source) {
+        source = kind
+        importing = true
+    }
+    private func picked(_ result: Result<[URL],Error>) {
+        do {
+            let urls = try result.get()
+            guard let first = urls.first else { return }
+            if source == .list || (source == .files && MusicBatch.playlists.contains(first.pathExtension.lowercased())) {
+                guard MusicBatch.playlists.contains(first.pathExtension.lowercased()) else {
+                    p.error = s[.playlistChoice]; return
+                }
+                playlist = first
+                folderPrompt = true
+            } else if source == .folder {
+                let listURL = playlist
+                playlist = nil
+                Task { await p.importFolder(first,playlist:listURL,append:append,strings:s) }
+            } else { p.enqueue(urls,append:append) }
+        } catch { p.error = error.localizedDescription }
+    }
+
 
     var body: some View {
         GeometryReader { geo in
@@ -52,8 +82,8 @@ struct Studio: View {
                         Button { append = false; list = true } label: { Image(systemName:"list.bullet").frame(width:42,height:44) }
                             .accessibilityLabel(queueTitle)
                         Menu {
-                            Button(openLabel,systemImage:"folder") { append = false; importing = true }
-                            Button("Demo",systemImage:"waveform") { p.open(nil) }
+                            Button(openLabel,systemImage:"folder") { append = false; choosing = true }
+                            Button(s[.demo],systemImage:"waveform") { p.open(nil) }
                             Picker(s[.appearance],selection:$skin) {
                                 ForEach(StudioSkin.allCases) { item in Text(s[item.title]).tag(item) }
                             }
@@ -81,6 +111,9 @@ struct Studio: View {
             .background(skin.palette.background).ignoresSafeArea())
         .tint(accent)
         .preferredColorScheme(skin.palette.scheme)
+        .onChange(of:scenePhase, initial:true) { _, phase in
+            if phase == .active { p.refreshMusic() }
+        }
         .onChange(of:power,initial:true) { _, value in heat.follow(value) }
         .fullScreenCover(isPresented:$room) {
             ListeningRoom(skin:skin,model:p.settings.tube.model,pressing:pressing,artwork:p.labelImage,
@@ -88,25 +121,32 @@ struct Studio: View {
                           exit:{ room = false }).ignoresSafeArea().statusBarHidden()
                 .accessibilityAction(.escape) { room = false }
         }
-        .sheet(isPresented:$list,onDismiss:{ if append { importing = true } }) { queueView }
+        .sheet(isPresented:$list,onDismiss:{ if append { choosing = true } }) { queueView }
         .alert(s[.helpTitle],isPresented:$help) { Button("OK") {} } message: { Text(instructions) }
-        .fileImporter(isPresented:$importing,allowedContentTypes:[.audio],allowsMultipleSelection:true) { result in
-            switch result {
-            case .success(let urls): p.enqueue(urls,append:append)
-            case .failure(let error): p.error = error.localizedDescription
-            }
+        .confirmationDialog(openLabel,isPresented:$choosing,titleVisibility:.visible) {
+            if !append && !p.systemAudio { Button(s[.systemAudio]) { p.useSystem() } }
+            Button(s[.filesChoice]) { playlist = nil; pick(.files) }
+            Button(s[.folderChoice]) { playlist = nil; pick(.folder) }
+            Button(s[.playlistChoice]) { pick(.list) }
         }
+        .alert(s[.playlistFolder],isPresented:$folderPrompt) {
+            Button(s[.folderChoice]) { pick(.folder) }
+            Button(role:.cancel) { playlist = nil } label: { Text(local("Cancel","Отмена","Cancelar","取消")) }
+        }
+        .fileImporter(isPresented:$importing,allowedContentTypes:types,allowsMultipleSelection:source == .files,onCompletion:picked)
         .alert("Vinyl Tone",isPresented:Binding(get:{ p.error != nil },set:{ if !$0 { p.error = nil } })) {
             Button("OK") { p.error = nil }
         } message: { Text(p.error ?? "") }
-        #if targetEnvironment(simulator) && DEBUG
+        #if DEBUG
         .task {
             let flags = ProcessInfo.processInfo.arguments
+            if flags.contains("-verifyPlayback") { await p.verifyPlayback() }
+            #if targetEnvironment(simulator)
             if flags.contains("-verifyEffect") { await p.verifyEffect() }
             if flags.contains("-inspectEQ") { page = 1; p.open(nil) }
-            if flags.contains("-verifyPlayback") { await p.verifyPlayback() }
             if flags.contains("-inspectRoom") { p.settings.tube.enabled = true; p.open(nil); room = true }
             if flags.contains("-inspectAmp") { p.settings.tube.enabled = true; page = 2; p.open(nil) }
+            #endif
         }
         #endif
     }
@@ -118,45 +158,68 @@ struct Studio: View {
             if wide || page != 1 {
                 Deck(p:p,skin:skin,strings:s,pressing:$pressing).frame(maxWidth:width)
             }
-            HStack(spacing:12) {
-                if let cover = p.cover {
-                    cover.resizable().scaledToFill().frame(width:46,height:46).clipShape(RoundedRectangle(cornerRadius:6))
-                }
-                VStack(alignment:.leading,spacing:4) {
-                    Text(p.title).font(.headline).lineLimit(1)
-                    Text(p.artist.isEmpty ? "Vinyl Tone  /  \(p.state.duration == 0 ? "Demo" : "Stereo")" : p.artist)
-                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                }
-                Spacer()
-                if p.queue.count > 1 {
-                    Button { p.step(-1) } label: { Image(systemName:"backward.end.fill").frame(width:32,height:44) }.accessibilityLabel(s[.previousTrack])
-                }
-                Button { p.toggle() } label: {
-                    Image(systemName:p.state.playing ? "pause.fill" : "play.fill")
-                        .frame(width:50,height:50).foregroundStyle(skin.palette.onButton).background(skin.palette.button,in:Circle())
-                }.accessibilityLabel(s[.playPause])
-                if p.queue.count > 1 {
-                    Button { p.step(1) } label: { Image(systemName:"forward.end.fill").frame(width:32,height:44) }.accessibilityLabel(s[.nextTrack])
-                }
-            }
-            if p.state.duration > 0 {
-                HStack {
-                    Text(clock(drag ?? p.state.elapsed))
-                    Slider(value:Binding(get:{drag ?? p.state.elapsed},set:{drag = $0}),in:0...max(0.01,p.state.duration)) { editing in
-                        if !editing, let time = drag { p.seek(time); drag = nil }
+            if p.systemAudio {
+                HStack(spacing:4) {
+                    if let playing = p.applePlaying {
+                        Text("Apple Music").font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+                        Spacer(minLength:0)
+                        Button { p.sendApple(.previous) } label: {
+                            Image(systemName:"backward.end.fill").frame(width:44,height:44)
+                        }.accessibilityLabel(s[.previousTrack])
+                        Button { p.sendApple(playing ? .pause : .play) } label: {
+                            Image(systemName:playing ? "pause.fill" : "play.fill")
+                                .frame(width:50,height:50).foregroundStyle(skin.palette.onButton).background(skin.palette.button,in:Circle())
+                        }.accessibilityLabel(s[.playPause])
+                        Button { p.sendApple(.next) } label: {
+                            Image(systemName:"forward.end.fill").frame(width:44,height:44)
+                        }.accessibilityLabel(s[.nextTrack])
+                    } else {
+                        Label(s[.systemAudio],systemImage:"waveform").font(.headline)
+                        Spacer()
+                        if p.musicAccess == .notDetermined || p.musicAccess == .denied {
+                            Button(action:p.requestMusic) { Label("Apple Music",systemImage:"music.note").frame(minHeight:44) }
+                        }
                     }
-                    Text(clock(p.state.duration))
-                }.font(.caption.monospacedDigit()).frame(height:30)
+                }.frame(minHeight:46)
+            } else {
+                HStack(spacing:12) {
+                    if let cover = p.cover {
+                        cover.resizable().scaledToFill().frame(width:46,height:46).clipShape(RoundedRectangle(cornerRadius:6))
+                    }
+                    VStack(alignment:.leading,spacing:4) {
+                        Text(p.title).font(.headline).lineLimit(1)
+                        Text(p.artist.isEmpty ? "Vinyl Tone  /  \(p.state.duration == 0 ? s[.demo] : "Stereo")" : p.artist)
+                            .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    Spacer()
+                    if p.queue.count > 1 {
+                        Button { p.step(-1) } label: { Image(systemName:"backward.end.fill").frame(width:32,height:44) }.accessibilityLabel(s[.previousTrack])
+                    }
+                    Button { p.toggle() } label: {
+                        Image(systemName:p.state.playing ? "pause.fill" : "play.fill")
+                            .frame(width:50,height:50).foregroundStyle(skin.palette.onButton).background(skin.palette.button,in:Circle())
+                    }.accessibilityLabel(s[.playPause])
+                    if p.queue.count > 1 {
+                        Button { p.step(1) } label: { Image(systemName:"forward.end.fill").frame(width:32,height:44) }.accessibilityLabel(s[.nextTrack])
+                    }
+                }
+                if p.state.duration > 0 {
+                    HStack {
+                        Text(clock(drag ?? p.state.elapsed))
+                        Slider(value:Binding(get:{drag ?? p.state.elapsed},set:{drag = $0}),in:0...max(0.01,p.state.duration)) { editing in
+                            if !editing, let time = drag { p.seek(time); drag = nil }
+                        }
+                        Text(clock(p.state.duration))
+                    }.font(.caption.monospacedDigit()).frame(height:30)
+                }
             }
             HStack {
-                Button { append = false; importing = true } label: { Label(openLabel,systemImage:"folder").frame(minHeight:32) }.buttonStyle(.bordered)
+                Button { append = false; choosing = true } label: { Label(openLabel,systemImage:"folder").frame(minHeight:32) }.buttonStyle(.bordered)
                 Spacer()
-                Button { p.bypass.toggle() } label: {
-                    DeckPowerLabel(skin:skin,enabled:!p.bypass,title:"DSP")
-                }.buttonStyle(DeckKeyStyle(skin:skin,active:!p.bypass))
+                PowerSwitch(skin:skin,strings:s,enabled:!p.bypass) { p.bypass = !$0 }
             }
             HStack(spacing:18) {
-                meter(s[.meterInput],0)
+                if !p.systemAudio { meter(s[.meterInput],0) }
                 meter(s[.meterOutput],2)
             }
         }
@@ -192,7 +255,7 @@ struct Studio: View {
             Picker(s[.sound],selection:$page) {
                 Text(s[.vinyl]).tag(0)
                 Text("EQ").tag(1)
-                Text("AMP").tag(2)
+                Text(s[.amp]).tag(2)
             }.pickerStyle(.segmented)
             if page == 0 {
                 Picker(s[.vinyl],selection:$p.settings.profile) {
@@ -234,7 +297,7 @@ struct Studio: View {
                     ForEach(TubeModel.allCases) { model in Text(model.name).tag(model) }
                 }.labelsHidden()
                 Spacer()
-                Toggle(s[.ampInChain],isOn:$p.settings.tube.enabled).fixedSize()
+                PowerSwitch(skin:skin,strings:s,subject:.ampTitle,enabled:tube.enabled) { p.settings.tube.enabled = $0 }
             }
             TubeLighting(presentation:heat) { glow in
                 TubeChassis(model:tube.model,glow:glow.enumerated().map { i, t in
@@ -258,7 +321,7 @@ struct Studio: View {
                     }
                 } label: { Label(s[preset?.title ?? .eqCustom],systemImage:"slider.horizontal.3") }
                 Spacer()
-                Toggle("EQ",isOn:$p.eq).fixedSize()
+                PowerSwitch(skin:skin,strings:s,subject:.equalizer,enabled:p.eq) { p.eq = $0 }
             }
             EqualizerPlot(bands:p.settings.bands,sampleRate:p.state.sampleRate,skin:skin,strings:s,selectedBand:band)
                 .equatable().frame(height:94).opacity(p.eq ? 1 : 0.4)
@@ -290,12 +353,12 @@ private extension Studio {
         }
     }
 
-    var queueTitle:String { local("Play queue","Очередь","Cola","播放队列") }
+    var queueTitle:String { s[.playQueue] }
     var instructions:String {
-        local("Select one or more tracks. Tap the record to change its finish, hold to choose one. Drag the cartridge to play or pause. In 3D, drag to orbit, pinch to zoom and double-tap to exit.",
-              "Выберите один или несколько треков. Коснитесь диска для смены цвета или удерживайте для выбора. Перетащите иглу для запуска или паузы. В 3D поворачивайте сцену пальцем, меняйте масштаб двумя, дважды коснитесь экрана для выхода.",
-              "Selecciona una o varias pistas. Toca el disco para cambiar el color o mantén pulsado para elegir. Arrastra la aguja para reproducir o pausar. En 3D arrastra para girar, pellizca para ampliar y toca dos veces para salir.",
-              "选择一首或多首曲目。轻触唱片换色，长按选择款式。拖动唱针播放或暂停。在 3D 中拖动旋转、双指缩放，双击退出。")
+        local("Choose tracks, a folder or a local playlist. On applies the effect. Off restores the original sound without pausing. Tap the record to change its finish, hold to choose one. Drag the cartridge to play or pause. In 3D, drag to orbit, pinch to zoom and double-tap to exit.",
+              "Выберите треки, папку или локальный плейлист. «Вкл» включает обработку, «Выкл» возвращает исходный звук без паузы. Коснитесь диска для смены цвета или удерживайте для выбора. Перетащите иглу для запуска или паузы. В 3D поворачивайте сцену пальцем, меняйте масштаб двумя, дважды коснитесь экрана для выхода.",
+              "Elige pistas, una carpeta o una lista local. Encendido aplica el efecto. Apagado recupera el sonido original sin pausar. Toca el disco para cambiar el color o mantén pulsado para elegir. Arrastra la aguja para reproducir o pausar. En 3D arrastra para girar, pellizca para ampliar y toca dos veces para salir.",
+              "选择歌曲、文件夹或本地播放列表。“开”启用音效，“关”恢复原声且不中断播放。轻触唱片换色，长按选择款式。拖动唱针播放或暂停。在 3D 中拖动旋转、双指缩放，双击退出。")
     }
     var queueView:some View {
         NavigationStack {
@@ -307,9 +370,12 @@ private extension Studio {
                             Text(String(i+1)).monospacedDigit().foregroundStyle(.secondary)
                             Text(p.queue[i].deletingPathExtension().lastPathComponent).lineLimit(2)
                             Spacer()
-                            if i == p.index { Image(systemName:"waveform") }
+                            if !p.systemAudio && i == p.index { Image(systemName:"waveform") }
                         }
                     }
+                }
+                if !p.queue.isEmpty {
+                    Button(s[.stopQueue],role:.destructive) { p.clearQueue(); list = false }
                 }
                 Button { append = true; list = false } label: { Label(openLabel,systemImage:"plus") }
             }

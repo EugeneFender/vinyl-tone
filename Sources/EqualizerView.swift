@@ -48,11 +48,15 @@ struct EqualizerEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: tightSpacing ? 7 : (embedded ? 10 : 16)) {
             HStack(spacing: 10) {
-                Text(strings[.eqParametric])
+                Text("EQ")
+                    .accessibilityLabel(strings[.eqParametric])
                     .font(.system(size: embedded ? 17 : 23, weight: .semibold))
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 EqualizerPresetMenu(player: player, strings: strings)
+                PowerSwitch(skin: skin, strings: strings, subject: .equalizer, enabled: player.equalizerOn) {
+                    player.equalizerOn = $0
+                }
                 Button(strings[.reset]) { player.resetEqualizer() }
                     .buttonStyle(.plain)
                     .foregroundStyle(palette.accent)
@@ -62,6 +66,7 @@ struct EqualizerEditor: View {
             EqualizerPlot(bands: player.settings.bands, sampleRate: player.sampleRate, skin: skin, strings: strings,
                           selectedBand: presentation.selectedBand)
                 .equatable()
+                .opacity(player.equalizerOn ? 1 : 0.4)
                 .frame(minHeight: embedded ? 62 : 218, maxHeight: embedded ? .infinity : 218)
                 .padding(10)
                 .background(palette.inset, in: RoundedRectangle(cornerRadius: 12))

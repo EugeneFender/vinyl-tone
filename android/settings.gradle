@@ -1,0 +1,9 @@
+pluginManagement { repositories { google()
+        if (System.getenv('GITHUB_ACTIONS')) maven { url = uri('https://maven-central.storage-download.googleapis.com/maven2/') }
+        mavenCentral(); gradlePluginPortal() } }
+dependencyResolutionManagement { repositories { google()
+        if (System.getenv('GITHUB_ACTIONS')) maven { url = uri('https://maven-central.storage-download.googleapis.com/maven2/') }
+        mavenCentral() } }
+rootProject.name = "VinylTone"
+include ':app'
+include ':source'

@@ -2,37 +2,39 @@
 
 [Website](https://eugenefender.github.io/vinyl-tone/) · [Русский](README.ru.md)
 
-[macOS 2.6.0 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.6.0/VinylTone-2.6.0.dmg) · [Android 0.5.0 · APK](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.5.0/VinylTone-0.5.0-android.apk)
+[macOS 2.7.0 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.7.0/VinylTone-2.7.0.dmg) · [Android 0.6.0 · APK](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.6.0/VinylTone-0.6.0-android.apk) · [Linux 0.3.1 · DEB / RPM / AppImage](https://github.com/EugeneFender/vinyl-tone/releases/tag/linux-v0.3.1)
 
 ## Sound controls
 
-In test builds on Mac, Android and iOS, the highlighted segment shows the current setting. **On** applies the effects. **Off** restores the original sound without pausing playback. The EQ and amplifier have independent switches. To hear what the amplifier adds, leave processing on and switch only the amplifier off and on.
+On Mac, Android and the iOS test build, the highlighted segment shows the current setting. **On** applies the effects. **Off** restores the original sound without pausing playback. The EQ and amplifier have independent switches. To hear what the amplifier adds, leave processing on and switch only the amplifier off and on.
 
-The downloadable releases use these labels.
+## Linux · x86-64 preview
 
-| Version | Apply effects | Hear the original |
-| --- | --- | --- |
-| macOS 2.6.0 | Enable | Disable |
-| Android 0.5.0 · other players | Apply profile | Remove profile |
-| Android 0.5.0 · local files or demo | Clear Bypass DSP | Select Bypass DSP |
+[DEB](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.3.1/vinyl-tone_0.3.1_amd64.deb) · [RPM](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.3.1/vinyl-tone-0.3.1-1.x86_64.rpm) · [AppImage](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.3.1/VinylTone-0.3.1-x86_64.AppImage) · [SHA-256](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.3.1/SHA256SUMS) · [Linux README](https://github.com/EugeneFender/vinyl-tone/blob/linux-v0.3.1/linux/README.md)
+
+Choose from five skins and 17 record finishes. In 3D, drag to rotate the camera and scroll to zoom in. When available, album art appears on the record label and sleeve. [Linux room preview, 10 seconds](https://eugenefender.github.io/vinyl-tone/#linux)
+
+Under Source, choose System Audio or an app that’s playing music. Select your speakers or headphones and click On. Off restores the previous outputs for apps connected by Vinyl Tone. For local playback, use Open music to queue tracks, a folder with its subfolders, or an M3U, M3U8 or PLS playlist.
+
+The app selects GTK or Qt automatically. Requires glibc 2.36+, PipeWire 0.3.65+, a session manager such as WirePlumber, pipewire-pulse, pactl and paplay. Graphics require Cairo and GdkPixbuf. HTTPS artwork uses curl.
 
 ## iPhone and iPad · iOS and iPadOS 17+
 
-[Xcode project and setup guide in Russian](https://github.com/EugeneFender/vinyl-tone/tree/feature/ios-player/ios) · In development
+[Xcode project and setup guide in Russian](https://github.com/EugeneFender/vinyl-tone/tree/feature/ios-player/ios) · 0.4.5 · In development
 
-Open the full project in Xcode on a Mac. Select the same signing team for VinylTone and VinylEffect, choose your device and press ⌘R. Tap **Open audio** to queue tracks from Files and control playback from the Lock Screen. The bundled AUv3 plug-in processes a stereo track in a compatible host. It leaves system audio and other players on iOS unchanged.
+Build both targets in Xcode on a Mac using the same signing team. Choose tracks, a folder or an M3U, M3U8 or PLS playlist and control playback from the Lock Screen. System Audio plays a separate layer of vinyl noise. Apple Music controls require permission. Track details and artwork appear only for local music. The bundled AUv3 plug-in processes a stereo track in a compatible host.
 
-## Android 10+ · Preview
+## Android 10+
 
-[Release notes and SHA-256](https://github.com/EugeneFender/vinyl-tone/releases/tag/android-v0.5.0) · [Android source](https://github.com/EugeneFender/vinyl-tone/tree/android-v0.5.0/android) · [Guide in Russian](https://github.com/EugeneFender/vinyl-tone/blob/feature/android-audio-lab/android/README.md)
+**[0.7.1 source and build instructions](https://github.com/EugeneFender/vinyl-tone/tree/feature/android-audio-lab/android)** · In development
 
-Install the signed APK on ARM64 or x86‑64. If you already use a debug build, keep a record of your settings before removing it. The public build uses a different signing key.
+Open individual tracks, folders with subfolders or M3U, M3U8 and PLS playlists. Local music supports all effects and artwork. Compatible external players retain system EQ and vinyl noise. Optional notification access lets the noise follow playback and pause.
 
-- **Local files** use the full vinyl engine, including noise, wow and flutter, five tube models and a parametric equalizer.
-- **Other players** must announce an audio session. Open Vinyl Tone first, start playback, then return to Vinyl Tone. In APK 0.5.0, tap **Apply profile**. If the button is disabled, end any EQ test and restart the player with Vinyl Tone open. Cover art alone does not indicate an available audio session.
-- On compatible devices, Vinyl Tone uses 10-band EQ, three-band compression and a limiter. Otherwise Vinyl Tone tries the system EQ. For other players, APK 0.5.0 does not add record noise, pitch fluctuations or tube harmonics.
+Audio capture, USB routing, compression, limiting and external track details and artwork are suspended.
 
-**Record noise in the Android test build.** Allow notification access under **••• → Artwork and controls**. Start music, return to Vinyl Tone and select **On**. When the player reports playback state, hiss and crackle fade on pause. Set **Record Noise** to zero to keep only the audio effects. Optional signal analysis adjusts noise level for up to 60 seconds.
+**Signed APK 0.6.0** · This earlier build does not include the changes above.
+
+[Release notes and SHA-256](https://github.com/EugeneFender/vinyl-tone/releases/tag/android-v0.6.0) · [Android source](https://github.com/EugeneFender/vinyl-tone/tree/android-v0.6.0/android) · [Guide in Russian](https://github.com/EugeneFender/vinyl-tone/blob/android-v0.6.0/android/README.md)
 
 ## macOS 14.2+
 
@@ -64,11 +66,11 @@ brew update
 brew upgrade --cask eugenefender/tap/vinyl-tone
 ```
 
-Alternatively, open the [macOS DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.6.0/VinylTone-2.6.0.dmg) and drag Vinyl Tone to **Applications**. Choose one installation method. The current build uses an ad hoc signature, so macOS may block the first launch.
+Alternatively, open the [macOS DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.7.0/VinylTone-2.7.0.dmg) and drag Vinyl Tone to **Applications**. Choose one installation method. The current build uses an ad hoc signature, so macOS may block the first launch.
 
 1. Choose **System Audio** or a running app under **Source**.
-2. In version 2.6.0, click **Enable** and allow macOS to record system audio. Start playback in the selected source.
-3. Press **⌘P** or click **Disable** to return to regular playback.
+2. Click **On** and allow macOS to record system audio. Start playback in the selected source.
+3. Press **⌘P** or click **Off** to return to regular playback.
 
 Use the palette to switch skins. Use the globe beside the power button to change the interface language. Click **?** or choose **Help → Vinyl Tone Help** for the getting-started guide and troubleshooting. **Audio Access** opens the recording permission settings.
 
@@ -88,7 +90,7 @@ Open the equalizer by clicking its graph or the adjustment button. Each of the f
 
 ## Tube Amplifier
 
-Click the tube amplifier strip below the record to open its controls. Select a model, adjust **Saturation**, and use the plug button in 2.6.0 to compare the sound with and without the amplifier. The stage runs after Vinyl and EQ. If audio processing is off, the selected stage takes effect when processing is enabled again.
+Click the tube amplifier strip below the record to open its controls. Select a model, adjust **Saturation**, and switch the amplifier off and on to compare the sound with and without the amplifier. The stage runs after Vinyl and EQ. If audio processing is off, the selected stage takes effect when processing is enabled again.
 
 Each model has an original photo-realistic chassis with individually illuminated filaments and animated reflections. The tubes warm up and gently flicker while that stage is in the active chain, then fade as it cools. The glow is visual and follows the macOS Reduce Motion preference.
 

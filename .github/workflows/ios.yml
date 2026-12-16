@@ -16,6 +16,10 @@ jobs:
           curl -fsSL --retry 3 "https://codeload.github.com/$GITHUB_REPOSITORY/tar.gz/$GITHUB_SHA" -o "$RUNNER_TEMP/src.tar.gz"
           tar -xzf "$RUNNER_TEMP/src.tar.gz" --strip-components=1
           plutil -lint ios/Info.plist
+          swiftc ios/Player/Surface.swift Tests/SurfaceTest.swift -o "$RUNNER_TEMP/test-surface"
+          "$RUNNER_TEMP/test-surface"
+          swiftc ios/Player/MusicLibrary.swift Tests/MusicLibraryTest.swift -o "$RUNNER_TEMP/test-library"
+          "$RUNNER_TEMP/test-library"
           clang -std=c11 -O2 -I Sources Tests/PortableDSPTests.c Sources/{VinylDSP,TubeStage}.c -framework CoreAudio -o "$RUNNER_TEMP/test-core"
           "$RUNNER_TEMP/test-core"
       - name: Compile for iPhone and iPad
@@ -33,7 +37,7 @@ jobs:
           xcrun simctl launch "$id" app.vinyltone.player -verifyEffect -verifyPlayback
           dir=$(xcrun simctl get_app_container "$id" app.vinyltone.player data)
           for i in {1..40}; do
-            if [ -f "$dir/Documents/playback-check" ]; then
+            if [ -f "$dir/Documents/playback-check" ] && ! grep -q running "$dir/Documents/playback-check"; then
               cat "$dir/Documents/effect-check" "$dir/Documents/playback-check"
               grep -q passed "$dir/Documents/effect-check" || exit 1
               grep -q passed "$dir/Documents/playback-check" || exit 1
