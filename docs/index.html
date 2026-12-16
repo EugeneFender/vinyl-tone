@@ -12,7 +12,7 @@
   <link rel="canonical" href="https://eugenefender.github.io/vinyl-tone/">
   <link rel="icon" href="assets/icon.png" type="image/png">
   <link rel="stylesheet" href="style.css?v=10">
-  <script src="site.js?v=16" type="module"></script>
+  <script src="site.js?v=17" type="module"></script>
   <title>Vinyl Tone для macOS, Linux, Android и iOS</title>
 </head>
 <body>
@@ -182,7 +182,7 @@
     </section>
 
     <section class="section" id="android" aria-labelledby="android-title">
-      <h2 id="android-title"><span data-i18n="installTitle">Установка</span> · Android</h2>
+      <h2 id="android-title"><span data-i18n="installTitle">Установка</span> · Android 0.6.0</h2>
       <div class="section-body">
         <dl class="specs">
           <div>
@@ -197,18 +197,20 @@
         <p class="note" data-i18n="noise">Для шума пластинки в сторонних плеерах разрешите доступ к уведомлениям в меню «•••» → «Обложки и управление». Шум затихает на паузе. Чтобы убрать только шум, поверните регулятор на ноль.</p>
         <p class="note" data-i18n="restart">Если кнопка недоступна, перезапустите плеер при открытом Vinyl Tone. Обработка работает с плеерами, которые сообщают Android номер аудиосессии.</p>
         <p class="note"><a href="https://github.com/EugeneFender/vinyl-tone/releases/tag/android-v0.6.0">Android 0.6.0 · ARM64 / x86‑64 · SHA-256</a></p>
+        <h3><a href="https://github.com/EugeneFender/vinyl-tone/tree/feature/android-audio-lab/android" data-i18n="androidDev">Исходный код 0.7.1</a></h3>
+        <p class="steps" data-i18n="androidChanges">В этой ветке доступны папки и плейлисты M3U, M3U8 и PLS. Для других плееров оставлены системный EQ и виниловый шум. Захват звука, компрессор, лимитер и показ данных внешних треков отключены.</p>
       </div>
     </section>
 
     <section class="section" id="ios" aria-labelledby="ios-title">
       <div>
         <h2 id="ios-title">iPhone · iPad</h2>
-        <p class="note" data-i18n="iosVersion">iOS и iPadOS 17+ · В разработке</p>
+        <p class="note">0.4.5 · <span data-i18n="iosVersion">iOS и iPadOS 17+ · В разработке</span></p>
       </div>
       <div class="section-body ios-preview">
         <div>
           <h3 data-i18n="iosPlayer">Проигрыватель</h3>
-          <p class="steps" data-i18n="iosBody">Нажмите «Открыть файл» и выберите один или несколько треков в «Файлах». Очередью можно управлять с экрана блокировки.</p>
+          <p class="steps" data-i18n="iosBody">Выберите треки, папку или плейлист M3U, M3U8 или PLS. Управляйте очередью с экрана блокировки. В режиме «Системный звук» поверх музыки из другого приложения звучит отдельный виниловый фон.</p>
           <h3>AUv3</h3>
           <p class="steps" data-i18n="iosEffect">В музыкальном приложении с поддержкой Audio Unit добавьте Vinyl Tone на стереодорожку. Эффект действует только на эту дорожку. Системный звук и другие плееры на iOS остаются без изменений.</p>
           <p class="note" data-i18n="iosBuild">Для установки нужен Mac с Xcode. Проигрыватель и плагин собираются вместе.</p>
