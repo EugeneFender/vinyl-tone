@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f2ed">
-  <meta name="description" content="Виниловый эффект, пятиполосный эквалайзер и пять моделей усилителей. Скачать для Mac и Android или собрать для iPhone и iPad в Xcode." data-i18n-content="description">
+  <meta name="description" content="Виниловое звучание, пятиполосный эквалайзер и пять усилителей. Скачать для Mac и Linux или собрать из исходников для Android, iPhone и iPad." data-i18n-content="description">
   <meta property="og:title" content="Vinyl Tone для macOS, Android и iOS" data-i18n-content="pageTitle">
-  <meta property="og:description" content="Виниловый эффект, пятиполосный эквалайзер и пять моделей усилителей. Скачать для Mac и Android или собрать для iPhone и iPad в Xcode." data-i18n-content="description">
+  <meta property="og:description" content="Виниловое звучание, пятиполосный эквалайзер и пять усилителей. Скачать для Mac и Linux или собрать из исходников для Android, iPhone и iPad." data-i18n-content="description">
   <meta property="og:image" content="https://eugenefender.github.io/vinyl-tone/assets/workspace.webp">
   <meta property="og:type" content="website">
   <link rel="canonical" href="https://eugenefender.github.io/vinyl-tone/">
   <link rel="icon" href="assets/icon.png" type="image/png">
   <link rel="stylesheet" href="style.css?v=8">
-  <script src="site.js?v=13" type="module"></script>
+  <script src="site.js?v=18" type="module"></script>
   <title>Vinyl Tone для macOS, Android и iOS</title>
 </head>
 <body>
@@ -51,9 +51,9 @@
             </div>
           </div>
           <div>
-            <strong>Android 10+ · v0.6.0</strong>
-            <a class="compatibility" href="#android" data-i18n="preview">Предварительная версия</a>
-            <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.6.0/VinylTone-0.6.0-android.apk" data-i18n="apk">Скачать APK</a>
+            <strong>Android 10+ · v0.7.1</strong>
+            <a class="compatibility" href="#android" data-i18n="androidBuild">Сборка в Android Studio</a>
+            <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/tree/feature/android-audio-lab/android" data-i18n="androidSource">Исходный код</a>
           </div>
           <a class="ios-link" href="#ios" data-i18n="iosLink">iPhone и iPad · проект Xcode</a>
         </div>
@@ -157,21 +157,20 @@
     </section>
 
     <section class="section" id="android" aria-labelledby="android-title">
-      <h2 id="android-title"><span data-i18n="installTitle">Установка</span> · Android</h2>
+      <h2 id="android-title">Android 0.7.1</h2>
       <div class="section-body">
         <dl class="specs">
           <div>
             <dt data-i18n="files">Локальные файлы</dt>
-            <dd data-i18n="filesBody">Установите APK и нажмите «Открыть файл». Для записей на телефоне доступны шум пластинки, детонация, параметрический EQ и пять ламповых моделей.</dd>
+            <dd data-i18n="filesBody">Откройте треки, папку с подпапками или плейлист M3U, M3U8 или PLS. Для локальной музыки доступны все виниловые эффекты, эквалайзер и пять моделей усилителей.</dd>
           </div>
           <div>
             <dt data-i18n="players">Другие плееры</dt>
-            <dd data-i18n="playersBody">Откройте Vinyl Tone, запустите музыку в плеере, вернитесь и нажмите «Вкл». На совместимых устройствах доступны 10 полос EQ, компрессор и лимитер. На остальных используется системный EQ, если он доступен.</dd>
+            <dd data-i18n="playersBody">Совместимые плееры поддерживают системный эквалайзер. Чтобы виниловый шум затихал на паузе, разрешите доступ к уведомлениям.</dd>
           </div>
         </dl>
-        <p class="note" data-i18n="noise">Для шума пластинки в сторонних плеерах разрешите доступ к уведомлениям в меню «•••» → «Обложки и управление». Шум затихает на паузе. Чтобы убрать только шум, поверните регулятор на ноль.</p>
-        <p class="note" data-i18n="restart">Если кнопка недоступна, перезапустите плеер при открытом Vinyl Tone. Обработка работает с плеерами, которые сообщают Android номер аудиосессии.</p>
-        <p class="note"><a href="https://github.com/EugeneFender/vinyl-tone/releases/tag/android-v0.6.0">Android 0.6.0 · ARM64 / x86‑64 · SHA-256</a></p>
+        <p class="note" data-i18n="androidGuide">Доступны только исходники. Скачайте всю ветку и откройте каталог android в Android Studio.</p>
+        <p><a href="https://github.com/EugeneFender/vinyl-tone/tree/feature/android-audio-lab/android#сборка" data-i18n="androidBuild">Сборка в Android Studio</a></p>
       </div>
     </section>
 
