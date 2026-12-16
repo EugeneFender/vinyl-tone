@@ -2,7 +2,7 @@ name: Android native audio
 on:
   push:
     branches: [feature/android-audio-lab]
-    paths: ['Sources/*.c', 'Sources/*.h', 'android/**', '!android/system/**', '!android/app/src/system*/**', 'Assets/Chassis/**', 'Assets/Materials/**', '.github/workflows/android-native.yml', 'Tests/PortableDSPTests.c']
+    paths: ['Sources/*.c', 'Sources/*.h', 'android/**', 'Assets/Chassis/**', 'Assets/Materials/**', '.github/workflows/android-native.yml', 'Tests/PortableDSPTests.c']
   workflow_dispatch:
 permissions:
   contents: read
