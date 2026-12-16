@@ -7,13 +7,18 @@ import android.provider.DocumentsContract as Docs
 import android.provider.DocumentsContract.Document as Doc
 import android.provider.OpenableColumns
 
-data class Song(val uri:Uri,val name:String)
+data class Song(val uri:Uri,val name:String,val stamp:Int=0,val offset:Double=0.0,val duration:Double=0.0)
 data class Selection(val songs:List<Song>,val skipped:Int=0)
 
 object Library {
     private val extensions=setOf("mp3","m4a","flac","wav","ogg","opus","aac","amr","oga","aiff","alac","mka","wma")
     private val lists=setOf("m3u","m3u8","pls")
     fun load(context:Context,intent:Intent):Selection {
+        val recordId=intent.getStringExtra("record")
+        if(recordId!=null) {
+            val record=Records.list(context).first { it.dir.name==recordId }
+            return Selection(record.side(intent.getBooleanExtra("sideB",false)))
+        }
         val resolver=context.contentResolver
         val root=requireNotNull(intent.data)
         if(!intent.getBooleanExtra("folder",false)){

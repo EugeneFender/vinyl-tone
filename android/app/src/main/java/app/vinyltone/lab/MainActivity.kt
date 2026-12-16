@@ -496,8 +496,69 @@ class MainActivity : Activity() {
                         startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                     }}.show()
     }
+    private fun grooveMenu(){
+        val g=Lab.groove
+        val speeds=listOf("33⅓","45","78")
+        val pickup=listOf("—","MM","MC")
+        fun update(value:GrooveSetup) { Lab.groove=value;value.save(prefs);grooveMenu() }
+        choose(t("vinyl"),listOf("RPM · "+speeds[g.rpm],t("pickup")+" · "+pickup[g.pickup],
+            t("wear")+" · "+(100*g.wear).roundToInt()+"%"),-1){ index->
+            when(index){
+                0->choose("RPM",speeds,g.rpm){update(g.copy(rpm=it))}
+                1->choose(t("pickup"),pickup,g.pickup){update(g.copy(pickup=it))}
+                2->choose(t("wear"),List(11){"${it*10}%"},(10*g.wear).roundToInt()){update(g.copy(wear=it/10f))}
+            }
+        }
+    }
+    private fun shelf(){
+        val records=Records.list(this)
+        val queue=LocalAudio.queue
+        val action=if(queue.isEmpty()) t("openMusic") else t("addRecord")
+        choose(t("shelf"),listOf(action)+records.map{it.title+" · "+it.tracks.size},-1){ i->
+            if(i==0){
+                if(queue.isEmpty()){openMusic();return@choose}
+                val field=EditText(this).apply{setText(queue.first().name.substringBeforeLast('.'))}
+                android.app.AlertDialog.Builder(this).setTitle(action).setView(field)
+                  .setNegativeButton(t("cancel"),null).setPositiveButton("OK"){_,_->
+                    val title=field.text.toString().trim().ifEmpty{queue.first().name}
+                    val context=applicationContext
+                    val color=pressing
+                    Toast.makeText(this,t("loadingSongs"),Toast.LENGTH_SHORT).show()
+                    Thread({
+                        val result=runCatching{Records.save(context,queue,title,color)}
+                        main.post{if(!isDestroyed && !isFinishing){
+                           if(result.isSuccess)shelf() else Toast.makeText(this,t("emptySongs"),Toast.LENGTH_LONG).show()
+                        }}
+                    },"VinylImport").start()
+                  }.show()
+            } else {
+                val r=records[i-1]
+                val sides=if(r.tracks.size>1)listOf("A","B") else listOf("A")
+                choose(r.title,sides+t("deleteRecord"),-1){ n->
+                    if(n==sides.size){
+                        if(LocalAudio.queue.any{it.stamp==r.stamp})Toast.makeText(this,t("stopFirst"),Toast.LENGTH_SHORT).show()
+                        else android.app.AlertDialog.Builder(this).setTitle(t("deleteRecord")).setMessage(r.title)
+                          .setNegativeButton(t("cancel"),null).setPositiveButton("OK"){_,_->
+                            if(r.dir.deleteRecursively())deleteSharedPreferences(r.dir.name)
+                            shelf()
+                          }.show()
+                    } else if(Lab.demo || PlaybackService.loading)Toast.makeText(this,t("stopFirst"),Toast.LENGTH_SHORT).show()
+                    else {
+                        val custom=getSharedPreferences(r.dir.name,0)
+                        pressing=custom.getInt("disc",0)
+                        Lab.groove=GrooveSetup.load(custom)
+                        Lab.groove.save(prefs)
+                        Lab.settings=loadSettings(custom)
+                        rebuild()
+                        startForegroundService(Intent(this,PlaybackService::class.java).setData(android.net.Uri.parse("vinyl-record:"+r.dir.name))
+                            .putExtra("record",r.dir.name).putExtra("sideB",n==1))
+                    }
+                }
+            }
+        }
+    }
     private fun menu(){
-        val entries=listOf(t("appearance"),t("disc"),t("languageMenu"),t("media"),t("help"))
+        val entries=listOf(t("appearance"),t("disc"),t("languageMenu"),t("media"),t("shelf"),"RPM · MM / MC",t("help"))
         choose("Vinyl Tone",entries,-1){ option->
             when(option){
                 0->choose(entries[0],skins.map { t("skin"+it) },skin){skin=it;rebuild()}
@@ -505,12 +566,16 @@ class MainActivity : Activity() {
                 2->choose(entries[2],Words.languages,Words.lang){
                     Words.lang=it
                     prefs.edit().putInt("lang",it).apply()
+                    val widgets=android.appwidget.AppWidgetManager.getInstance(this)
+                    ShelfWidget().onUpdate(this,widgets,widgets.getAppWidgetIds(ComponentName(this,ShelfWidget::class.java)))
                     val text=response.text
                     layout()
                     response.text=text
                     updateSession()
                 }
                 3->mediaAccess()
+                4->shelf()
+                5->grooveMenu()
                 else->android.app.AlertDialog.Builder(this).setTitle(t("help"))
                     .setMessage(listOf("localGuide","guide","info","access").joinToString("\n\n"){t(it)})
                     .setPositiveButton("OK",null).show()
@@ -730,6 +795,10 @@ class MainActivity : Activity() {
         super.onConfigurationChanged(config)
         rebuild()
     }
+    override fun onNewIntent(intent:Intent) {
+        super.onNewIntent(intent)
+        if(intent.action=="app.vinyltone.SHELF") shelf()
+    }
     override fun onCreate(savedInstanceState:Bundle?){
         super.onCreate(savedInstanceState)
         playlist=savedInstanceState?.getString("playlist")?.let { android.net.Uri.parse(it) }
@@ -738,12 +807,14 @@ class MainActivity : Activity() {
                 if(!leaveDetail()) finish()
             }
         }
+        Lab.groove=GrooveSetup.load(prefs)
         Words.lang=prefs.getInt("lang",0)
         if(!LocalAudio.playing) Lab.settings=loadSettings(prefs)
         skin=prefs.getInt("skin",0)
         pressing=prefs.getInt("disc",0)
         rememberedAmp=prefs.getInt("amp",1)
         layout()
+        if(intent.action=="app.vinyltone.SHELF") main.post { shelf() }
         val filter = IntentFilter(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION)
         filter.addAction(AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION)
         val flags = if (Build.VERSION.SDK_INT >= 33) RECEIVER_EXPORTED else 0

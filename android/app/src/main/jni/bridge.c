@@ -60,3 +60,8 @@ JNIEXPORT void JNICALL JNI(render)(JNIEnv *env, jobject self UNUSED, jlong handl
                     m.inputLeft.peak, m.inputRight.peak, m.outputLeft.peak, m.outputRight.peak};
     (*env)->SetFloatArrayRegion(env, levels, 0, 8, data);
 }
+
+JNIEXPORT void JNICALL JNI(locate)(JNIEnv *env UNUSED, jobject self UNUSED, jlong handle,
+           jint rpm, jint pickup, jfloat wear, jint stamp, jdouble seconds, jdouble duration) {
+    vinyl_locate((VinylDSP *)(intptr_t)handle,rpm,pickup,wear,(unsigned)stamp,seconds,duration);
+}

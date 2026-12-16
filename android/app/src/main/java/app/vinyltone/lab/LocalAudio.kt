@@ -52,7 +52,7 @@ object LocalAudio {
                     cover=null
                     Lab.status="…"
                     try {
-                        decode(context,song.uri,attr,entry)
+                        decode(context,song,attr,entry)
                         Lab.status="Vinyl Tone · ■"
                     } catch(e:Exception) {
                         Lab.status="Audio × "+e.javaClass.simpleName
@@ -71,7 +71,8 @@ object LocalAudio {
         },"VinylFile").start()
     }
 
-    private fun decode(context:Context,uri:Uri,attr:AudioAttributes,entry:QueuePosition.Entry) {
+    private fun decode(context:Context,song:Song,attr:AudioAttributes,entry:QueuePosition.Entry) {
+        val uri=song.uri
         fun active() = !Lab.stopDemo && cursor.current()===entry
         val extractor=MediaExtractor()
         var decoder:MediaCodec?=null
@@ -167,7 +168,8 @@ object LocalAudio {
                     }
                     frames+=n
                     n*2
-                },audio)
+                },audio,if(song.duration>0) song else song.copy(stamp=uri.toString().hashCode(),
+                    duration=if(format.containsKey(MediaFormat.KEY_DURATION))format.getLong(MediaFormat.KEY_DURATION)/1e6 else 0.0))
                 val until=android.os.SystemClock.elapsedRealtime()+1200
                 while (active() && audio.playbackHeadPosition.toLong()<frames &&
                     android.os.SystemClock.elapsedRealtime()<until) Thread.sleep(10)

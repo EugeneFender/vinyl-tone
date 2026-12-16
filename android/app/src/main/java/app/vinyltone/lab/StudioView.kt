@@ -266,7 +266,7 @@ class StudioView(context:Context):View(context) {
         val motion=ValueAnimator.areAnimatorsEnabled()
         val target=if(active) 1f else 0f
         speed+=((target-speed).coerceIn(-dt,dt))
-        if(motion) angle=(angle+dt*200*speed)%360
+        if(motion) angle=if(Lab.demo) Lab.turn else (angle+dt*200*speed)%360
         if(!dragging){
             if(!motion) arm=target
             else if(!active || speed>.45f) arm+=(target-arm).coerceIn(-2*dt,2*dt)

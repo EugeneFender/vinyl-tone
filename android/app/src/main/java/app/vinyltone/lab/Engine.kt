@@ -15,12 +15,15 @@ object Engine {
     external fun configure(handle: Long, profile: Int, amount: Float, noise: Float,
                            tube: Int, drive: Float, bands: FloatArray?)
     external fun render(handle: Long, pcm: FloatArray, frames: Int, levels: FloatArray)
+    external fun locate(handle:Long,rpm:Int,pickup:Int,wear:Float,stamp:Int,seconds:Double,duration:Double)
     external fun destroy(handle: Long)
 }
 
 data class Reading(val rms: List<Float>, val peak: List<Float>, val route: String)
 
 object Lab {
+    @Volatile var groove=GrooveSetup()
+    @Volatile var turn=0f
     @Volatile var settings = Settings()
     @Volatile var reading: Reading? = null
     @Volatile var status = "idle"
@@ -61,20 +64,29 @@ object Lab {
     @Volatile var stopDemo = false
 
     // HostDSPTest runs synthetic PCM blocks without an Android output device.
-    fun process(active: () -> Boolean, read: (FloatArray) -> Int, track: AudioTrack?) {
+    @JvmOverloads fun process(active: () -> Boolean, read: (FloatArray) -> Int, track: AudioTrack?, song: Song? = null) {
         val pcm = FloatArray(960)
         val dry = FloatArray(pcm.size)
         val levels = FloatArray(8)
         val peak = FloatArray(4)
         var last: Settings? = null
         var count = 0
-        val handle = Engine.create(track?.sampleRate ?: 48000)
+        val rate=track?.sampleRate ?: 48000
+        val handle=Engine.create(rate)
+        var setup:GrooveSetup?=null
+        var frames=0L
         check(handle != 0L)
         try {
             while (active() && (track == null || !demo || !stopDemo)) {
                 val n = read(pcm)
                 if (n <= 0) { if (!active()) break; error("PCM · $n") }
                 check(n <= pcm.size && n % 2 == 0)
+                val config=groove
+                if(config!=setup){
+                    setup=config
+                    Engine.locate(handle,config.rpm,config.pickup,config.wear,song?.stamp ?: 0,
+                        (song?.offset ?: 0.0)+frames.toDouble()/rate,song?.duration ?: 0.0)
+                }
                 val s = settings
                 if (last != s) {
                     Engine.configure(handle,s.profile,s.amount,s.noise,s.tube,s.drive,if(s.eq) Equalization.pack(s.bands) else null)
@@ -98,6 +110,9 @@ object Lab {
                         written += result
                     }
                 }
+                frames+=n/2
+                val played=track?.playbackHeadPosition?.toLong()?.and(0xffffffffL) ?: frames
+                turn=(((song?.offset ?: 0.0)+played.toDouble()/rate)*config.degrees%360).toFloat()
                 for (i in peak.indices) peak[i] = max(peak[i],levels[i+4])
                 if (++count == 6) {
                     reading = Reading(levels.take(4), peak.toList(), when (track?.routedDevice?.type) {

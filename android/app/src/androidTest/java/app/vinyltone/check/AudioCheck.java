@@ -245,6 +245,19 @@ public class AudioCheck extends Instrumentation {
             if(queue) {
                 var next=new java.io.File(lab.getCacheDir(),"second.wav");
                 try(var out=new java.io.FileOutputStream(next)){ out.write(wav.array()); }
+                var songs=java.util.List.of(new Song(android.net.Uri.fromFile(file),"one",0,0,0),
+                    new Song(android.net.Uri.fromFile(next),"two",0,0,0));
+                var pressing=Records.INSTANCE.save(lab,songs,"Fixture",1);
+                try {
+                    var restored=Records.INSTANCE.list(lab).stream().filter(r->r.getDir().equals(pressing.getDir())).findFirst().orElseThrow();
+                    if(restored.getSplit()!=1 || !restored.side(true).get(0).getName().equals("two") ||
+                       restored.side(false).get(0).getDuration()<1.99) throw new AssertionError("Record split");
+                    report.putString("shelf","saved, reopened, side A and B passed");
+                } finally {
+                    for(var f:pressing.getDir().listFiles())f.delete();
+                    lab.deleteSharedPreferences(pressing.getDir().getName());
+                    pressing.getDir().delete();
+                }
                 var clip=android.content.ClipData.newRawUri("first",android.net.Uri.fromFile(file));
                 clip.addItem(new android.content.ClipData.Item(android.net.Uri.fromFile(next)));
                 var start=new Intent(lab,PlaybackService.class).setData(android.net.Uri.fromFile(file));
