@@ -1,1 +1,2 @@
-"NSAppleMusicUsageDescription" = "控制音乐 App 中的播放。";
+"NSAppleMusicUsageDescription" = "浏览资料库中的专辑和播放列表，并控制音乐播放。";
+"NSLocalNetworkUsageDescription" = "连接音乐服务器以导入所选曲目。";

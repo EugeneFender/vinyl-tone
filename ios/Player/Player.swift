@@ -6,6 +6,60 @@ import MediaPlayer
 
 final class Player: ObservableObject {
     private let audio = Audio()
+    let shelf = Shelf()
+    @Published var disc = DiscSetup.load() {
+        didSet {
+            UserDefaults.standard.set(try? JSONEncoder().encode(disc),forKey:"disc.setup")
+            syncGroove()
+        }
+    }
+    @Published var edition: Edition?
+    @Published var sideB = false
+    @Published var awaitingFlip = false
+    var sideOffset: Double {
+        guard let edition else { return 0 }
+        return edition.durations[edition.side(sideB)].prefix(index).reduce(0,+)
+    }
+    var sideDuration: Double {
+        guard let edition else { return state.duration }
+        return edition.durations[edition.side(sideB)].reduce(0,+)
+    }
+    func syncGroove() {
+        audio.locate(disc,offset:sideOffset,duration:edition == nil ? 0 : sideDuration)
+    }
+    func play(_ record:Edition, b:Bool, track:Int = 0) {
+        let side = record.side(b)
+        guard !side.isEmpty else { return }
+        importRevision += 1
+        libraries.removeAll()
+        edition = record
+        sideB = b
+        settings = record.sound
+        eq = record.eq
+        disc = record.setup
+        queue = Array(record.files[side])
+        select(min(max(track,0),queue.count-1))
+    }
+    func flip() {
+        guard var record = edition, record.split < record.tracks.count else { return }
+        record.setup = disc
+        record.sound = settings
+        record.eq = eq
+        play(record,b:!sideB)
+    }
+    func cueSide(_ fraction:Double) {
+        var time = min(1,max(0,fraction)) * sideDuration
+        if let edition {
+            for (i,duration) in edition.durations[edition.side(sideB)].enumerated() {
+                if time < duration || i == queue.count-1 {
+                    if i != index { select(i) }
+                    seek(time)
+                    return
+                }
+                time -= duration
+            }
+        } else { seek(time) }
+    }
     @Published var settings = VinylSettings.load(from: .standard) {
         didSet {
             UserDefaults.standard.set(try? JSONEncoder().encode(settings), forKey: "vinylSettingsV2")
@@ -90,6 +144,9 @@ final class Player: ObservableObject {
                 if state.finished && (self.index+1 < self.queue.count || (self.repeatQueue && !self.queue.isEmpty)) {
                     self.select((self.index+1)%self.queue.count)
                     return
+                }
+                if state.finished, let record = self.edition, !self.sideB, record.split < record.tracks.count {
+                    self.awaitingFlip = true
                 }
                 let previous = self.state
                 self.state = state
@@ -229,6 +286,7 @@ final class Player: ObservableObject {
     func seek(_ time: Double) { audio.seek(time) }
     func toggle() {
         if systemAudio { bypass.toggle(); return }
+        if awaitingFlip { flip(); return }
         if !opened { if queue.isEmpty { open(nil) } else { select(index) } }
         else if state.playing { audio.pause() }
         else { audio.play() }
@@ -268,6 +326,8 @@ final class Player: ObservableObject {
             useSystem()
         }
         importRevision += 1
+        edition = nil
+        awaitingFlip = false
         queue = []
         libraries.removeAll()
         index = 0
@@ -276,6 +336,9 @@ final class Player: ObservableObject {
     func enqueue(_ urls: [URL], append: Bool = false, batch: MusicBatch? = nil) {
         guard !urls.isEmpty else { return }
         importRevision += 1
+        edition = nil
+        awaitingFlip = false
+        syncGroove()
         if !append { libraries.removeAll() }
         if let batch { libraries.append(batch) }
         if append && !queue.isEmpty { queue += urls; publish(); return }
@@ -286,12 +349,15 @@ final class Player: ObservableObject {
     func open(_ url: URL?) {
         importRevision += 1
         libraries.removeAll()
+        edition = nil
         queue = url.map { [$0] } ?? []
         index = 0
         load(url)
     }
 
     private func load(_ url: URL?) {
+        awaitingFlip = false
+        syncGroove()
         if systemAudio {
             monitor?.invalidate()
             monitor = nil
@@ -307,6 +373,7 @@ final class Player: ObservableObject {
         metadata?.cancel()
         artist = ""
         title = url?.deletingPathExtension().lastPathComponent ?? "Vinyl Tone · Demo"
+        if edition != nil { title = String(title.dropFirst(4)) }
         cover = nil
         opened = true
         labelImage = nil
@@ -470,6 +537,25 @@ extension Player {
             try await wait { self.state.playing && self.state.duration == 0 }
             select(2)
             try await wait { self.state.elapsed > 0.1 && self.index == 2 }
+            clearQueue()
+            let savedDisc = disc
+            defer { disc = savedDisc }
+            stage = "record shelf"
+            let editionTest = try await Shelf.make([first,second,first,second],name:"Test",artist:"Demo",
+                pressing:"jade",setup:DiscSetup(speed:1,pickup:2,wear:0.3),sound:settings,eq:eq)
+            defer { try? FileManager.default.removeItem(at:editionTest.directory) }
+            guard editionTest.split == 2, Shelf().records.contains(where:{$0.id==editionTest.id && $0.setup.speed==1}) else {
+                throw CocoaError(.fileReadUnknown)
+            }
+            play(editionTest,b:false)
+            try await wait { self.state.playing && self.index == 0 }
+            stage = "cue side"
+            cueSide(0.86)
+            try await wait { self.index == 1 && self.state.elapsed > 1.35 }
+            try await wait { self.awaitingFlip && !self.state.playing }
+            stage = "flip"
+            flip()
+            try await wait { self.sideB && self.index == 0 && self.state.playing }
             clearQueue()
             stage = "external privacy"
             guard systemAudio, artist.isEmpty, cover == nil, labelImage == nil else {

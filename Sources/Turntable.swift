@@ -95,6 +95,8 @@ struct TurntableView: View {
     let showsDeck: Bool
     let changePressing: (Pressing) -> Void
     let setPower: (Bool) -> Void
+    var playback: (() -> (angle: Double, tracking: Double))? = nil
+    var placeNeedle: ((Double) -> Void)? = nil
     @GestureState private var drag: CGFloat?
 
     private func surface(_ angle: Double) -> RecordView {
@@ -116,9 +118,13 @@ struct TurntableView: View {
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 60, paused: reduceMotion || animation.parked)) { _ in
-            let frame = reduceMotion
+            let base = reduceMotion
                 ? TurntableMotion.Frame(progress: engaged ? 1 : 0, angle: 0)
                 : animation.frame()
+            let link = playback?()
+            let frame = TurntableMotion.Frame(progress:base.progress,
+                angle:reduceMotion ? 0 : (link?.angle ?? base.angle),
+                tracking:link?.tracking ?? base.tracking)
             let reach = skin == .chrome ? 19 + 29 * frame.tracking : 62 + 44 * frame.tracking
             let swing = min(1, max(0, frame.swing - (drag ?? 0) / reach))
             let lift = drag == nil ? frame.lowering : 0
@@ -165,6 +171,11 @@ struct TurntableView: View {
                     .gesture(DragGesture(minimumDistance: 3, coordinateSpace: .named("plinth"))
                         .updating($drag) { value, offset, _ in offset = value.translation.width }
                         .onEnded { value in
+                            if engaged, let placeNeedle, value.location.x < pickup(1,tracking:0).x + 7 {
+                                let span = skin == .chrome ? 29.0 : 44.0
+                                placeNeedle(min(1,max(0,frame.tracking - Double(value.translation.width)/span)))
+                                return
+                            }
                             let destination = frame.swing - value.translation.width / reach
                             let target = destination >= 0.5
                             guard abs(value.translation.width) >= 6, target != engaged else { return }

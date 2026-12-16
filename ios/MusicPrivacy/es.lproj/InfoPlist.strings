@@ -1,1 +1,2 @@
-"NSAppleMusicUsageDescription" = "Controlar la reproducción en la app Música.";
+"NSAppleMusicUsageDescription" = "Explorar tus álbumes y listas y controlar la reproducción en Música.";
+"NSLocalNetworkUsageDescription" = "Conectar al servidor de música para importar las pistas seleccionadas.";

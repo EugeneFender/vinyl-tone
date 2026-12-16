@@ -8,6 +8,8 @@ targets:
     type: application
     platform: iOS
     dependencies:
+      - target: RecordWidget
+        embed: true
       - target: VinylEffect
         embed: true
     sources:
@@ -42,8 +44,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.vinyltone.player
-        MARKETING_VERSION: 0.4.5
-        CURRENT_PROJECT_VERSION: 9
+        MARKETING_VERSION: 0.5.0
+        CURRENT_PROJECT_VERSION: 10
         TARGETED_DEVICE_FAMILY: "1,2"
         SWIFT_VERSION: "5.0"
         SWIFT_OBJC_BRIDGING_HEADER: ../Sources/VinylDSP.h
@@ -59,7 +61,10 @@ targets:
         CFBundleDisplayName: Vinyl Tone
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
-        NSAppleMusicUsageDescription: Control playback in the Music app.
+        NSAppleMusicUsageDescription: Browse your albums and playlists and control playback in Music.
+        NSLocalNetworkUsageDescription: Connect to your music server to import selected tracks.
+        CFBundleURLTypes:
+          - CFBundleURLSchemes: [vinyltone]
         UIBackgroundModes: [audio]
         LSSupportsOpeningDocumentsInPlace: true
     scheme:
@@ -75,8 +80,8 @@ targets:
       base:
         APPLICATION_EXTENSION_API_ONLY: YES
         PRODUCT_BUNDLE_IDENTIFIER: app.vinyltone.player.effect
-        MARKETING_VERSION: 0.4.5
-        CURRENT_PROJECT_VERSION: 9
+        MARKETING_VERSION: 0.5.0
+        CURRENT_PROJECT_VERSION: 10
         SKIP_INSTALL: YES
     info:
       path: EffectInfo.plist
@@ -97,3 +102,24 @@ targets:
                 version: 512
                 sandboxSafe: true
                 tags: [Effects]
+
+  RecordWidget:
+    type: app-extension
+    platform: iOS
+    sources: [Widget]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.vinyltone.player.shelf
+        APPLICATION_EXTENSION_API_ONLY: YES
+        MARKETING_VERSION: 0.5.0
+        CURRENT_PROJECT_VERSION: 10
+        SKIP_INSTALL: YES
+        SWIFT_VERSION: "5.0"
+    info:
+      path: WidgetInfo.plist
+      properties:
+        CFBundleDisplayName: Vinyl Tone
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension

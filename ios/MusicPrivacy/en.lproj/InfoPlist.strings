@@ -1,1 +1,2 @@
-"NSAppleMusicUsageDescription" = "Control playback in the Music app.";
+"NSAppleMusicUsageDescription" = "Browse your albums and playlists and control playback in Music.";
+"NSLocalNetworkUsageDescription" = "Connect to your music server to import selected tracks.";

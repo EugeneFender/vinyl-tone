@@ -16,6 +16,9 @@ final class Audio {
     private var playing = false
     private var scopedURL: URL?
     private var settings = VinylSettings()
+    private var disc = DiscSetup.load()
+    private var sideOffset = 0.0
+    private var sideDuration = 0.0
     private var bypass = false
     private var eq = true
     private var pending = 0
@@ -24,6 +27,7 @@ final class Audio {
 
     struct State {
         let playing: Bool
+        var reported = ProcessInfo.processInfo.systemUptime
         let elapsed, duration: Double
         let levels: [Float]
         var sampleRate: Double = 48000
@@ -54,6 +58,22 @@ final class Audio {
             self.bypass = bypass
             self.configureDSP()
         }
+    }
+
+    func locate(_ disc:DiscSetup, offset:Double, duration:Double) {
+        queue.async {
+            self.disc = disc
+            self.sideOffset = offset
+            self.sideDuration = duration
+            self.setGroove()
+        }
+    }
+
+    private func setGroove() {
+        guard let dsp, surface == nil else { return }
+        let rate = format.sampleRate
+        vinyl_locate(dsp, UInt32(disc.speed), UInt32(disc.pickup), Float(disc.wear), disc.stamp,
+                     sideOffset + Double(cursor)/rate, sideDuration > 0 ? sideDuration : Double(length)/rate)
     }
 
     private func configureDSP() {
@@ -180,6 +200,7 @@ final class Audio {
         dsp = vinyl_create(format.sampleRate)
         guard dsp != nil else { throw CocoaError(.fileReadUnknown) }
         configureDSP()
+        setGroove()
         try engine.start()
         for _ in 0..<5 { try schedule() }
         guard pending > 0 else { throw CocoaError(.fileReadCorruptFile) }

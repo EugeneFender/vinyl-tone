@@ -21,6 +21,10 @@ struct Studio: View {
     @AppStorage("pressing") private var pressing = Pressing.black
     @StateObject private var heat = AmplifierPresentation()
     @State private var room = false
+    @State private var collection = false
+    @State private var options = false
+    @State private var apple = false
+    private var t:Copy { Copy(language:language) }
     @State private var list = false
     @State private var append = false
     @State private var help = false
@@ -75,14 +79,17 @@ struct Studio: View {
             ScrollView {
                 VStack(spacing:10) {
                     HStack {
-                        Text("Vinyl Tone").font(.system(size:30,weight:.medium,design:.serif))
+                        Text("Vinyl Tone").font(.system(size:30,weight:.medium,design:.serif)).lineLimit(1).minimumScaleFactor(0.55)
                         Spacer()
+                        Button { collection = true } label: { Image(systemName:"books.vertical").frame(width:40,height:44) }
+                            .accessibilityLabel(t.shelf)
                         Button { room = true } label: { Image(systemName:"cube").frame(width:42,height:44) }
                             .accessibilityLabel(s[.roomTitle])
                         Button { append = false; list = true } label: { Image(systemName:"list.bullet").frame(width:42,height:44) }
                             .accessibilityLabel(queueTitle)
                         Menu {
                             Button(openLabel,systemImage:"folder") { append = false; choosing = true }
+                            Button("Apple Music",systemImage:"music.note") { apple = true }
                             Button(s[.demo],systemImage:"waveform") { p.open(nil) }
                             Picker(s[.appearance],selection:$skin) {
                                 ForEach(StudioSkin.allCases) { item in Text(s[item.title]).tag(item) }
@@ -121,6 +128,14 @@ struct Studio: View {
                           exit:{ room = false }).ignoresSafeArea().statusBarHidden()
                 .accessibilityAction(.escape) { room = false }
         }
+        .sheet(isPresented:$collection) { ShelfView(p:p,shelf:p.shelf,pressing:$pressing,t:t) }
+        .sheet(isPresented:$options) { DiscOptions(p:p,t:t,pressing:pressing) }
+        .sheet(isPresented:$apple) { MusicBrowser(p:p,t:t) }
+        .onOpenURL { url in
+            guard url.scheme == "vinyltone" else {return}
+            if url.host == "shelf" {collection=true}
+            if url.host == "player" {collection=false}
+        }
         .sheet(isPresented:$list,onDismiss:{ if append { choosing = true } }) { queueView }
         .alert(s[.helpTitle],isPresented:$help) { Button("OK") {} } message: { Text(instructions) }
         .confirmationDialog(openLabel,isPresented:$choosing,titleVisibility:.visible) {
@@ -157,6 +172,19 @@ struct Studio: View {
         return VStack(spacing:7) {
             if wide || page != 1 {
                 Deck(p:p,skin:skin,strings:s,pressing:$pressing).frame(maxWidth:width)
+            }
+            if !p.systemAudio {
+                HStack {
+                    Button { options=true } label: {
+                        Label(DiscSetup.speeds[p.disc.speed]+" RPM · "+["—","MM","MC"][p.disc.pickup],systemImage:"dial.medium")
+                    }
+                    if let record=p.edition, record.split < record.tracks.count {
+                        Spacer()
+                        Button { withAnimation { p.flip() } } label:{
+                            Label((p.sideB ? "B":"A")+" · "+t("Flip","Перевернуть","Girar","翻面"),systemImage:"arrow.triangle.2.circlepath")
+                        }.buttonStyle(.bordered).background(p.awaitingFlip ? accent.opacity(0.15) : .clear,in:Capsule())
+                    }
+                }.font(.subheadline.monospacedDigit()).sensoryFeedback(.impact,trigger:p.sideB)
             }
             if p.systemAudio {
                 HStack(spacing:4) {

@@ -8,16 +8,21 @@
 
 /* Begin PBXBuildFile section */
 		03D2A2FEAE4BA18AB6238859 /* Effect.m in Sources */ = {isa = PBXBuildFile; fileRef = D83C0E7A698D66AF572CA6B5 /* Effect.m */; };
+		0B938644108F61281CA8D32B /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = DEFC4D6B108D8C0B3D8C5FA7 /* InfoPlist.strings */; };
 		109844A0A77D18806808BA69 /* SurfaceMaterial.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E1F9F8479394B2888BCAECA /* SurfaceMaterial.swift */; };
 		138530BC297C076DE2451E09 /* RoomMachining.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23E9F9D4DB467E8ACE4FE63A /* RoomMachining.swift */; };
 		149C1960E8EBA448F151F7BA /* StudioSkin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85AACF80DF6D66B099D8E183 /* StudioSkin.swift */; };
+		1551A50CF1A6CC6CDBCD2F03 /* MusicLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20A3380FF5869D6849A8C50 /* MusicLibrary.swift */; };
 		18A4084D410F032ABAB7F0BB /* RecordSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9594DBF62D207D2B768E143 /* RecordSurface.swift */; };
 		1C4AB05D6D2B1FF564F97C8D /* AmplifierMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C0CAB60EB3BDFAB4C16D617 /* AmplifierMotion.swift */; };
+		20D60143374A421340A2D0B8 /* ShelfView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E9550BEAC4B5791C846C4CF /* ShelfView.swift */; };
 		26171A37C5276AF5CC990F46 /* TubeThermals.swift in Sources */ = {isa = PBXBuildFile; fileRef = A814300DC38394B55A591528 /* TubeThermals.swift */; };
 		2E4FEDDD139876C040051EA3 /* Deck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B6F9C1C56E0B48DDB7BD2CC /* Deck.swift */; };
 		308066E47C4AA25CE5FE9B56 /* HardwareControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71B5CD478A2CAE371E0740BD /* HardwareControls.swift */; };
 		3912762AF7E488065B531990 /* Turntable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81E04129F10A0378C33D2D1A /* Turntable.swift */; };
 		3BF981AD3A6F29BEB5960796 /* Player.swift in Sources */ = {isa = PBXBuildFile; fileRef = B499309BA6E75EAFB4019143 /* Player.swift */; };
+		46106DC448B4CED3895F0787 /* Surface.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1B60D4C6B4C7232471C5B30 /* Surface.swift */; };
+		4D5E7E487ABEE535526890F7 /* RecordWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 0495C0A2D19EAA1BEFCB453B /* RecordWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		66FBA42EF709D39815A3F98A /* TubeStage.c in Sources */ = {isa = PBXBuildFile; fileRef = A8C9B692D433D08D2BA0D9AD /* TubeStage.c */; };
 		68F7353C95C4764A5ADC9BF6 /* TubeAmplifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = E992435A2C1C7B11FBE13D04 /* TubeAmplifier.swift */; };
 		705C5BEB4B6FFC3E55043B12 /* VinylEffect.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 82C43A0287E1DFAC73C24D6B /* VinylEffect.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -28,19 +33,20 @@
 		7E6328156195C77B1CFEBD26 /* ListeningRoom.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23A5CEAF98F0744A74B12423 /* ListeningRoom.swift */; };
 		8332B7CBCAB301D887458276 /* DeckSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 649972D010A378B8198137C4 /* DeckSurface.swift */; };
 		9607E13D3B37D51DFC205875 /* Chassis in Resources */ = {isa = PBXBuildFile; fileRef = C0BD3093E6118E3638979909 /* Chassis */; };
+		9A465007369DF7CBE10047C1 /* MusicArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1133634FF6EFD1885784C2A /* MusicArtwork.swift */; };
+		AE55BCA323BBF275C77F39D9 /* MusicBrowser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 470C1165B7CA9AFE02A66473 /* MusicBrowser.swift */; };
 		B8A4D5A16811637139561DDB /* Audio.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3997D512DDCD9BCCFBCB288 /* Audio.swift */; };
-		91B9CC85633603FD00000001 /* MusicLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91B9CC85633603FD00000002 /* MusicLibrary.swift */; };
-		91B9CC85633603FD00000011 /* Surface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91B9CC85633603FD00000012 /* Surface.swift */; };
-		91B9CC85633603FD00000021 /* MusicArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91B9CC85633603FD00000022 /* MusicArtwork.swift */; };
 		BC00E65D16CCBCF803C62C2C /* VinylDSP.c in Sources */ = {isa = PBXBuildFile; fileRef = E87991D82EC7790874760462 /* VinylDSP.c */; };
 		C33287A8DB1F5306ED4733E6 /* Studio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 401229529662F8070CA5C138 /* Studio.swift */; };
 		C5A73A034C6580425D4B7382 /* RoomFinish.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16A20106D4B017B8DFBB71EC /* RoomFinish.swift */; };
 		C6637A85052B6EE7F512D615 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11A277AED22DAB422C43055A /* Localization.swift */; };
 		C7289BEF72226898E89A3009 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 58DDCEA8E291EF14BB01F46D /* Localizable.strings */; };
-		91B9CC85633603FD00000030 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 91B9CC85633603FD00000031 /* InfoPlist.strings */; };
+		DC85D4CBEBC063F90AB83568 /* MusicServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65BA68AACD576D9E7CD4041C /* MusicServer.swift */; };
 		DD027D2BE1B9B45E01E73B6B /* TubeStage.c in Sources */ = {isa = PBXBuildFile; fileRef = A8C9B692D433D08D2BA0D9AD /* TubeStage.c */; };
 		F2C89F3A02126D6362CF7208 /* TubeChassis.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED41AB9A6A449DFC56006717 /* TubeChassis.swift */; };
+		F5727D54486389D4A318633A /* Collection.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9D51320B3A3FF6F1248C0A1 /* Collection.swift */; };
 		F8EE7442A698CCA54FB2EC9B /* Materials in Resources */ = {isa = PBXBuildFile; fileRef = 56866C28F04CF66837D1BAE2 /* Materials */; };
+		FE1AF392F225CA944252685C /* RecordWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = F23AC878B0536FBD17DDE66F /* RecordWidget.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -51,6 +57,13 @@
 			remoteGlobalIDString = 575120B1E7178EC671C7A8E6;
 			remoteInfo = VinylEffect;
 		};
+		C2DCE6C0037D261BCCCF2D74 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1C1920F8D5AFDD15ABBA262A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 49BD050FBFBC85878A0279B0;
+			remoteInfo = RecordWidget;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -60,6 +73,7 @@
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
+				4D5E7E487ABEE535526890F7 /* RecordWidget.appex in Embed Foundation Extensions */,
 				705C5BEB4B6FFC3E55043B12 /* VinylEffect.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
@@ -68,29 +82,33 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0495C0A2D19EAA1BEFCB453B /* RecordWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = RecordWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		11A277AED22DAB422C43055A /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
 		16A20106D4B017B8DFBB71EC /* RoomFinish.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomFinish.swift; sourceTree = "<group>"; };
 		1790A17A2F72B8AABD171C56 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
-		91B9CC85633603FD00000032 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		23A5CEAF98F0744A74B12423 /* ListeningRoom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListeningRoom.swift; sourceTree = "<group>"; };
 		23E9F9D4DB467E8ACE4FE63A /* RoomMachining.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomMachining.swift; sourceTree = "<group>"; };
+		2D461B8CF3D40DCCE59F16A8 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		3E9550BEAC4B5791C846C4CF /* ShelfView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShelfView.swift; sourceTree = "<group>"; };
 		401229529662F8070CA5C138 /* Studio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Studio.swift; sourceTree = "<group>"; };
 		454448D47FF91164BC7D7EEA /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
-		91B9CC85633603FD00000035 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		470C1165B7CA9AFE02A66473 /* MusicBrowser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicBrowser.swift; sourceTree = "<group>"; };
 		4B6F9C1C56E0B48DDB7BD2CC /* Deck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Deck.swift; sourceTree = "<group>"; };
 		4E1F9F8479394B2888BCAECA /* SurfaceMaterial.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurfaceMaterial.swift; sourceTree = "<group>"; };
 		56866C28F04CF66837D1BAE2 /* Materials */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Materials; path = ../Assets/Materials; sourceTree = SOURCE_ROOT; };
 		649972D010A378B8198137C4 /* DeckSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckSurface.swift; sourceTree = "<group>"; };
+		65BA68AACD576D9E7CD4041C /* MusicServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicServer.swift; sourceTree = "<group>"; };
 		6B46AAFA289F8EFAA94C2E7E /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/Localizable.strings; sourceTree = "<group>"; };
-		91B9CC85633603FD00000034 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		6B7E88DB13A1D9DB4CB5FE62 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
-		91B9CC85633603FD00000033 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		6C0CAB60EB3BDFAB4C16D617 /* AmplifierMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmplifierMotion.swift; sourceTree = "<group>"; };
 		71B5CD478A2CAE371E0740BD /* HardwareControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HardwareControls.swift; sourceTree = "<group>"; };
+		8028F40EDCED97C452D8C412 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		81E04129F10A0378C33D2D1A /* Turntable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Turntable.swift; sourceTree = "<group>"; };
 		82C43A0287E1DFAC73C24D6B /* VinylEffect.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = VinylEffect.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		85AACF80DF6D66B099D8E183 /* StudioSkin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudioSkin.swift; sourceTree = "<group>"; };
 		9A1E6F866B7935C12CE59E9E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		9AA6557B0041691C542E77C8 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A20A3380FF5869D6849A8C50 /* MusicLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicLibrary.swift; sourceTree = "<group>"; };
 		A814300DC38394B55A591528 /* TubeThermals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TubeThermals.swift; sourceTree = "<group>"; };
 		A8C9B692D433D08D2BA0D9AD /* TubeStage.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = TubeStage.c; sourceTree = "<group>"; };
 		AF6644CCFEE118376AE1C332 /* VinylTone.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = VinylTone.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -102,21 +120,40 @@
 		D83C0E7A698D66AF572CA6B5 /* Effect.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Effect.m; sourceTree = "<group>"; };
 		E87991D82EC7790874760462 /* VinylDSP.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = VinylDSP.c; sourceTree = "<group>"; };
 		E992435A2C1C7B11FBE13D04 /* TubeAmplifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TubeAmplifier.swift; sourceTree = "<group>"; };
+		E9D51320B3A3FF6F1248C0A1 /* Collection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Collection.swift; sourceTree = "<group>"; };
 		ED41AB9A6A449DFC56006717 /* TubeChassis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TubeChassis.swift; sourceTree = "<group>"; };
+		F1133634FF6EFD1885784C2A /* MusicArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicArtwork.swift; sourceTree = "<group>"; };
+		F1B60D4C6B4C7232471C5B30 /* Surface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Surface.swift; sourceTree = "<group>"; };
+		F22C1DE470B6E7A7268DEC73 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		F23AC878B0536FBD17DDE66F /* RecordWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordWidget.swift; sourceTree = "<group>"; };
 		F3997D512DDCD9BCCFBCB288 /* Audio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Audio.swift; sourceTree = "<group>"; };
-		91B9CC85633603FD00000002 /* MusicLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicLibrary.swift; sourceTree = "<group>"; };
-		91B9CC85633603FD00000012 /* Surface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Surface.swift; sourceTree = "<group>"; };
-		91B9CC85633603FD00000022 /* MusicArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicArtwork.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
 		19CAED27AE283CCAE9F6C059 /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				0495C0A2D19EAA1BEFCB453B /* RecordWidget.appex */,
 				82C43A0287E1DFAC73C24D6B /* VinylEffect.appex */,
 				AF6644CCFEE118376AE1C332 /* VinylTone.app */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		43EE20048363B3E7F1373429 /* Widget */ = {
+			isa = PBXGroup;
+			children = (
+				F23AC878B0536FBD17DDE66F /* RecordWidget.swift */,
+			);
+			path = Widget;
+			sourceTree = "<group>";
+		};
+		7CE03CA855EA29BC1EA2CA07 /* MusicPrivacy */ = {
+			isa = PBXGroup;
+			children = (
+				DEFC4D6B108D8C0B3D8C5FA7 /* InfoPlist.strings */,
+			);
+			path = MusicPrivacy;
 			sourceTree = "<group>";
 		};
 		9983D8A75A3AE35614228DA9 /* Player */ = {
@@ -124,12 +161,16 @@
 			children = (
 				9A1E6F866B7935C12CE59E9E /* Assets.xcassets */,
 				F3997D512DDCD9BCCFBCB288 /* Audio.swift */,
-				91B9CC85633603FD00000002 /* MusicLibrary.swift */,
-				91B9CC85633603FD00000012 /* Surface.swift */,
-				91B9CC85633603FD00000022 /* MusicArtwork.swift */,
+				E9D51320B3A3FF6F1248C0A1 /* Collection.swift */,
 				4B6F9C1C56E0B48DDB7BD2CC /* Deck.swift */,
+				F1133634FF6EFD1885784C2A /* MusicArtwork.swift */,
+				470C1165B7CA9AFE02A66473 /* MusicBrowser.swift */,
+				A20A3380FF5869D6849A8C50 /* MusicLibrary.swift */,
+				65BA68AACD576D9E7CD4041C /* MusicServer.swift */,
 				B499309BA6E75EAFB4019143 /* Player.swift */,
+				3E9550BEAC4B5791C846C4CF /* ShelfView.swift */,
 				401229529662F8070CA5C138 /* Studio.swift */,
+				F1B60D4C6B4C7232471C5B30 /* Surface.swift */,
 			);
 			path = Player;
 			sourceTree = "<group>";
@@ -141,8 +182,10 @@
 				56866C28F04CF66837D1BAE2 /* Materials */,
 				E93DF9646FC6ADCEA859D0BD /* Effect */,
 				D5BCE90A28CD57A9095804BD /* Localizations */,
+				7CE03CA855EA29BC1EA2CA07 /* MusicPrivacy */,
 				9983D8A75A3AE35614228DA9 /* Player */,
 				BFC471B9E07CCF7A9AEBE62E /* Sources */,
+				43EE20048363B3E7F1373429 /* Widget */,
 				19CAED27AE283CCAE9F6C059 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -177,7 +220,6 @@
 			isa = PBXGroup;
 			children = (
 				58DDCEA8E291EF14BB01F46D /* Localizable.strings */,
-				91B9CC85633603FD00000031 /* InfoPlist.strings */,
 			);
 			name = Localizations;
 			path = ../Assets/Localizations;
@@ -205,6 +247,7 @@
 			buildRules = (
 			);
 			dependencies = (
+				549BA42D5386B9CCA00AE9C2 /* PBXTargetDependency */,
 				5F6CFC2852D8B5C51D5F47F0 /* PBXTargetDependency */,
 			);
 			name = VinylTone;
@@ -213,6 +256,23 @@
 			productName = VinylTone;
 			productReference = AF6644CCFEE118376AE1C332 /* VinylTone.app */;
 			productType = "com.apple.product-type.application";
+		};
+		49BD050FBFBC85878A0279B0 /* RecordWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7ED0DDD6DDE29D8D87D47AD3 /* Build configuration list for PBXNativeTarget "RecordWidget" */;
+			buildPhases = (
+				D38159A3AC91D62419CBBC5A /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = RecordWidget;
+			packageProductDependencies = (
+			);
+			productName = RecordWidget;
+			productReference = 0495C0A2D19EAA1BEFCB453B /* RecordWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 		575120B1E7178EC671C7A8E6 /* VinylEffect */ = {
 			isa = PBXNativeTarget;
@@ -261,6 +321,7 @@
 			targets = (
 				2E415FA0C21079370FC51DF4 /* VinylTone */,
 				575120B1E7178EC671C7A8E6 /* VinylEffect */,
+				49BD050FBFBC85878A0279B0 /* RecordWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -272,8 +333,8 @@
 			files = (
 				7D79BDA0EBFA124886E0096E /* Assets.xcassets in Resources */,
 				9607E13D3B37D51DFC205875 /* Chassis in Resources */,
+				0B938644108F61281CA8D32B /* InfoPlist.strings in Resources */,
 				C7289BEF72226898E89A3009 /* Localizable.strings in Resources */,
-				91B9CC85633603FD00000030 /* InfoPlist.strings in Resources */,
 				F8EE7442A698CCA54FB2EC9B /* Materials in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -291,15 +352,21 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D38159A3AC91D62419CBBC5A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FE1AF392F225CA944252685C /* RecordWidget.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		EAD5E1FBD19BC1C603CFA045 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				1C4AB05D6D2B1FF564F97C8D /* AmplifierMotion.swift in Sources */,
 				B8A4D5A16811637139561DDB /* Audio.swift in Sources */,
-				91B9CC85633603FD00000001 /* MusicLibrary.swift in Sources */,
-				91B9CC85633603FD00000011 /* Surface.swift in Sources */,
-				91B9CC85633603FD00000021 /* MusicArtwork.swift in Sources */,
+				F5727D54486389D4A318633A /* Collection.swift in Sources */,
 				2E4FEDDD139876C040051EA3 /* Deck.swift in Sources */,
 				8332B7CBCAB301D887458276 /* DeckSurface.swift in Sources */,
 				7B90A8C837AAD44897985F56 /* Equalizer.swift in Sources */,
@@ -307,12 +374,18 @@
 				308066E47C4AA25CE5FE9B56 /* HardwareControls.swift in Sources */,
 				7E6328156195C77B1CFEBD26 /* ListeningRoom.swift in Sources */,
 				C6637A85052B6EE7F512D615 /* Localization.swift in Sources */,
+				9A465007369DF7CBE10047C1 /* MusicArtwork.swift in Sources */,
+				AE55BCA323BBF275C77F39D9 /* MusicBrowser.swift in Sources */,
+				1551A50CF1A6CC6CDBCD2F03 /* MusicLibrary.swift in Sources */,
+				DC85D4CBEBC063F90AB83568 /* MusicServer.swift in Sources */,
 				3BF981AD3A6F29BEB5960796 /* Player.swift in Sources */,
 				18A4084D410F032ABAB7F0BB /* RecordSurface.swift in Sources */,
 				C5A73A034C6580425D4B7382 /* RoomFinish.swift in Sources */,
 				138530BC297C076DE2451E09 /* RoomMachining.swift in Sources */,
+				20D60143374A421340A2D0B8 /* ShelfView.swift in Sources */,
 				C33287A8DB1F5306ED4733E6 /* Studio.swift in Sources */,
 				149C1960E8EBA448F151F7BA /* StudioSkin.swift in Sources */,
+				46106DC448B4CED3895F0787 /* Surface.swift in Sources */,
 				109844A0A77D18806808BA69 /* SurfaceMaterial.swift in Sources */,
 				68F7353C95C4764A5ADC9BF6 /* TubeAmplifier.swift in Sources */,
 				F2C89F3A02126D6362CF7208 /* TubeChassis.swift in Sources */,
@@ -326,6 +399,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		549BA42D5386B9CCA00AE9C2 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 49BD050FBFBC85878A0279B0 /* RecordWidget */;
+			targetProxy = C2DCE6C0037D261BCCCF2D74 /* PBXContainerItemProxy */;
+		};
 		5F6CFC2852D8B5C51D5F47F0 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 575120B1E7178EC671C7A8E6 /* VinylEffect */;
@@ -345,16 +423,15 @@
 			name = Localizable.strings;
 			sourceTree = "<group>";
 		};
-		91B9CC85633603FD00000031 /* InfoPlist.strings */ = {
+		DEFC4D6B108D8C0B3D8C5FA7 /* InfoPlist.strings */ = {
 			isa = PBXVariantGroup;
 			children = (
-				91B9CC85633603FD00000032 /* en */,
-				91B9CC85633603FD00000033 /* es */,
-				91B9CC85633603FD00000034 /* ru */,
-				91B9CC85633603FD00000035 /* zh-Hans */,
+				2D461B8CF3D40DCCE59F16A8 /* en */,
+				8028F40EDCED97C452D8C412 /* es */,
+				9AA6557B0041691C542E77C8 /* ru */,
+				F22C1DE470B6E7A7268DEC73 /* zh-Hans */,
 			);
 			name = InfoPlist.strings;
-			path = ../../ios/MusicPrivacy;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */
@@ -415,6 +492,26 @@
 				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
+		};
+		870505BCBBA64116ED92510A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CURRENT_PROJECT_VERSION = 10;
+				INFOPLIST_FILE = WidgetInfo.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.5.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.vinyltone.player.shelf;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
 		};
 		8EA82EF73D829B221FCF7057 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -479,12 +576,32 @@
 			};
 			name = Debug;
 		};
+		9304BF2EF1528CF7EF2FE677 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CURRENT_PROJECT_VERSION = 10;
+				INFOPLIST_FILE = WidgetInfo.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.5.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.vinyltone.player.shelf;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 		BDB53F75C2DE28CB240D6512 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -495,7 +612,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.4.5;
+				MARKETING_VERSION = 0.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = app.vinyltone.player;
 				SDKROOT = iphoneos;
 				SWIFT_OBJC_BRIDGING_HEADER = ../Sources/VinylDSP.h;
@@ -509,7 +626,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -520,7 +637,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.4.5;
+				MARKETING_VERSION = 0.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = app.vinyltone.player;
 				SDKROOT = iphoneos;
 				SWIFT_OBJC_BRIDGING_HEADER = ../Sources/VinylDSP.h;
@@ -533,14 +650,14 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				INFOPLIST_FILE = EffectInfo.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 0.4.5;
+				MARKETING_VERSION = 0.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = app.vinyltone.player.effect;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -552,14 +669,14 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				INFOPLIST_FILE = EffectInfo.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 0.4.5;
+				MARKETING_VERSION = 0.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = app.vinyltone.player.effect;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -584,6 +701,15 @@
 			buildConfigurations = (
 				E180404799E349204327BE0F /* Debug */,
 				BDB53F75C2DE28CB240D6512 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		7ED0DDD6DDE29D8D87D47AD3 /* Build configuration list for PBXNativeTarget "RecordWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				870505BCBBA64116ED92510A /* Debug */,
+				9304BF2EF1528CF7EF2FE677 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
