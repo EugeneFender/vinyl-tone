@@ -2,7 +2,7 @@
 
 [Website](https://eugenefender.github.io/vinyl-tone/) · [Русский](README.ru.md)
 
-[macOS 2.7.0 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.7.0/VinylTone-2.7.0.dmg) · [Android 0.6.0 · APK](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.6.0/VinylTone-0.6.0-android.apk) · [Linux 0.3.1 · DEB / RPM / AppImage](https://github.com/EugeneFender/vinyl-tone/releases/tag/linux-v0.3.1)
+[macOS 2.7.0 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.7.0/VinylTone-2.7.0.dmg) · [Android · source](https://github.com/EugeneFender/vinyl-tone/tree/feature/android-audio-lab/android) · [Linux 0.3.1 · DEB / RPM / AppImage](https://github.com/EugeneFender/vinyl-tone/releases/tag/linux-v0.3.1)
 
 ## Sound controls
 
@@ -20,21 +20,17 @@ The app selects GTK or Qt automatically. Requires glibc 2.36+, PipeWire 0.3.65+,
 
 ## iPhone and iPad · iOS and iPadOS 17+
 
-[Xcode project and setup guide in Russian](https://github.com/EugeneFender/vinyl-tone/tree/feature/ios-player/ios) · In development
+[Xcode project and setup guide in Russian](https://github.com/EugeneFender/vinyl-tone/tree/feature/ios-player/ios) · 0.4.5 · In development
 
-Open the full project in Xcode on a Mac. Select the same signing team for VinylTone and VinylEffect, choose your device and press ⌘R. Tap **Open audio** to queue tracks from Files and control playback from the Lock Screen. The bundled AUv3 plug-in processes a stereo track in a compatible host. It leaves system audio and other players on iOS unchanged.
+Build both targets in Xcode on a Mac using the same signing team. Choose tracks, a folder or an M3U, M3U8 or PLS playlist and control playback from the Lock Screen. System Audio plays a separate layer of vinyl noise. Apple Music controls require permission. Track details and artwork appear only for local music. The bundled AUv3 plug-in processes a stereo track in a compatible host.
 
-## Android 10+ · Preview
+## Android 10+
 
-[Release notes and SHA-256](https://github.com/EugeneFender/vinyl-tone/releases/tag/android-v0.6.0) · [Android source](https://github.com/EugeneFender/vinyl-tone/tree/android-v0.6.0/android) · [Guide in Russian](https://github.com/EugeneFender/vinyl-tone/blob/android-v0.6.0/android/README.md)
+**[0.7.1 source and build instructions](https://github.com/EugeneFender/vinyl-tone/tree/feature/android-audio-lab/android)** · In development
 
-Install the signed APK on ARM64 or x86‑64. If you already use a debug build, keep a record of your settings before removing it. The public build uses a different signing key.
+Open individual tracks, folders with subfolders or M3U, M3U8 and PLS playlists. Local music supports all effects and artwork. Compatible external players retain system EQ and vinyl noise. Optional notification access lets the noise follow playback and pause.
 
-- **Local files** use the full vinyl engine, including noise, wow and flutter, five tube models and a parametric equalizer.
-- **Other players** must announce an audio session. Open Vinyl Tone first, start playback, then return to Vinyl Tone. Tap **On**. If the button is disabled, end any EQ test and restart the player with Vinyl Tone open. Cover art alone does not indicate an available audio session.
-- On compatible devices, Vinyl Tone uses 10-band EQ, three-band compression and a limiter. Otherwise Vinyl Tone tries the system EQ. Wow, flutter and tube saturation are available for local files and the demo.
-
-**Record noise in other players.** Allow notification access under **••• → Artwork and controls**. Start music, return to Vinyl Tone and select **On**. When the player reports playback state, hiss and crackle fade on pause. Set **Record Noise** to zero to keep only the audio effects. Optional signal analysis adjusts noise level for up to 60 seconds.
+Source only. Download the whole branch and open the android folder in Android Studio.
 
 ## macOS 14.2+
 
