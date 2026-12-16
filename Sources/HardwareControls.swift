@@ -178,7 +178,7 @@ struct DeckAdjustment: View {
                         case .horizontal:
                             set((movement.location.x - 8) / max(1, width - 16))
                         case .vertical:
-                            set(1 - (movement.location.y - 8) / max(1, height - 16))
+                            set(1 - Double((movement.location.y - 8) / max(1, height - 16)))
                         case .dial, .wheel:
                             if tracking.origin == nil { tracking.origin = position }
                             let delta = movement.translation.width - movement.translation.height
@@ -219,7 +219,7 @@ struct DeckAdjustment: View {
         let thumb = left + width * position
         let track = CGRect(x: left, y: y - 3, width: width, height: 6)
         recessedTrack(in: context, bounds: track)
-        let trace = Path(roundedRect: CGRect(x: left + 1, y: y - 0.65, width: max(0, width * position - 1), height: 1.3),
+        let trace = Path(roundedRect: CGRect(x: left + 1, y: y - 0.65, width: max(0, width * CGFloat(position) - 1), height: 1.3),
                          cornerRadius: 0.65)
         context.fill(trace, with: .color(palette.accent.opacity(0.79)))
         let bounds = CGRect(x: thumb - 6, y: y - 7.5, width: 12, height: 15)

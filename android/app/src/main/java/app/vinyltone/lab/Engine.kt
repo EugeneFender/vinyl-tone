@@ -60,17 +60,18 @@ object Lab {
 
     @Volatile var stopDemo = false
 
-    fun process(active: () -> Boolean, read: (FloatArray) -> Int, track: AudioTrack) {
+    // HostDSPTest runs synthetic PCM blocks without an Android output device.
+    fun process(active: () -> Boolean, read: (FloatArray) -> Int, track: AudioTrack?) {
         val pcm = FloatArray(960)
         val dry = FloatArray(pcm.size)
         val levels = FloatArray(8)
         val peak = FloatArray(4)
         var last: Settings? = null
         var count = 0
-        val handle = Engine.create(track.sampleRate)
+        val handle = Engine.create(track?.sampleRate ?: 48000)
         check(handle != 0L)
         try {
-            while (active() && (!demo || !stopDemo)) {
+            while (active() && (track == null || !demo || !stopDemo)) {
                 val n = read(pcm)
                 if (n <= 0) { if (!active()) break; error("PCM · $n") }
                 check(n <= pcm.size && n % 2 == 0)
@@ -89,19 +90,22 @@ object Lab {
                     levels[6] = levels[4]
                     levels[7] = levels[5]
                 }
-                var written = 0
-                while (written < n && (!demo || !stopDemo)) {
-                    val result = track.write(pcm,written,n-written,AudioTrack.WRITE_BLOCKING)
-                    check(result > 0) { "AudioTrack · $result" }
-                    written += result
+                if (track != null) {
+                    var written = 0
+                    while (written < n && (!demo || !stopDemo)) {
+                        val result = track.write(pcm,written,n-written,AudioTrack.WRITE_BLOCKING)
+                        check(result > 0) { "AudioTrack · $result" }
+                        written += result
+                    }
                 }
                 for (i in peak.indices) peak[i] = max(peak[i],levels[i+4])
                 if (++count == 6) {
-                    reading = Reading(levels.take(4), peak.toList(), when (track.routedDevice?.type) {
+                    reading = Reading(levels.take(4), peak.toList(), when (track?.routedDevice?.type) {
                         AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLE_HEADSET,
                         AudioDeviceInfo.TYPE_BLE_SPEAKER -> "Bluetooth"
                         AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "speaker"
                         AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET -> "phones"
+                        null -> if (track == null) "48 kHz" else "Audio"
                         else -> "Audio"
                     })
                     peak.fill(0f)
