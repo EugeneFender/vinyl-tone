@@ -125,3 +125,20 @@ bool Visual::pollArt(){
     }
     return false;
 }
+
+// Decode on the import worker. Menus only read small, local PNG thumbnails.
+void cacheCover(const std::string &file,const std::string &destination){
+    if(file.empty() || file.front()!='/')return;
+    auto cover=load(file);
+    if(!cover || g_mkdir_with_parents(fs::path(destination).parent_path().c_str(),0700)!=0)return;
+    auto w=cairo_image_surface_get_width(cover.get()),h=cairo_image_surface_get_height(cover.get());
+    if(!w || !h)return;
+    Image thumb(cairo_image_surface_create(CAIRO_FORMAT_ARGB32,96,96),cairo_surface_destroy);
+    auto painter=cairo_create(thumb.get());
+    double scale=96./min(w,h);
+    cairo_scale(painter,scale,scale);
+    cairo_set_source_surface(painter,cover.get(),(96/scale-w)/2,(96/scale-h)/2);
+    cairo_paint(painter);
+    cairo_destroy(painter);
+    cairo_surface_write_to_png(thumb.get(),destination.c_str());
+}

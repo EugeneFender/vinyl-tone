@@ -192,3 +192,6 @@
 "recordWear" = "Wear";
 "recordError" = "Check the record name and write permissions";
 "cancelRecord" = "Cancel";
+"splitQueue" = "Split queue into albums";
+"cleanSurface" = "Clean record";
+"listenLog" = "Listening history";

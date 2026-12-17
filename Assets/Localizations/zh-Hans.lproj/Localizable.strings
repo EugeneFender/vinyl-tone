@@ -192,3 +192,6 @@
 "recordWear" = "磨损";
 "recordError" = "请检查名称和写入权限";
 "cancelRecord" = "取消";
+"splitQueue" = "按专辑拆分队列";
+"cleanSurface" = "清洁唱片";
+"listenLog" = "播放历史";

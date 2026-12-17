@@ -17,6 +17,8 @@
 using W=GtkWidget*;
 using std::string;
 static music::Queue tracks;
+static shelf::Session library;
+static void updateShelfError();
 static W openMusic,queueItem,stopItem;
 static gboolean media(gpointer);
 static W window,status,song,transport[3],deck,curve,ampImage,bars[4];
@@ -311,6 +313,8 @@ static gboolean tick(gpointer){
     auto now=g_get_monotonic_time();
     double dt=std::min(.1,(now-last)/1e6);last=now;
     int s=audio_status(audio);
+    if(!library.complete())updateShelfError();
+    if(library.tick(tracks,visual.wear))configure();
     if(tracks.poll(s>0) || (!tracks.active() && player.changed()))media(nullptr);
     gtk_widget_set_sensitive(openMusic,!tracks.loading());
     auto selected=gtk_combo_box_get_active_id(GTK_COMBO_BOX(source));
@@ -335,13 +339,14 @@ static gboolean tick(gpointer){
         gtk_progress_bar_set_fraction(b,std::clamp(std::max(v,gtk_progress_bar_get_fraction(b)-.033),0.,1.));
     }
     if(indexOf(pressing)!=visual.disc)gtk_combo_box_set_active(GTK_COMBO_BOX(pressing),visual.disc);
+    bool sweeping=visual.brush>=0;
     double before=visual.arm;
     auto prior=visual.art;
     if(visual.tick(dt,s==2,on(power),on(amp),std::max(peaks[2],peaks[3]))){
         if(s==2 && on(power))visual.angle=audio_turn(audio)*6.283185307179586;
         if(gtk_widget_get_visible(room))gtk_widget_queue_draw(room);
         else {
-            if(before!=visual.arm || s==2 || prior!=visual.art || visual.disc==7)gtk_widget_queue_draw(deck);
+            if(sweeping || before!=visual.arm || s==2 || prior!=visual.art || visual.disc==7)gtk_widget_queue_draw(deck);
             gtk_widget_queue_draw(ampImage);
             if(prior!=visual.art)gtk_widget_queue_draw(cover);
         }
@@ -378,7 +383,8 @@ static void chooseMusic(W,gpointer data){
         music::Files paths;
         for(auto n=names;n;n=n->next)paths.emplace_back((char*)n->data);
         g_slist_free_full(names,g_free);
-        tracks.open(kind,std::move(paths));
+        if(!tracks.loading()){library.reset();visual.size=12;}
+    tracks.open(kind,std::move(paths));
     }
     g_object_unref(picker);
 }
@@ -422,8 +428,7 @@ static W submenu(W menu,const char *name){
     gtk_menu_item_set_submenu(GTK_MENU_ITEM(menuEntry(menu,name)),sub);
     return sub;
 }
-static void updateShelf(shelf::Record r){
-    if(shelf::update(r))return;
+static void updateShelfError(){
     W dialog=gtk_message_dialog_new(GTK_WINDOW(window),GTK_DIALOG_MODAL,GTK_MESSAGE_ERROR,GTK_BUTTONS_CLOSE,"%s",t("recordError"));
     gtk_dialog_run(GTK_DIALOG(dialog));gtk_widget_destroy(dialog);
 }
@@ -441,19 +446,45 @@ static void fillShelf(W menu,gpointer){
         gtk_widget_show_all(dialog);
         auto record=shelf::Record{"",tracks.files(),visual.rpm,visual.pickup,visual.wear};
         if(gtk_dialog_run(GTK_DIALOG(dialog))==GTK_RESPONSE_OK){
-            record.title=gtk_entry_get_text(GTK_ENTRY(entry));updateShelf(record);
+            record.title=gtk_entry_get_text(GTK_ENTRY(entry));if(!record.title.empty())library.import(record.files,visual.pickup,record.title);
         }
         gtk_widget_destroy(dialog);
     });
     gtk_widget_set_sensitive(save,tracks.active());
+    W split=menuEntry(menu,t("splitQueue"),[]{library.import(tracks.files(),visual.pickup);});
+    gtk_widget_set_sensitive(split,tracks.active() && !library.pending.valid());
+    menuEntry(menu,t("cleanSurface"),[]{library.clean();visual.wear=0;visual.brush=0;configure();});
+    library.flush();
     for(auto &r:shelf::records()){
-        W sub=submenu(menu,r.title.c_str());
-        for(int i=0;i<(r.files.size()>1?2:1);i++)
-            menuEntry(sub,i?"B":"A",[r,i]{
-                visual.rpm=r.rpm;visual.pickup=r.pickup;visual.wear=r.wear;
+        W row=menuEntry(menu,"");
+        gtk_widget_destroy(gtk_bin_get_child(GTK_BIN(row)));
+        W line=gtk_box_new(GTK_ORIENTATION_HORIZONTAL,12);
+        if(auto img=gdk_pixbuf_new_from_file_at_scale(r.thumbnail().c_str(),44,44,true,nullptr)){
+            gtk_container_add(GTK_CONTAINER(line),gtk_image_new_from_pixbuf(img));
+            g_object_unref(img);
+        }
+        gtk_container_add(GTK_CONTAINER(line),gtk_label_new(r.label().c_str()));
+        gtk_container_add(GTK_CONTAINER(row),line);
+        W sub=gtk_menu_new();
+        gtk_menu_item_set_submenu(GTK_MENU_ITEM(row),sub);
+        for(int i=0;i<r.sides();i++)
+            if(r.end(i)!=r.end(i-1))menuEntry(sub,(std::to_string(i/2+1)+(i%2?"B":"A")).c_str(),[r,i]{
+                if(tracks.loading())return;
+        library.select(r,i,visual);
                 configure();tracks.open(music::Tracks,r.side(i));media(nullptr);
             });
-        menuEntry(sub,t("removeRecord"),[r]{updateShelf({r.title,{},0,0,0});});
+        menuEntry(sub,t("listenLog"),[r]{
+            W dialog=gtk_dialog_new_with_buttons(t("listenLog"),GTK_WINDOW(window),GTK_DIALOG_MODAL,"OK",GTK_RESPONSE_OK,nullptr);
+            W scroll=gtk_scrolled_window_new(nullptr,nullptr);
+            gtk_widget_set_size_request(scroll,420,320);
+            gtk_container_add(GTK_CONTAINER(scroll),gtk_label_new(r.history.empty()?"—":r.history.c_str()));
+            gtk_container_add(GTK_CONTAINER(gtk_dialog_get_content_area(GTK_DIALOG(dialog))),scroll);
+            gtk_widget_show_all(dialog);gtk_dialog_run(GTK_DIALOG(dialog));gtk_widget_destroy(dialog);
+        });
+        menuEntry(sub,t("removeRecord"),[r]{
+            if(library.current.title==r.title)library.reset();
+            if(!shelf::update({r.title,{},0,0,0}))updateShelfError();
+        });
     }
     gtk_container_foreach(GTK_CONTAINER(menu),+[](W w,gpointer){gtk_widget_show_all(w);},nullptr);
 }

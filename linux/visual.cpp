@@ -268,9 +268,17 @@ void Visual::deck(C c,bool raised){
     cairo_save(c);cairo_translate(c,-47,0);
     metal(c,0,0,154,skin==4);disk(c,0,0,151,0x19191b);
     if(skin!=2)for(int i=0;i<160;i++){cairo_rotate(c,tau/160);disk(c,0,149,1.1,0xdad9d3);}
-    vinyl(c);cairo_restore(c);
+    cairo_scale(c,size/12.,size/12.);
+    vinyl(c);
+    if(brush>=0){
+        cairo_rotate(c,tau*brush);
+        box(c,47,-6,98,14,4);fill(c,ink);
+        box(c,48,-7,96,8,4);fill(c,0xe9bf89);
+        line(c,53,-4,138,-4,1,ivory);
+    }
+    cairo_restore(c);
     disk(c,157,-90,42,0,.55);metal(c,157,-94,39,skin==4);disk(c,157,-94,34,0x1a1918);
-    cairo_save(c);cairo_translate(c,157,-94);cairo_rotate(c,arm*.48);
+    cairo_save(c);cairo_translate(c,157,-94);cairo_rotate(c,arm*(.48+(12-size)*.065));
     double bend=skin==1||skin==4?14:0;
     for(int j=0;j<4;j++){
         double shift=j==0?5:j==3?-2:0;
@@ -447,10 +455,12 @@ bool Visual::tick(double dt,bool playing,bool power,bool tubes,double peak){
     time+=dt;
     double before=arm,oldHeat=heat;
     arm=clamp(arm+(power?1:-1)*dt*2.1,0.,1.);
+    bool sweeping=brush>=0;
+    if(sweeping && (brush+=dt/1.5)>=1)brush=-1;
     if(playing)angle=fmod(angle+dt*tau*(rpm==2?1.3:rpm==1?.75:5./9),tau);
     heat+=((power && tubes?1.:0.)-heat)*(1-exp(-dt*(power && tubes?1.1:.62)));
     level+=(clamp(sqrt(max(0.,peak)),0.,1.)-level)*(1-exp(-dt*(peak>level?26:6)));
-    return pollArt() || disc==7 || playing || before!=arm || oldHeat>.002 || heat>.002 || level>.005;
+    return pollArt() || sweeping || disc==7 || playing || before!=arm || oldHeat>.002 || heat>.002 || level>.005;
 }
 void Visual::draw(C c,View view,double width,double height){
     if(width<=0 || height<=0)return;

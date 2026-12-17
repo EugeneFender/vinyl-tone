@@ -199,6 +199,8 @@ class Studio : public QWidget {
     }
     void tick() {
         int state=audio_status(audio);
+        if(!library.complete())QMessageBox::warning(this,t("recordShelf"),t("recordError"));
+        if(library.tick(tracks,visual.wear))configure();
         if(tracks.poll(state>0) || (!tracks.active() && player.changed()))nowPlaying();
         openMusic->setEnabled(!tracks.loading());
         auto id=source->currentData().toString();
@@ -224,13 +226,14 @@ class Studio : public QWidget {
             bars[i]->setValue(std::max(db+60,bars[i]->value()-2));
         }
         if(pressing->currentIndex()!=visual.disc)pressing->setCurrentIndex(visual.disc);
+        bool sweeping=visual.brush>=0;
         double before=visual.arm;
         auto prior=visual.art;
         if(visual.tick(std::min(.1,elapsed.restart()/1000.),state==2,power->on,amp->on,std::max(levels[2],levels[3]))){
             if(state==2 && power->on)visual.angle=audio_turn(audio)*6.283185307179586;
             if(room->isVisible())room->update();
             else {
-                if(before!=visual.arm || state==2 || prior!=visual.art || visual.disc==7)deck->update();
+                if(sweeping || before!=visual.arm || state==2 || prior!=visual.art || visual.disc==7)deck->update();
                 ampImage->update();
                 if(prior!=visual.art)cover->update();
             }
@@ -356,6 +359,7 @@ class Studio : public QWidget {
         editing=false;
     }
     music::Queue tracks;
+    shelf::Session library;
     QPushButton *keys[3], *openMusic;
     void chooseMusic(music::Kind kind) {
         QStringList names;
@@ -371,6 +375,7 @@ class Studio : public QWidget {
         }
         music::Files files;
         for(auto &name:names)files.emplace_back(name.toStdString());
+        if(!tracks.loading()){library.reset();visual.size=12;}
         tracks.open(kind,std::move(files));
     }
     void showQueue(){
@@ -411,18 +416,29 @@ class Studio : public QWidget {
                 bool ok=false;
                 auto name=QInputDialog::getText(this,t("recordShelf"),t("storeRecord"),QLineEdit::Normal,
                     QString::fromStdString(files.front().stem().string()),&ok).trimmed();
-                if(ok && !shelf::update({name.toStdString(),files,visual.rpm,visual.pickup,visual.wear}))
-                    QMessageBox::warning(this,t("recordShelf"),t("recordError"));
+                if(ok && !name.isEmpty())library.import(files,visual.pickup,name.toStdString());
             })->setEnabled(tracks.active());
+            collection->addAction(t("splitQueue"),this,[this]{library.import(tracks.files(),visual.pickup);})->setEnabled(tracks.active() && !library.pending.valid());
+            collection->addAction(t("cleanSurface"),this,[this]{library.clean();visual.wear=0;visual.brush=0;configure();});
+            library.flush();
             for(auto &r:shelf::records()){
-                auto sub=collection->addMenu(QString::fromStdString(r.title).replace("&","&&"));
-                for(int i=0;i<(r.files.size()>1?2:1);i++){
-                    sub->addAction(i?"B":"A",this,[this,r,i]{
-                        visual.rpm=r.rpm;visual.pickup=r.pickup;visual.wear=r.wear;
+                auto sub=collection->addMenu(QString::fromStdString(r.label()).replace("&","&&"));
+                sub->setIcon(QIcon(QString::fromStdString(r.thumbnail())));
+                for(int i=0;i<r.sides();i++){
+                    if(r.end(i)==r.end(i-1))continue;
+                    sub->addAction(QString::number(i/2+1)+(i%2?"B":"A"),this,[this,r,i]{
+                        if(tracks.loading())return;
+                library.select(r,i,visual);
                         configure();tracks.open(music::Tracks,r.side(i));nowPlaying();
                     });
                 }
+                sub->addAction(t("listenLog"),this,[this,r]{
+                    QMessageBox box(this);
+                    box.setWindowTitle(t("listenLog"));box.setTextFormat(Qt::PlainText);
+                    box.setText(QString::fromStdString(r.label()));box.setDetailedText(QString::fromStdString(r.history));box.exec();
+                });
                 sub->addAction(t("removeRecord"),this,[this,r]{
+                    if(library.current.title==r.title)library.reset();
                     if(!shelf::update({r.title,{},0,0,0}))QMessageBox::warning(this,t("recordShelf"),t("recordError"));
                 });
             }

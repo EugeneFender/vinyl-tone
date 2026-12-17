@@ -192,3 +192,6 @@
 "recordWear" = "Desgaste";
 "recordError" = "Comprueba el nombre y los permisos";
 "cancelRecord" = "Cancelar";
+"splitQueue" = "Separar la cola por álbumes";
+"cleanSurface" = "Limpiar disco";
+"listenLog" = "Historial de escucha";

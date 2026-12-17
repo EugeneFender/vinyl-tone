@@ -12,6 +12,13 @@ int main(){
     assert(r.files==tracks && r.rpm==2 && r.pickup==1 && r.wear==60);
     assert(r.side(false).size()==2 && r.side(true)==music::Files{tracks.back()});
     assert(shelf::update({r.title,{},0,0,0}) && shelf::records().empty());
+    auto albums=shelf::group({"/a/One/CD1/1.wav","/a/One/CD2/2.wav","/a/Two/3.wav"},1);
+    assert(albums.size()==2 && albums[0].sides()==3 && albums[0].side(2).size()==1);
+    assert(albums[1].size==7 && albums[1].rpm==1);
+    auto lp=albums[0];lp.files.assign(16,"/test.wav");lp.durations.assign(16,300);
+    lp.plan({16});assert(lp.ends==std::vector<int>({4,8,12,16}));
+    lp.damage[1]=3.75;lp.plays=2;assert(shelf::update(lp));
+    auto restored=shelf::records().front();assert(restored.damage==lp.damage && restored.plays==2 && restored.ends==lp.ends);
     std::filesystem::remove_all(tmp);
     g_free(tmp);
 }
