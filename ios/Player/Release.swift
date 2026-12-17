@@ -34,9 +34,14 @@ struct Cut: Codable, Equatable {
         [7,10,12].contains(inches) && ends.last==count && zip([0]+ends,ends).allSatisfy { $0 <= $1 && $1 <= count }
     }
     var trackCounts:[Int] {
-        stride(from:0,to:ends.count,by:2).map { i in
-            ends[min(i+1,ends.count-1)] - (i==0 ? 0 : ends[i-1])
+        var counts: [Int] = []
+        var start = 0
+        for i in ends.indices where i % 2 == 1 || i == ends.count - 1 {
+            let stop = ends[i]
+            counts.append(stop - start)
+            start = stop
         }
+        return counts
     }
     static func plan(_ times:[Double], kind:ReleaseKind, discs:[Int]=[], diameter:Int?=nil, rpm:Int?=nil, fixed:Bool=false) -> (Cut,Int) {
         let total=times.reduce(0,+)
