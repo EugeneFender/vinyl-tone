@@ -19,7 +19,7 @@ final class MusicServer {
     private var authorization: String
     private var userID: String?
     let jellyfin: Bool
-    private let client = "MediaBrowser Client=\"Vinyl Tone\", Device=\"iOS\", DeviceId=\"\(UUID().uuidString)\", Version=\"0.5.0\""
+    private let client = "MediaBrowser Client=\"Vinyl Tone\", Device=\"iOS\", DeviceId=\"\(UUID().uuidString)\", Version=\"0.6.0\""
 
     init(address:String, login:String, password:String, jellyfin:Bool, config:URLSessionConfiguration = .ephemeral) throws {
         guard let url = URL(string:address), url.scheme?.lowercased()=="https", url.host != nil,

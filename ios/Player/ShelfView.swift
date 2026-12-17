@@ -20,64 +20,13 @@ struct Copy {
     var deck:String { self("Turntable","Проигрыватель","Tocadiscos","唱机") }
 }
 
-struct DiscOptions:View {
-    @ObservedObject var p:Player
-    let t:Copy
-    let pressing:Pressing
-    @Environment(\.dismiss) private var dismiss
-    var body:some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Picker("RPM",selection:$p.disc.speed) {
-                        ForEach(0..<3) { Text(DiscSetup.speeds[$0]).tag($0) }
-                    }.pickerStyle(.segmented)
-                } header:{ Text("RPM") } footer:{
-                    Text(t("Changes rotation and surface sounds. The track keeps its pitch.",
-                           "Меняет вращение и звуки поверхности. Тональность трека сохраняется.",
-                           "Cambia el giro y el ruido de superficie sin alterar el tono.","改变转速和表面噪声，保持原有音高。"))
-                }
-                Section(t("Cartridge","Звукосниматель","Cápsula","唱头")) {
-                    Picker("",selection:$p.disc.pickup) {
-                        Text(t("Flat","Нейтральный","Neutra","中性")).tag(0)
-                        Text("MM").tag(1)
-                        Text("MC").tag(2)
-                    }.pickerStyle(.segmented)
-                    Text(t("MM softens treble. MC keeps more channel separation.",
-                           "MM смягчает высокие частоты. MC сильнее разделяет каналы.",
-                           "MM suaviza los agudos. MC separa más los canales.","MM 柔化高频，MC 的声道分离度更高。")).font(.footnote)
-                }
-                Section {
-                    HStack {
-                        Text(t("Surface wear","Износ","Desgaste","磨损"))
-                        Spacer()
-                        Text(p.disc.wear,format:.percent.precision(.fractionLength(0))).monospacedDigit()
-                    }
-                    Slider(value:$p.disc.wear,in:0...1)
-                    Button(t("Clean record","Почистить пластинку","Limpiar disco","清洁唱片"),systemImage:"paintbrush") {
-                        withAnimation { p.disc.wear = 0 }
-                    }
-                }
-                if var record=p.edition {
-                    Button(t("Save sound and finish for this record","Запомнить звук и цвет пластинки","Guardar sonido y acabado","保存声音和唱片外观")) {
-                        record.sound=p.settings;record.eq=p.eq;record.setup=p.disc;record.pressing=pressing.rawValue
-                        p.shelf.update(record)
-                        p.edition=record
-                        dismiss()
-                    }
-                }
-            }.navigationTitle(t.deck).navigationBarTitleDisplayMode(.inline)
-            .toolbar { Button("OK"){ dismiss() } }
-        }.sensoryFeedback(.selection,trigger:p.disc.speed)
-    }
-}
-
 struct ShelfView:View {
     @ObservedObject var p:Player
     @ObservedObject var shelf:Shelf
     @Binding var pressing:Pressing
     let t:Copy
     @Environment(\.dismiss) private var dismiss
+    @State private var historyRecords:[Edition]?
     @State private var search=""
     @State private var folder=false
     @State private var picker=false
@@ -87,6 +36,10 @@ struct ShelfView:View {
     @State private var name=""
     @State private var artist=""
     @State private var editing=false
+    @State private var editor:Edition?
+    @State private var progress=""
+    @State private var confirmFolder=false
+    @State private var regroup:Edition?
     @State private var urls=[URL]()
     private var rows:[Edition] {
         shelf.records.filter { search.isEmpty || ($0.album+" "+$0.artist).localizedCaseInsensitiveContains(search) }
@@ -98,8 +51,8 @@ struct ShelfView:View {
                     VStack(spacing:18) {
                         Image(systemName:"opticaldisc").font(.system(size:72,weight:.thin)).foregroundStyle(.tint)
                         Text(t("Your first pressing","Первая пластинка","Tu primer disco","第一张唱片")).font(.title2).fontDesign(.serif)
-                        Text(t("Save an album or the current queue as a record. Tracks are copied to this device.",
-                               "Сохраните альбом или очередь как пластинку. Треки копируются на устройство.",
+                        Text(t("Import a discography folder or save your queue. Tracks are copied to this device.",
+                               "Добавьте папку с дискографией или сохраните очередь. Треки скопируются на устройство.",
                                "Guarda un álbum o la cola como disco. Las pistas se copian al dispositivo.","把专辑或队列保存为唱片。曲目会复制到此设备。"))
                             .foregroundStyle(.secondary).multilineTextAlignment(.center)
                         addMenu.buttonStyle(.borderedProminent)
@@ -108,12 +61,14 @@ struct ShelfView:View {
                     LazyVGrid(columns:[GridItem(.adaptive(minimum:142,maximum:240),spacing:22)],alignment:.leading,spacing:24) {
                         ForEach(rows) { record in
                             NavigationLink {
-                                detail(record)
+                                detail(shelf.records.first(where:{$0.id==record.id}) ?? record)
                             } label: {
                                 VStack(alignment:.leading,spacing:5) {
                                     ShelfArt(record:record).padding(.bottom,6)
-                                    Text(record.album).font(.headline).fontDesign(.serif)
+                                    Text(record.album).font(.headline)
+                                    Text(record.format).font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
                                     Text(record.artist.isEmpty ? record.serial : record.artist).font(.caption).foregroundStyle(.secondary)
+                                    ShelfStats(record:record,history:shelf.history,t:t).padding(.top,2)
                                 }.lineLimit(1)
                             }.buttonStyle(.plain)
                         }
@@ -124,18 +79,42 @@ struct ShelfView:View {
             .searchable(text:$search)
             .toolbar {
                 ToolbarItem(placement:.cancellationAction){ Button(t("Close","Закрыть","Cerrar","关闭")) { dismiss() } }
+                ToolbarItem(placement:.automatic) {
+                    Button(t.historyTitle,systemImage:"clock.arrow.circlepath") {
+                        p.flushListening()
+                        historyRecords=shelf.records
+                    }.help(t.historyTitle)
+                }
                 ToolbarItem(placement:.primaryAction){ addMenu }
             }
             .disabled(shelf.busy)
-            .overlay { if shelf.busy { VStack { ProgressView();Button(t.cancel) { task?.cancel() } }.padding(26).background(.regularMaterial,in:RoundedRectangle(cornerRadius:18)) } }
+            .overlay { if shelf.busy { VStack { ProgressView();Text(progress).lineLimit(1);Button(t.cancel) { task?.cancel() } }.padding(26).background(.regularMaterial,in:RoundedRectangle(cornerRadius:18)) } }
         }
+        .onAppear { p.flushListening() }
         .interactiveDismissDisabled(shelf.busy)
+        .sheet(isPresented:Binding(get:{historyRecords != nil},set:{if !$0 {historyRecords=nil}})) {
+            HistoryView(records:historyRecords ?? [],history:shelf.history,t:t)
+        }
+        .sheet(item:$editor){ item in
+            ReleaseEditor(record:item,t:t){ updated in
+                shelf.update(updated)
+            }
+        }
+        .confirmationDialog(t("Split by album tags","Разделить по тегам альбомов","Dividir por álbum","按专辑标签拆分"),isPresented:Binding(get:{regroup != nil},set:{if !$0 {regroup=nil}}),presenting:regroup){ record in
+            Button(t("Create separate copies","Создать отдельные копии","Crear copias","创建副本")){split(record)}
+        } message:{ _ in
+            Text(t("This keeps the original record.","Исходная пластинка сохранится.","Se conservará el disco original.","原唱片将予以保留。"))
+        }
+        .alert(t.shelf,isPresented:$confirmFolder){
+            Button(t("Import","Импортировать","Importar","导入")){save()}
+            Button(t.cancel,role:.cancel){}
+        } message:{Text(t("Copy albums from this folder and its subfolders. Disc folders stay together.","Альбомы из папки и подпапок будут скопированы в коллекцию. Диски одного издания останутся вместе.","Se copiarán los álbumes de todas las subcarpetas. Los discos de una edición se agruparán.","复制所有子文件夹的专辑，同一专辑的多张唱片会合并。"))}
         .sheet(isPresented:$server) { ServerView(t:t) { items,client in
-            server=false
+            server=false;folder=false;urls=[]
             save(items:items,client:client)
         } }
         .fileImporter(isPresented:$picker,allowedContentTypes:folder ? [.folder] : [.audio],allowsMultipleSelection:!folder) { result in
-            do { urls=try result.get(); editing = !urls.isEmpty }
+            do { urls=try result.get(); if folder { confirmFolder = !urls.isEmpty } else { editing = !urls.isEmpty } }
             catch { shelf.failure=error.localizedDescription }
         }
         .alert(t.add,isPresented:$editing) {
@@ -180,19 +159,25 @@ struct ShelfView:View {
                 }.frame(width:180,height:180)
                 Text(record.album).font(.title2).fontDesign(.serif)
                 Text(record.artist).foregroundStyle(.secondary)
-                Text(record.serial+"   /   "+DiscSetup.speeds[record.setup.speed]+" RPM").font(.caption.monospaced())
+                Button(t.historyTitle,systemImage:"clock.arrow.circlepath") {
+                    p.flushListening()
+                    historyRecords=[record]
+                }.buttonStyle(.plain).foregroundStyle(.tint)
+                Button(record.format,systemImage:"slider.horizontal.3"){ editor=record }
+                    .disabled(p.edition?.id==record.id)
+                    .help(t("Edit format when the record is off the deck","Для смены формата снимите пластинку с проигрывателя","Retire el disco para editar el formato","请先移除正在播放的唱片"))
             }.frame(maxWidth:.infinity).listRowBackground(Color.clear)
-            ForEach([false,true],id:\.self) { b in
+            ForEach(record.sides,id:\.self) { b in
                 if !record.side(b).isEmpty {
-                    Section(b ? "B":"A") {
+                    Section {
                         ForEach(Array(record.side(b)),id:\.self) { i in
                             Button {
                                 pressing=Pressing(rawValue:record.pressing) ?? .black
-                                p.play(record,b:b,track:i-record.side(b).lowerBound)
+                                p.play(record,side:b,track:i-record.side(b).lowerBound)
                                 dismiss()
                             } label:{
                                 HStack {
-                                    Text("\(b ? "B":"A")\(i-record.side(b).lowerBound+1)").font(.caption.monospaced()).foregroundStyle(.secondary)
+                                    Text("\(Cut.letter(b))\(i-record.side(b).lowerBound+1)").font(.caption.monospaced()).foregroundStyle(.secondary)
                                     Text(record.files[i].deletingPathExtension().lastPathComponent.dropFirst(4)).lineLimit(2)
                                     Spacer()
                                     let seconds=Int(record.durations[i])
@@ -200,16 +185,40 @@ struct ShelfView:View {
                                 }
                             }
                         }
+                    } header: {
+                        DiscWearLabel(record:record,side:b,history:shelf.history,t:t)
                     }
                 }
             }
+            if record.tracks.count>1 {
+                Button(t("Split by album tags","Разделить по тегам альбомов","Dividir por álbum","按专辑标签拆分")){regroup=record}
+            }
             Button(t.remove,role:.destructive){deletion=record}
-        }.navigationBarTitleDisplayMode(.inline)
+        }
+    }
+
+    private func split(_ record:Edition) {
+        shelf.busy=true;progress=""
+        task=Task { @MainActor in
+            defer {shelf.busy=false;task=nil}
+            do {
+                let groups=try await Discography.groups(record.files,root:record.directory)
+                guard groups.count>1 else {
+                    shelf.failure=t("No separate albums found. Import the original folder.","Разные альбомы в тегах не найдены. Добавьте исходную папку.","Importa la carpeta original. No hay álbumes distintos en las etiquetas.","无法识别不同专辑，请导入原始文件夹。")
+                    return
+                }
+                for group in groups {
+                    progress=group.title
+                    let copy=try await Shelf.make(group.files,name:group.title,artist:group.artist,pressing:record.pressing,setup:record.setup,sound:record.sound,eq:record.eq,group:group)
+                    shelf.records.append(copy)
+                }
+            } catch {if !Task.isCancelled {shelf.failure=error.localizedDescription}}
+        }
     }
 
     private func save(items:[ServerTrack]=[],client:MusicServer?=nil) {
         let source=urls, folder=folder, title=name, by=artist, disc=p.disc, sound=p.settings, eq=p.eq, color=pressing.rawValue
-        name="";artist="";shelf.busy=true
+        name="";artist="";progress="";shelf.busy=true
         task=Task { @MainActor in
             defer { shelf.busy=false; task=nil }
             do {
@@ -218,8 +227,24 @@ struct ShelfView:View {
                 let batch = try await Task.detached { try folder && client == nil ? source.first.map { try MusicBatch.scan(folder:$0) } : nil }.value
                 let files = try await client?.download(items,into:temp) ?? batch?.urls ?? source
                 defer { withExtendedLifetime(batch){} }
-                let record=try await Shelf.make(files,name:title,artist:by,pressing:color,setup:disc,sound:sound,eq:eq)
-                shelf.records.insert(record,at:0)
+                if let batch, let root=source.first {
+                    let albums=try await Discography.groups(batch.urls,root:root)
+                    if albums.isEmpty { throw CocoaError(.fileReadUnknown) }
+                    var failed=[String]()
+                    for (i,album) in albums.enumerated() {
+                        try Task.checkCancellation()
+                        progress="\(i+1) / \(albums.count) · "+album.title
+                        do {
+                            let record=try await Shelf.make(album.files,name:album.title,artist:album.artist,pressing:color,setup:disc,sound:sound,eq:eq,group:album)
+                            shelf.records.append(record)
+                        } catch is CancellationError {throw CancellationError()}
+                        catch {failed.append(album.title+" — "+error.localizedDescription)}
+                    }
+                    if !failed.isEmpty {shelf.failure=failed.prefix(5).joined(separator:"\n")}
+                } else {
+                    let record=try await Shelf.make(files,name:title,artist:by,pressing:color,setup:disc,sound:sound,eq:eq)
+                    shelf.records.insert(record,at:0)
+                }
             } catch { if !Task.isCancelled { shelf.failure=error.localizedDescription } }
         }
     }
@@ -248,8 +273,8 @@ struct ServerView:View {
             Form {
                 if client == nil {
                     Picker("",selection:$jelly){Text("WebDAV").tag(false);Text("Jellyfin").tag(true)}.pickerStyle(.segmented)
-                    TextField("https://",text:$address).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
-                    TextField(t("Username","Логин","Usuario","用户名"),text:$user).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    TextField("https://",text:$address).autocorrectionDisabled()
+                    TextField(t("Username","Логин","Usuario","用户名"),text:$user).autocorrectionDisabled()
                     SecureField(t("Password","Пароль","Contraseña","密码"),text:$password)
                     Button(t("Connect","Подключиться","Conectar","连接")) { load([]) }
                     Text(t("HTTPS only. Credentials stay in memory for this session. Choose files you can download.",
@@ -271,7 +296,7 @@ struct ServerView:View {
                 }
                 if loading {ProgressView()}
                 if !failed.isEmpty {Text(failed).foregroundStyle(.red)}
-            }.disabled(loading).navigationTitle(t.server).navigationBarTitleDisplayMode(.inline)
+            }.disabled(loading).navigationTitle(t.server)
             .toolbar {
                 ToolbarItem(placement:.cancellationAction){ Button(t.cancel){dismiss()} }
                 ToolbarItem(placement:.confirmationAction){

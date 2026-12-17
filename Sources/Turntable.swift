@@ -5,7 +5,7 @@ struct TurntableMotion {
     private static let turnStart = 0.06
     private static let turnCruise = 0.62
     private static let sideDuration = 180.0
-    private static let degreesPerSecond = 200.0
+    private var degreesPerSecond = 200.0
 
     private var progress = 0.0
     private var angle = 0.0
@@ -31,6 +31,11 @@ struct TurntableMotion {
         engaged = value
     }
 
+    mutating func setSpeed(_ turns: Double, at time: Double) {
+        setEngaged(engaged, at: time)
+        degreesPerSecond = turns * 360
+    }
+
     mutating func cue(_ value: Bool, at time: Double) {
         setEngaged(value, at: time)
         progress = value ? 0.57 : 0.10
@@ -45,7 +50,7 @@ struct TurntableMotion {
         let clamped = min(1, max(0, position))
         let ramp = direction * duration * (Self.integral(clamped) - Self.integral(progress))
         let fullSpeed = engaged ? max(0, position - 1) * duration : 0
-        let rotation = (angle + (ramp + fullSpeed) * Self.degreesPerSecond).truncatingRemainder(dividingBy: 360)
+        let rotation = (angle + (ramp + fullSpeed) * degreesPerSecond).truncatingRemainder(dividingBy: 360)
         let stylus = clamped == 0 ? 0 : min(1, tracking + fullSpeed / Self.sideDuration)
         return Frame(progress: clamped, angle: rotation, tracking: stylus)
     }
@@ -69,6 +74,10 @@ final class TurntableAnimation: ObservableObject {
 
     func frame() -> TurntableMotion.Frame {
         motion.frame(at: ProcessInfo.processInfo.systemUptime)
+    }
+
+    func setSpeed(_ turns: Double) {
+        motion.setSpeed(turns, at: ProcessInfo.processInfo.systemUptime)
     }
 
     func cue(_ value: Bool) {
@@ -95,8 +104,9 @@ struct TurntableView: View {
     let showsDeck: Bool
     let changePressing: (Pressing) -> Void
     let setPower: (Bool) -> Void
-    var playback: (() -> (angle: Double, tracking: Double))? = nil
+    var playback: (() -> Double)? = nil
     var placeNeedle: ((Double) -> Void)? = nil
+    var sizeRatio: Double = 1
     @GestureState private var drag: CGFloat?
 
     private func surface(_ angle: Double) -> RecordView {
@@ -121,11 +131,12 @@ struct TurntableView: View {
             let base = reduceMotion
                 ? TurntableMotion.Frame(progress: engaged ? 1 : 0, angle: 0)
                 : animation.frame()
-            let link = playback?()
-            let frame = TurntableMotion.Frame(progress:base.progress,
-                angle:reduceMotion ? 0 : (link?.angle ?? base.angle),
-                tracking:link?.tracking ?? base.tracking)
-            let reach = skin == .chrome ? 19 + 29 * frame.tracking : 62 + 44 * frame.tracking
+            // Media timestamps may jump or arrive late. Only the stylus follows seeks.
+            let frame = TurntableMotion.Frame(progress:base.progress,angle:base.angle,
+                tracking:playback?() ?? base.tracking)
+            let start = (1-sizeRatio)*(skin == .chrome ? 3.6 : 2.45)
+            let tracking = start + frame.tracking*sizeRatio
+            let reach = skin == .chrome ? 19 + 29 * tracking : 62 + 44 * tracking
             let swing = min(1, max(0, frame.swing - (drag ?? 0) / reach))
             let lift = drag == nil ? frame.lowering : 0
             ZStack(alignment: .topLeading) {
@@ -134,7 +145,14 @@ struct TurntableView: View {
                         .equatable()
                         .shadow(color: .black.opacity(0.27), radius: 7, y: 5)
                 }
-                let diameter: CGFloat = skin == .studio ? 261 : 252
+                let full: CGFloat = skin == .studio ? 261 : 252
+                let diameter = full * sizeRatio
+                if sizeRatio < 1 {
+                    Circle().fill(LinearGradient(colors:[Color(white:0.16),Color(white:0.055)],startPoint:.topLeading,endPoint:.bottomTrailing))
+                        .overlay(Circle().stroke(.white.opacity(0.2),lineWidth:1))
+                        .overlay(Circle().inset(by:6).stroke(.black.opacity(0.45),lineWidth:2))
+                        .frame(width:full,height:full).position(x:135,y:145)
+                }
                 surface(frame.angle)
                     .frame(width: diameter, height: diameter)
                     .rotationEffect(.degrees(frame.angle))
@@ -159,10 +177,10 @@ struct TurntableView: View {
                     }
                     .position(x: 135, y: 145)
                 if skin == .chrome {
-                    LinearTonearm(swing: swing, lowering: lift, tracking: frame.tracking)
+                    LinearTonearm(swing: swing, lowering: lift, tracking: tracking)
                         .allowsHitTesting(false)
                 } else {
-                    Tonearm(skin: skin, swing: swing, lowering: lift, tracking: frame.tracking)
+                    Tonearm(skin: skin, swing: swing, lowering: lift, tracking: tracking)
                         .allowsHitTesting(false)
                 }
                 Circle().fill(.clear)
@@ -171,9 +189,9 @@ struct TurntableView: View {
                     .gesture(DragGesture(minimumDistance: 3, coordinateSpace: .named("plinth"))
                         .updating($drag) { value, offset, _ in offset = value.translation.width }
                         .onEnded { value in
-                            if engaged, let placeNeedle, value.location.x < pickup(1,tracking:0).x + 7 {
+                            if engaged, let placeNeedle, value.location.x < pickup(1,tracking:start).x + 7 {
                                 let span = skin == .chrome ? 29.0 : 44.0
-                                placeNeedle(min(1,max(0,frame.tracking - Double(value.translation.width)/span)))
+                                placeNeedle(min(1,max(0,frame.tracking - Double(value.translation.width)/(span*sizeRatio))))
                                 return
                             }
                             let destination = frame.swing - value.translation.width / reach
@@ -182,7 +200,7 @@ struct TurntableView: View {
                             animation.cue(target)
                             setPower(target)
                         })
-                    .position(pickup(swing, tracking: frame.tracking))
+                    .position(pickup(swing, tracking: tracking))
             }
             .frame(width: 305, height: 286)
             .coordinateSpace(name: "plinth")

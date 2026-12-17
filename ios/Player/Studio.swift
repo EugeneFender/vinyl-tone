@@ -20,6 +20,7 @@ struct Studio: View {
     @AppStorage("skin") private var skin = StudioSkin.walnut
     @AppStorage("pressing") private var pressing = Pressing.black
     @StateObject private var heat = AmplifierPresentation()
+    @State private var studio=false
     @State private var room = false
     @State private var collection = false
     @State private var options = false
@@ -105,10 +106,14 @@ struct Studio: View {
                             }
                         } label: { Image(systemName:"ellipsis.circle").font(.title2).frame(width:44,height:44) }
                     }
-                    let layout = wide ? AnyLayout(HStackLayout(alignment:.top,spacing:28)) : AnyLayout(VStackLayout(spacing:18))
+                    Picker("",selection:$studio) {
+                        Text(t("Listen","Плеер","Escuchar","播放")).tag(false)
+                        Text(t("Studio","Студия","Estudio","工作室")).tag(true)
+                    }.pickerStyle(.segmented)
+                    let layout = wide && studio ? AnyLayout(HStackLayout(alignment:.top,spacing:28)) : AnyLayout(VStackLayout(spacing:18))
                     layout {
                         transport(height:geo.size.height,wide:wide).frame(maxWidth:.infinity)
-                        panel.frame(maxWidth:.infinity)
+                        if studio {panel.frame(maxWidth:.infinity)}
                     }
                 }
                 .padding(.horizontal,16).padding(.vertical,8).frame(maxWidth:1150).frame(maxWidth:.infinity)
@@ -119,17 +124,18 @@ struct Studio: View {
         .tint(accent)
         .preferredColorScheme(skin.palette.scheme)
         .onChange(of:scenePhase, initial:true) { _, phase in
+            if phase != .active {p.flushListening()}
             if phase == .active { p.refreshMusic() }
         }
         .onChange(of:power,initial:true) { _, value in heat.follow(value) }
         .fullScreenCover(isPresented:$room) {
             ListeningRoom(skin:skin,model:p.settings.tube.model,pressing:pressing,artwork:p.labelImage,
-                          spinning:p.state.playing,glowing:power.enabled,meter:p.meter,thermals:heat.thermals,
+                          spinning:p.state.playing,glowing:power.enabled,sizeRatio:p.recordRatio,turns:p.disc.turns,meter:p.meter,thermals:heat.thermals,
                           exit:{ room = false }).ignoresSafeArea().statusBarHidden()
                 .accessibilityAction(.escape) { room = false }
         }
         .sheet(isPresented:$collection) { ShelfView(p:p,shelf:p.shelf,pressing:$pressing,t:t) }
-        .sheet(isPresented:$options) { DiscOptions(p:p,t:t,pressing:pressing) }
+        .sheet(isPresented:$options) { DiscOptions(p:p,t:t,pressing:pressing,skin:skin,artwork:p.labelImage) }
         .sheet(isPresented:$apple) { MusicBrowser(p:p,t:t) }
         .onOpenURL { url in
             guard url.scheme == "vinyltone" else {return}
@@ -158,6 +164,7 @@ struct Studio: View {
             if flags.contains("-verifyPlayback") { await p.verifyPlayback() }
             #if targetEnvironment(simulator)
             if flags.contains("-verifyEffect") { await p.verifyEffect() }
+            if flags.contains("-inspectEQ") || flags.contains("-inspectAmp") {studio=true}
             if flags.contains("-inspectEQ") { page = 1; p.open(nil) }
             if flags.contains("-inspectRoom") { p.settings.tube.enabled = true; p.open(nil); room = true }
             if flags.contains("-inspectAmp") { p.settings.tube.enabled = true; page = 2; p.open(nil) }
@@ -170,21 +177,21 @@ struct Studio: View {
         let reserve: CGFloat = page == 2 ? 645 : 477
         let width = wide ? min(440,max(175,height-280)) : min(375,max(124,(height-reserve)*1.06))
         return VStack(spacing:7) {
-            if wide || page != 1 {
-                Deck(p:p,skin:skin,strings:s,pressing:$pressing).frame(maxWidth:width)
+            if !studio || wide || page != 1 {
+                Deck(p:p,skin:skin,strings:s,pressing:$pressing).frame(maxWidth:studio ? width:min(560,height*0.52))
             }
             if !p.systemAudio {
                 HStack {
                     Button { options=true } label: {
                         Label(DiscSetup.speeds[p.disc.speed]+" RPM · "+["—","MM","MC"][p.disc.pickup],systemImage:"dial.medium")
                     }
-                    if let record=p.edition, record.split < record.tracks.count {
+                    if let record=p.edition, record.sides.count>1 {
                         Spacer()
                         Button { withAnimation { p.flip() } } label:{
-                            Label((p.sideB ? "B":"A")+" · "+t("Flip","Перевернуть","Girar","翻面"),systemImage:"arrow.triangle.2.circlepath")
+                            Label((Cut.letter(p.sideIndex)+" → "+Cut.letter(p.nextSide))+" · "+t("Flip","Перевернуть","Girar","翻面"),systemImage:"arrow.triangle.2.circlepath")
                         }.buttonStyle(.bordered).background(p.awaitingFlip ? accent.opacity(0.15) : .clear,in:Capsule())
                     }
-                }.font(.subheadline.monospacedDigit()).sensoryFeedback(.impact,trigger:p.sideB)
+                }.font(.subheadline.monospacedDigit()).sensoryFeedback(.impact,trigger:p.sideIndex)
             }
             if p.systemAudio {
                 HStack(spacing:4) {
@@ -246,10 +253,10 @@ struct Studio: View {
                 Spacer()
                 PowerSwitch(skin:skin,strings:s,enabled:!p.bypass) { p.bypass = !$0 }
             }
-            HStack(spacing:18) {
+            if studio {HStack(spacing:18) {
                 if !p.systemAudio { meter(s[.meterInput],0) }
                 meter(s[.meterOutput],2)
-            }
+            }}
         }
     }
 

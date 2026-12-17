@@ -44,8 +44,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.vinyltone.player
-        MARKETING_VERSION: 0.5.0
-        CURRENT_PROJECT_VERSION: 10
+        MARKETING_VERSION: 0.6.0
+        CURRENT_PROJECT_VERSION: 11
         TARGETED_DEVICE_FAMILY: "1,2"
         SWIFT_VERSION: "5.0"
         SWIFT_OBJC_BRIDGING_HEADER: ../Sources/VinylDSP.h
@@ -80,8 +80,8 @@ targets:
       base:
         APPLICATION_EXTENSION_API_ONLY: YES
         PRODUCT_BUNDLE_IDENTIFIER: app.vinyltone.player.effect
-        MARKETING_VERSION: 0.5.0
-        CURRENT_PROJECT_VERSION: 10
+        MARKETING_VERSION: 0.6.0
+        CURRENT_PROJECT_VERSION: 11
         SKIP_INSTALL: YES
     info:
       path: EffectInfo.plist
@@ -111,8 +111,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.vinyltone.player.shelf
         APPLICATION_EXTENSION_API_ONLY: YES
-        MARKETING_VERSION: 0.5.0
-        CURRENT_PROJECT_VERSION: 10
+        MARKETING_VERSION: 0.6.0
+        CURRENT_PROJECT_VERSION: 11
         SKIP_INSTALL: YES
         SWIFT_VERSION: "5.0"
     info:

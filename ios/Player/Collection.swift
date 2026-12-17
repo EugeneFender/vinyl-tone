@@ -7,7 +7,8 @@ struct DiscSetup: Codable, Equatable {
     var wear = 0.28
     var stamp: UInt32 = 0
     static let speeds = ["33⅓", "45", "78"]
-    var turns: Double { speed == 1 ? 0.75 : speed == 2 ? 1.3 : 5.0 / 9 }
+    var rpm: Double { speed == 1 ? 45 : speed == 2 ? 78 : 100.0/3 }
+    var turns: Double { rpm/60 }
     static func load() -> Self {
         guard let data = UserDefaults.standard.data(forKey:"disc.setup"),
               let saved = try? JSONDecoder().decode(Self.self,from:data) else { return .init() }
@@ -29,17 +30,17 @@ struct Edition: Identifiable, Codable {
     var directory: URL { Shelf.root.appending(path:id.uuidString) }
     var files: [URL] { tracks.map { directory.appending(path:$0) } }
     var artwork: URL { directory.appending(path:"cover.jpg") }
-    var split: Int {
-        guard durations.count > 1 else { return tracks.count }
-        let half = durations.reduce(0,+) / 2
-        var total = 0.0, best = Double.infinity, index = 1
-        for i in 1..<durations.count {
-            total += durations[i-1]
-            if abs(total-half) < best { best = abs(total-half); index = i }
-        }
-        return index
+    var cut: Cut?
+    var layout: Cut {
+        if let cut, cut.valid(tracks.count) { return cut }
+        return Cut.plan(durations,kind:.album).0
     }
-    func side(_ b: Bool) -> Range<Int> { b ? split..<tracks.count : 0..<split }
+    var sides:[Int] { let c=layout;return c.ends.indices.filter{ !c.side($0).isEmpty } }
+    func side(_ n:Int) -> Range<Int> { layout.side(n) }
+    var format:String {
+        let c=layout
+        return (c.discs>1 ? "\(c.discs) × " : "") + c.kind.rawValue + " · \(c.inches)″ · " + DiscSetup.speeds[setup.speed]+" RPM"
+    }
     func save() throws {
         try JSONEncoder().encode(self).write(to:directory.appending(path:"edition.json"),options:.atomic)
     }
@@ -47,6 +48,7 @@ struct Edition: Identifiable, Codable {
 
 final class Shelf: ObservableObject {
     static let root = URL.applicationSupportDirectory.appending(path:"Records",directoryHint:.isDirectory)
+    let history=ListeningHistory()
     @Published var records = [Edition]()
     @Published var busy = false
     @Published var failure: String?
@@ -58,6 +60,7 @@ final class Shelf: ObservableObject {
                   let record = try? JSONDecoder().decode(Edition.self,from:data),
                   record.id.uuidString == path.lastPathComponent, !record.tracks.isEmpty,
                   record.tracks.count == record.durations.count,
+                  (0...2).contains(record.setup.speed),
                   record.tracks.allSatisfy({ !$0.contains("/") && $0 != ".." }) else { return nil }
             return record
         }.sorted { $0.album.localizedStandardCompare($1.album) == .orderedAscending }
@@ -68,6 +71,7 @@ final class Shelf: ObservableObject {
     }
     func remove(_ edition: Edition) {
         do {
+            history.forget(edition.id)
             try FileManager.default.removeItem(at:edition.directory)
             records.removeAll { $0.id == edition.id }
         } catch { failure = error.localizedDescription }
@@ -75,10 +79,11 @@ final class Shelf: ObservableObject {
 
     // Copies are opt-in. A record only appears after every track and the index are committed.
     static func make(_ urls:[URL], name:String, artist:String, pressing:String,
-                     setup:DiscSetup, sound:VinylSettings, eq:Bool) async throws -> Edition {
+                     setup:DiscSetup, sound:VinylSettings, eq:Bool, group:ImportGroup?=nil) async throws -> Edition {
         guard !urls.isEmpty else { throw CocoaError(.fileReadUnknown) }
         let id = UUID(), fm = FileManager.default
         var config = setup
+        config.wear = 0
         config.stamp = UInt32.random(in:1...UInt32.max)
         var record = Edition(id:id,album:name,artist:artist,tracks:[],durations:[],pressing:pressing,
                              setup:config,sound:sound,eq:eq)
@@ -90,7 +95,9 @@ final class Shelf: ObservableObject {
             guard url.isFileURL else { throw CocoaError(.fileReadUnsupportedScheme) }
             let granted = url.startAccessingSecurityScopedResource()
             defer { if granted { url.stopAccessingSecurityScopedResource() } }
-            let filename = String(format:"%03d ",index+1) + String(url.deletingPathExtension().lastPathComponent.unicodeScalars.prefix(52)) + "." + url.pathExtension
+            var base=url.deletingPathExtension().lastPathComponent
+            if group?.folder.deletingLastPathComponent().path==root.path {base=String(base.dropFirst(4))}
+            let filename=String(format:"%03d ",index+1)+String(base.unicodeScalars.prefix(52))+"."+url.pathExtension
             let out = tmp.appending(path:filename)
             try fm.copyItem(at:url,to:out)
             let file = try AVAudioFile(forReading:out)
@@ -102,8 +109,9 @@ final class Shelf: ObservableObject {
                 let tags = (try? await AVURLAsset(url:out).load(.commonMetadata)) ?? []
                 for tag in tags {
                     if tag.commonKey == .commonKeyArtwork, let data = try? await tag.load(.dataValue),
-                       let image = UIImage(data:data), let small = await image.byPreparingThumbnail(ofSize:CGSize(width:840,height:840)) {
-                        try small.jpegData(compressionQuality:0.9)?.write(to:tmp.appending(path:"cover.jpg"))
+                       let src = CGImageSourceCreateWithData(data as CFData,nil),
+                       let small = CGImageSourceCreateThumbnailAtIndex(src,0,[kCGImageSourceCreateThumbnailFromImageAlways:true,kCGImageSourceThumbnailMaxPixelSize:840] as CFDictionary) {
+                        try UIImage(cgImage:small).jpegData(compressionQuality:0.9)?.write(to:tmp.appending(path:"cover.jpg"))
                     }
                     if tag.commonKey == .commonKeyArtist && record.artist.isEmpty { record.artist = (try? await tag.load(.stringValue)) ?? "" }
                     if tag.commonKey == .commonKeyAlbumName && record.album.isEmpty { record.album = (try? await tag.load(.stringValue)) ?? "" }
@@ -111,6 +119,16 @@ final class Shelf: ObservableObject {
             }
         }
         if record.album.isEmpty { record.album = urls[0].deletingPathExtension().lastPathComponent }
+        let kind=ReleaseKind.detect(group?.hint ?? record.album,count:urls.count,seconds:record.durations.reduce(0,+),discCount:group?.discs.count ?? 1)
+        let plan=Cut.plan(record.durations,kind:kind,discs:group?.discs ?? [])
+        record.cut=plan.0
+        record.setup.speed=plan.1
+        let cover=tmp.appending(path:"cover.jpg")
+        if !fm.fileExists(atPath:cover.path), let url=group?.image,
+           let src=CGImageSourceCreateWithURL(url as CFURL,nil),
+           let image=CGImageSourceCreateThumbnailAtIndex(src,0,[kCGImageSourceCreateThumbnailFromImageAlways:true,kCGImageSourceThumbnailMaxPixelSize:840] as CFDictionary) {
+            try? UIImage(cgImage:image).jpegData(compressionQuality:0.9)?.write(to:cover)
+        }
         try Task.checkCancellation()
         try JSONEncoder().encode(record).write(to:tmp.appending(path:"edition.json"),options:.atomic)
         try fm.moveItem(at:tmp,to:record.directory)
@@ -137,7 +155,7 @@ struct ShelfArt: View {
         .task(id:record.id) {
             let path = record.artwork.path
             image = await Task.detached(priority:.utility) {
-                UIImage(contentsOfFile:path)?.preparingThumbnail(of:CGSize(width:480,height:480))
+                UIImage(contentsOfFile:path)
             }.value
         }
     }

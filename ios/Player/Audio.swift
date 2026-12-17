@@ -25,7 +25,22 @@ final class Audio {
     private var origin: Int64 = 0
     private var lastReport: Int64 = 0
 
+    // Count frames consumed by the player, never the queued buffers or the seek distance.
+    private var heardFrames:Int64=0
+    private var accounted:Int64=0
+    private func account(_ frame:Int64) {
+        if frame>accounted { heardFrames += frame-accounted; accounted=frame }
+    }
+    func listeningTime(request:Int) -> Double {
+        queue.sync {
+            guard request==self.request else {return 0}
+            if playing { account(position) }
+            return Double(heardFrames)/format.sampleRate
+        }
+    }
+
     struct State {
+        var heard:Double=0
         let playing: Bool
         var reported = ProcessInfo.processInfo.systemUptime
         let elapsed, duration: Double
@@ -97,6 +112,7 @@ final class Audio {
 
     func open(_ url: URL?, request: Int, external: Bool = false) {
         perform { audio in
+            audio.heardFrames=0;audio.accounted=0
             audio.request = request
             audio.stopGraph()
             audio.file = nil
@@ -161,6 +177,7 @@ final class Audio {
         perform { audio in
             guard audio.playing else { return }
             audio.origin = audio.position
+            audio.account(audio.origin)
             audio.stopGraph()
             audio.releaseSession()
             audio.report()
@@ -178,7 +195,7 @@ final class Audio {
         perform { a in
             guard a.length > 0, seconds.isFinite else { return }
             let frame = Int64(min(Double(a.length-1), max(0, seconds*a.format.sampleRate)))
-            if a.playing { a.stopGraph(); try a.start(at: frame) }
+            if a.playing { a.account(a.position);a.stopGraph(); try a.start(at: frame) }
             else { a.origin = frame; a.report() }
         }
     }
@@ -195,6 +212,7 @@ final class Audio {
         #endif
         cursor = frame
         origin = frame
+        accounted = frame
         lastReport = frame
         file?.framePosition = frame
         dsp = vinyl_create(format.sampleRate)
@@ -270,7 +288,9 @@ final class Audio {
             peaks = [m.inputLeft.peak,m.inputRight.peak,m.outputLeft.peak,m.outputRight.peak]
             if bypass { peaks[2] = peaks[0]; peaks[3] = peaks[1]; levels[2] = levels[0]; levels[3] = levels[1] }
         }
-        update?(State(playing: playing, elapsed: Double(position)/format.sampleRate,
+        let frame=position
+        if playing || finished {account(frame)}
+        update?(State(heard:Double(heardFrames)/format.sampleRate, playing: playing, elapsed: Double(frame)/format.sampleRate,
                       duration: Double(length)/format.sampleRate, levels: levels, sampleRate: format.sampleRate, peaks: peaks, finished: finished, request: request))
     }
 

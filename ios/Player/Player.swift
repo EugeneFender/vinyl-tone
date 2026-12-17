@@ -9,48 +9,84 @@ final class Player: ObservableObject {
     let shelf = Shelf()
     @Published var disc = DiscSetup.load() {
         didSet {
-            UserDefaults.standard.set(try? JSONEncoder().encode(disc),forKey:"disc.setup")
+            if edition == nil {UserDefaults.standard.set(try? JSONEncoder().encode(disc),forKey:"disc.setup")}
             syncGroove()
         }
     }
     @Published var edition: Edition?
-    @Published var sideB = false
+    private var listened=0.0
+    private var session=UUID()
+    private var sessionStart:Date?
+    private var trackingRequest:Int?
+    private func checkpoint(_ total:Double, force:Bool=false) {
+        guard trackingRequest==request, let record=edition else {return}
+        let delta=total-listened
+        guard delta>0, force || delta>=10 else {return}
+        let current=shelf.history.heard(record,side:sideIndex,track:record.side(sideIndex).lowerBound+index,
+                                        session:session,since:sessionStart ?? Date(),seconds:delta)
+        listened=total
+        if disc.wear != current {disc.wear=current}
+    }
+    func flushListening() {
+        if trackingRequest==request { checkpoint(audio.listeningTime(request:request),force:true) }
+        shelf.history.flush()
+    }
+    private func endListening() {
+        guard trackingRequest==request else {return}
+        checkpoint(audio.listeningTime(request:request),force:true)
+        trackingRequest=nil
+    }
+    func setWear(_ value:Double) {
+        if let record=edition {
+            if trackingRequest==request { checkpoint(audio.listeningTime(request:request),force:true) }
+            shelf.history.setWear(value,record:record,side:sideIndex)
+        }
+        disc.wear=value
+    }
+
+    @Published var sideIndex = 0
+    var recordRatio:Double {systemAudio ? 1:Double(edition?.layout.inches ?? 12)/12}
+    var nextSide:Int {edition?.sides.first(where:{$0>sideIndex}) ?? 0}
     @Published var awaitingFlip = false
     var sideOffset: Double {
         guard let edition else { return 0 }
-        return edition.durations[edition.side(sideB)].prefix(index).reduce(0,+)
+        return edition.durations[edition.side(sideIndex)].prefix(index).reduce(0,+)
     }
     var sideDuration: Double {
         guard let edition else { return state.duration }
-        return edition.durations[edition.side(sideB)].reduce(0,+)
+        return edition.durations[edition.side(sideIndex)].reduce(0,+)
     }
     func syncGroove() {
         audio.locate(disc,offset:sideOffset,duration:edition == nil ? 0 : sideDuration)
     }
-    func play(_ record:Edition, b:Bool, track:Int = 0) {
-        let side = record.side(b)
+    func play(_ record:Edition, side n:Int, track:Int = 0) {
+        let side = record.side(n)
         guard !side.isEmpty else { return }
         importRevision += 1
         libraries.removeAll()
+        endListening()
         edition = record
-        sideB = b
+        sideIndex = n
         settings = record.sound
         eq = record.eq
-        disc = record.setup
+        var setup=record.setup
+        setup.wear=shelf.history.wear(record,side:n)
+        disc=setup
         queue = Array(record.files[side])
         select(min(max(track,0),queue.count-1))
     }
     func flip() {
-        guard var record = edition, record.split < record.tracks.count else { return }
-        record.setup = disc
+        guard var record = edition, record.sides.count>1 else { return }
+        let base=record.setup.wear
+        record.setup = disc; record.setup.wear=base
         record.sound = settings
         record.eq = eq
-        play(record,b:!sideB)
+        play(record,side:nextSide)
     }
     func cueSide(_ fraction:Double) {
         var time = min(1,max(0,fraction)) * sideDuration
         if let edition {
-            for (i,duration) in edition.durations[edition.side(sideB)].enumerated() {
+            for (i,duration) in edition.durations[edition.side(sideIndex)].enumerated() {
                 if time < duration || i == queue.count-1 {
                     if i != index { select(i) }
                     seek(time)
@@ -138,6 +174,9 @@ final class Player: ObservableObject {
         audio.update = { [weak self] state in
             DispatchQueue.main.async {
                 guard let self, self.request == state.request else { return }
+                if self.sessionStart==nil && state.playing {self.sessionStart=Date()}
+                self.checkpoint(state.heard,force:!state.playing || state.finished)
+                if state.finished {self.session=UUID();self.sessionStart=nil}
                 self.meter.motion.advance(left: VinylLevel(rms:state.levels[2],peak:state.peaks[2]),
                                           right: VinylLevel(rms:state.levels[3],peak:state.peaks[3]), elapsed:0.1)
                 if !state.playing { self.meter.motion = AmplifierMotion() }
@@ -145,7 +184,7 @@ final class Player: ObservableObject {
                     self.select((self.index+1)%self.queue.count)
                     return
                 }
-                if state.finished, let record = self.edition, !self.sideB, record.split < record.tracks.count {
+                if state.finished, let record = self.edition, record.sides.last != self.sideIndex, record.sides.count>1 {
                     self.awaitingFlip = true
                 }
                 let previous = self.state
@@ -263,6 +302,7 @@ final class Player: ObservableObject {
     func useSystem() {
         importRevision += 1
         guard !systemAudio else { return }
+        endListening()
         request += 1
         metadata?.cancel()
         audio.close()
@@ -299,6 +339,7 @@ final class Player: ObservableObject {
 
     func select(_ i: Int) {
         guard queue.indices.contains(i) else { return }
+        endListening()
         index = i
         load(queue[i])
     }
@@ -326,6 +367,8 @@ final class Player: ObservableObject {
             useSystem()
         }
         importRevision += 1
+        endListening()
+        if edition != nil {disc=DiscSetup.load()}
         edition = nil
         awaitingFlip = false
         queue = []
@@ -336,6 +379,8 @@ final class Player: ObservableObject {
     func enqueue(_ urls: [URL], append: Bool = false, batch: MusicBatch? = nil) {
         guard !urls.isEmpty else { return }
         importRevision += 1
+        endListening()
+        if edition != nil {disc=DiscSetup.load()}
         edition = nil
         awaitingFlip = false
         syncGroove()
@@ -349,6 +394,8 @@ final class Player: ObservableObject {
     func open(_ url: URL?) {
         importRevision += 1
         libraries.removeAll()
+        endListening()
+        if edition != nil {disc=DiscSetup.load()}
         edition = nil
         queue = url.map { [$0] } ?? []
         index = 0
@@ -370,6 +417,8 @@ final class Player: ObservableObject {
         }
         resetDisplay()
         request += 1
+        trackingRequest=edition==nil ? nil:request
+        listened=0;session=UUID();sessionStart=nil
         metadata?.cancel()
         artist = ""
         title = url?.deletingPathExtension().lastPathComponent ?? "Vinyl Tone · Demo"
@@ -544,10 +593,10 @@ extension Player {
             let editionTest = try await Shelf.make([first,second,first,second],name:"Test",artist:"Demo",
                 pressing:"jade",setup:DiscSetup(speed:1,pickup:2,wear:0.3),sound:settings,eq:eq)
             defer { try? FileManager.default.removeItem(at:editionTest.directory) }
-            guard editionTest.split == 2, Shelf().records.contains(where:{$0.id==editionTest.id && $0.setup.speed==1}) else {
+            guard editionTest.side(0).count == 2, Shelf().records.contains(where:{$0.id==editionTest.id && $0.setup.speed==1}) else {
                 throw CocoaError(.fileReadUnknown)
             }
-            play(editionTest,b:false)
+            play(editionTest,side:0)
             try await wait { self.state.playing && self.index == 0 }
             stage = "cue side"
             cueSide(0.86)
@@ -555,8 +604,10 @@ extension Player {
             try await wait { self.awaitingFlip && !self.state.playing }
             stage = "flip"
             flip()
-            try await wait { self.sideB && self.index == 0 && self.state.playing }
+            try await wait { self.sideIndex==1 && self.index == 0 && self.state.playing }
             clearQueue()
+            shelf.history.flush()
+            guard !ListeningHistory().log(editionTest).entries.isEmpty else {throw CocoaError(.fileReadUnknown)}
             stage = "external privacy"
             guard systemAudio, artist.isEmpty, cover == nil, labelImage == nil else {
                 throw CocoaError(.fileReadUnknown)
