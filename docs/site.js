@@ -1,4 +1,4 @@
-import { translations } from './languages.js?v=23';
+import { translations } from './languages.js?v=24';
 
 const languageSelect = document.querySelector('#language');
 const defaultTitle = document.title;
@@ -58,6 +58,9 @@ function renderLanguage(language) {
   for (const button of document.querySelectorAll('.deck button')) {
     button.title = button.getAttribute('aria-label');
   }
+  const frame = document.querySelector('.guide-player iframe');
+  if (frame) frame.title = document.querySelector('#guide-title').textContent;
+
   document.querySelector('.home').href = `./?lang=${locale}`;
 }
 
@@ -180,3 +183,20 @@ document.querySelectorAll('a[href^="#"]').forEach(link => {
   }
 });
 selectPlatform();
+
+// Load YouTube only after the visitor chooses to play the guide.
+const guide = document.querySelector('.guide-player a');
+guide.addEventListener('click', (event) => {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  const frame = document.createElement('iframe');
+  const id = new URL(guide.href).searchParams.get('v');
+  const language = locale === 'zh-Hans' ? 'zh-CN' : locale;
+  frame.title = document.querySelector('#guide-title').textContent;
+  frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+  frame.allowFullscreen = true;
+  frame.referrerPolicy = 'strict-origin-when-cross-origin';
+  frame.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&hl=${language}`;
+  guide.replaceWith(frame);
+  frame.focus({ preventScroll: true });
+});
