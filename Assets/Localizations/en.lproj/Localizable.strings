@@ -195,3 +195,17 @@
 "splitQueue" = "Split queue into albums";
 "cleanSurface" = "Clean record";
 "listenLog" = "Listening history";
+"edTitle" = "Edition";
+"edArtist" = "Artist";
+"edAlbum" = "Album";
+"edSize" = "Diameter";
+"edKind" = "Format";
+"edSides" = "Tracks per side";
+"edEstimate" = "Missing values use track estimates or current settings";
+"edSave" = "Save";
+"edBusy" = "Searching MusicBrainz…";
+"edSearch" = "Search MusicBrainz using album, artist and track count.";
+"edHint" = "Enter tracks on sides A and B. Use 4+3, 5+4 for two records. Use 0 for an empty B side.";
+"edError" = "MusicBrainz unavailable. Retry later or edit manually.";
+"edNone" = "No vinyl editions match this track count.";
+"edInvalid" = "Check the side layout and total track count.";

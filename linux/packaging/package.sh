@@ -20,7 +20,7 @@ Priority: optional
 Architecture: amd64
 Maintainer: Eugene Fender <EugeneFender@users.noreply.github.com>
 Homepage: https://github.com/EugeneFender/vinyl-tone
-Depends: libcairo2, libgdk-pixbuf-2.0-0, libglib2.0-0, libc6 (>= 2.36), libstdc++6 (>= 12), libgtk-3-0 (>= 3.24) | libqt6widgets6 (>= 6.4), libgtk-3-0 (>= 3.24) | libqt6dbus6 (>= 6.4), libgtk-3-0 (>= 3.24) | qt6-qpa-plugins, libpipewire-0.3-0 (>= 0.3.65), pipewire-pulse, pulseaudio-utils
+Depends: python3, ca-certificates, libcairo2, libgdk-pixbuf-2.0-0, libglib2.0-0, libc6 (>= 2.36), libstdc++6 (>= 12), libgtk-3-0 (>= 3.24) | libqt6widgets6 (>= 6.4), libgtk-3-0 (>= 3.24) | libqt6dbus6 (>= 6.4), libgtk-3-0 (>= 3.24) | qt6-qpa-plugins, libpipewire-0.3-0 (>= 0.3.65), pipewire-pulse, pulseaudio-utils
 Recommends: wireplumber, curl
 Suggests: qt6-wayland
 Description: Real-time vinyl effects for PipeWire

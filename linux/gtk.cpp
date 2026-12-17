@@ -2,7 +2,7 @@
 #include "player.h"
 #include "theme.h"
 #include "sources.h"
-#include "shelf.h"
+#include "edition.h"
 #include "session.h"
 #include "presets.h"
 #include "help.h"
@@ -18,6 +18,7 @@ using W=GtkWidget*;
 using std::string;
 static music::Queue tracks;
 static shelf::Session library;
+static shelf::Editor editor;
 static void updateShelfError();
 static W openMusic,queueItem,stopItem;
 static gboolean media(gpointer);
@@ -313,7 +314,8 @@ static gboolean tick(gpointer){
     auto now=g_get_monotonic_time();
     double dt=std::min(.1,(now-last)/1e6);last=now;
     int s=audio_status(audio);
-    if(!library.complete())updateShelfError();
+    editor.search.poll();
+        if(!library.complete())updateShelfError();
     if(library.tick(tracks,visual.wear))configure();
     if(tracks.poll(s>0) || (!tracks.active() && player.changed()))media(nullptr);
     gtk_widget_set_sensitive(openMusic,!tracks.loading());
@@ -432,6 +434,67 @@ static void updateShelfError(){
     W dialog=gtk_message_dialog_new(GTK_WINDOW(window),GTK_DIALOG_MODAL,GTK_MESSAGE_ERROR,GTK_BUTTONS_CLOSE,"%s",t("recordError"));
     gtk_dialog_run(GTK_DIALOG(dialog));gtk_widget_destroy(dialog);
 }
+static void editRecord(shelf::Record r){
+    editor.tr=[](auto key){return string(t(key));};
+    editor.choose=[](string title,auto items){
+        W dlg=gtk_dialog_new_with_buttons(t("edTitle"),GTK_WINDOW(window),GTK_DIALOG_MODAL,t("cancelRecord"),GTK_RESPONSE_CANCEL,nullptr);
+        W box=gtk_dialog_get_content_area(GTK_DIALOG(dlg));
+        gtk_container_set_border_width(GTK_CONTAINER(box),12);
+        W heading=gtk_label_new(title.c_str());
+        gtk_label_set_line_wrap(GTK_LABEL(heading),true);
+        gtk_label_set_max_width_chars(GTK_LABEL(heading),58);
+        gtk_box_pack_start(GTK_BOX(box),heading,false,false,10);
+        W scroll=gtk_scrolled_window_new(nullptr,nullptr);
+        gtk_widget_set_size_request(scroll,440,270);
+        gtk_container_add(GTK_CONTAINER(box),scroll);
+        W list=gtk_list_box_new();gtk_container_add(GTK_CONTAINER(scroll),list);
+        for(auto &item:items){
+            W label=gtk_label_new(item.c_str());
+            gtk_label_set_xalign(GTK_LABEL(label),0);
+            gtk_label_set_line_wrap(GTK_LABEL(label),true);
+            gtk_label_set_max_width_chars(GTK_LABEL(label),55);
+            gtk_widget_set_margin_top(label,8);gtk_widget_set_margin_bottom(label,8);
+            gtk_container_add(GTK_CONTAINER(list),label);
+        }
+        g_signal_connect(list,"row-activated",G_CALLBACK(+[](W,GtkListBoxRow *row,gpointer d){
+            gtk_dialog_response(GTK_DIALOG(d),gtk_list_box_row_get_index(row));
+        }),dlg);
+        gtk_widget_show_all(dlg);int result=gtk_dialog_run(GTK_DIALOG(dlg));
+        gtk_widget_destroy(dlg);return result;
+    };
+    editor.input=[](string title,string &value,string *artist){
+        W dlg=gtk_dialog_new_with_buttons(t("edTitle"),GTK_WINDOW(window),GTK_DIALOG_MODAL,t("cancelRecord"),GTK_RESPONSE_CANCEL,"OK",GTK_RESPONSE_OK,nullptr);
+        W box=gtk_dialog_get_content_area(GTK_DIALOG(dlg));
+        gtk_container_set_border_width(GTK_CONTAINER(box),16);gtk_box_set_spacing(GTK_BOX(box),8);
+        W hint=gtk_label_new(title.c_str());
+        gtk_label_set_line_wrap(GTK_LABEL(hint),true);
+        gtk_label_set_max_width_chars(GTK_LABEL(hint),50);
+        gtk_container_add(GTK_CONTAINER(box),hint);
+        auto add=[&](const char *name,const string &text){
+            gtk_container_add(GTK_CONTAINER(box),gtk_label_new(t(name)));
+            W field=gtk_entry_new();gtk_entry_set_text(GTK_ENTRY(field),text.c_str());
+            gtk_container_add(GTK_CONTAINER(box),field);return field;
+        };
+        W field=add(artist?"edAlbum":"edSides",value),credit=artist?add("edArtist",*artist):nullptr;
+        gtk_widget_show_all(dlg);
+        bool ok=gtk_dialog_run(GTK_DIALOG(dlg))==GTK_RESPONSE_OK;
+        value=gtk_entry_get_text(GTK_ENTRY(field));
+        if(artist)*artist=gtk_entry_get_text(GTK_ENTRY(credit));
+        gtk_widget_destroy(dlg);return ok;
+    };
+    editor.alert=[](string msg){
+        W dlg=gtk_message_dialog_new(GTK_WINDOW(window),GTK_DIALOG_MODAL,GTK_MESSAGE_INFO,GTK_BUTTONS_CLOSE,"%s",msg.c_str());
+        gtk_dialog_run(GTK_DIALOG(dlg));gtk_widget_destroy(dlg);
+    };
+    editor.save=[](auto &record){
+        if(library.current.title==record.title){
+            if(tracks.active() || tracks.loading())return false;
+            library.reset();
+        }
+        return library.edit(record);
+    };
+    editor.open(r);
+}
 static void fillShelf(W menu,gpointer){
     GList *children=gtk_container_get_children(GTK_CONTAINER(menu));
     for(auto p=children;p;p=p->next)gtk_widget_destroy(GTK_WIDGET(p->data));
@@ -473,6 +536,8 @@ static void fillShelf(W menu,gpointer){
         library.select(r,i,visual);
                 configure();tracks.open(music::Tracks,r.side(i));media(nullptr);
             });
+        W edit=menuEntry(sub,t("edTitle"),[r]{editRecord(r);});
+        gtk_widget_set_sensitive(edit,library.current.title!=r.title || (!tracks.active() && !tracks.loading()));
         menuEntry(sub,t("listenLog"),[r]{
             W dialog=gtk_dialog_new_with_buttons(t("listenLog"),GTK_WINDOW(window),GTK_DIALOG_MODAL,"OK",GTK_RESPONSE_OK,nullptr);
             W scroll=gtk_scrolled_window_new(nullptr,nullptr);

@@ -1,6 +1,6 @@
 #include "theme.h"
 #include "sources.h"
-#include "shelf.h"
+#include "edition.h"
 #include "help.h"
 #include <cstring>
 #include "deck.h"
@@ -199,6 +199,7 @@ class Studio : public QWidget {
     }
     void tick() {
         int state=audio_status(audio);
+        editor.search.poll();
         if(!library.complete())QMessageBox::warning(this,t("recordShelf"),t("recordError"));
         if(library.tick(tracks,visual.wear))configure();
         if(tracks.poll(state>0) || (!tracks.active() && player.changed()))nowPlaying();
@@ -360,6 +361,48 @@ class Studio : public QWidget {
     }
     music::Queue tracks;
     shelf::Session library;
+    shelf::Editor editor;
+    void editRecord(shelf::Record r){
+        editor.tr=[](auto key){return t(key).toStdString();};
+        editor.choose=[this](auto title,auto items){
+            QDialog dlg(this);dlg.setWindowTitle(t("edTitle"));
+            QVBoxLayout box(&dlg);
+            QLabel heading(QString::fromStdString(title));heading.setTextFormat(Qt::PlainText);heading.setWordWrap(true);
+            QListWidget list;list.setMinimumSize(440,210);
+            for(auto &item:items)list.addItem(QString::fromStdString(item));
+            box.addWidget(&heading);box.addWidget(&list);
+            connect(&list,&QListWidget::itemClicked,&dlg,&QDialog::accept);
+            connect(&list,&QListWidget::itemActivated,&dlg,&QDialog::accept);
+            return dlg.exec()?list.currentRow():-1;
+        };
+        editor.input=[this](std::string title,std::string &value,std::string *artist){
+            QDialog dlg(this);dlg.setWindowTitle(t("edTitle"));
+            QFormLayout box(&dlg);
+            QLabel hint(QString::fromStdString(title));hint.setWordWrap(true);box.addRow(&hint);
+            QLineEdit field(QString::fromStdString(value)),credit;
+            field.setMinimumWidth(330);
+            box.addRow(t(artist?"edAlbum":"edSides"),&field);
+            if(artist){credit.setText(QString::fromStdString(*artist));box.addRow(t("edArtist"),&credit);}
+            QDialogButtonBox buttons(QDialogButtonBox::Ok|QDialogButtonBox::Cancel);
+            connect(&buttons,&QDialogButtonBox::accepted,&dlg,&QDialog::accept);
+            connect(&buttons,&QDialogButtonBox::rejected,&dlg,&QDialog::reject);
+            box.addRow(&buttons);
+            if(!dlg.exec())return false;
+            value=field.text().trimmed().toStdString();
+            if(artist)*artist=credit.text().trimmed().toStdString();
+            return true;
+        };
+        editor.alert=[this](auto msg){QMessageBox::information(this,t("edTitle"),QString::fromStdString(msg));};
+        editor.save=[this](auto &record){
+            if(library.current.title==record.title){
+                if(tracks.active() || tracks.loading())return false;
+                library.reset();
+            }
+            return library.edit(record);
+        };
+        editor.open(r);
+    }
+
     QPushButton *keys[3], *openMusic;
     void chooseMusic(music::Kind kind) {
         QStringList names;
@@ -432,6 +475,7 @@ class Studio : public QWidget {
                         configure();tracks.open(music::Tracks,r.side(i));nowPlaying();
                     });
                 }
+                sub->addAction(t("edTitle"),this,[this,r]{editRecord(r);})->setEnabled(library.current.title!=r.title || (!tracks.active() && !tracks.loading()));
                 sub->addAction(t("listenLog"),this,[this,r]{
                     QMessageBox box(this);
                     box.setWindowTitle(t("listenLog"));box.setTextFormat(Qt::PlainText);

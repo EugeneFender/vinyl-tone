@@ -24,7 +24,7 @@ struct Record {
     int size=12,plays=0;
     std::vector<int> ends;
     std::vector<double> durations,damage;
-    std::string history,kind="LP";
+    std::string history,kind="LP",edition;
     int sides()const{return ends.empty()?std::min<int>(2,files.size()):ends.size();}
     int end(int i)const{return i<0?0:ends.empty()?(i?files.size():(files.size()+1)/2):ends.at(i);}
     music::Files side(int i)const{
@@ -79,7 +79,7 @@ struct Record {
 };
 // libsndfile is also used by paplay. Keep the application usable without it.
 struct Tags {
-    std::string album;
+    std::string album,artist;
     double seconds=240;
     int track=0;
     explicit Tags(const music::Path &path){
@@ -91,6 +91,7 @@ struct Tags {
         static auto closeFile=reinterpret_cast<int(*)(void*)>(dlsym(lib,"sf_close"));
         if(!openFile || !get || !closeFile)return;
         if(auto f=openFile(path.c_str(),0x10,&info)){
+            if(auto s=get(f,4);s && g_utf8_validate(s,-1,nullptr))artist=s;
             if(auto s=get(f,7);s && g_utf8_validate(s,-1,nullptr))album=s;
             if(auto s=get(f,9))track=atoi(s);
             if(info.frames>0 && info.rate>0)seconds=double(info.frames)/info.rate;

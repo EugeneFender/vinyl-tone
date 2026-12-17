@@ -195,3 +195,17 @@
 "splitQueue" = "Separar la cola por álbumes";
 "cleanSurface" = "Limpiar disco";
 "listenLog" = "Historial de escucha";
+"edTitle" = "Edición";
+"edArtist" = "Artista";
+"edAlbum" = "Álbum";
+"edSize" = "Diámetro";
+"edKind" = "Formato";
+"edSides" = "Pistas por cara";
+"edEstimate" = "Los valores ausentes se estiman o conservan el ajuste actual";
+"edSave" = "Guardar";
+"edBusy" = "Buscando en MusicBrainz…";
+"edSearch" = "Se enviarán a MusicBrainz el álbum, el artista y el número de pistas.";
+"edHint" = "Indica las pistas de las caras A y B. Ejemplo para dos discos — 4+3, 5+4. Usa 0 si la cara B está vacía.";
+"edError" = "MusicBrainz no está disponible. Inténtalo más tarde o edita manualmente.";
+"edNone" = "No hay ediciones en vinilo con ese número de pistas.";
+"edInvalid" = "Comprueba la distribución y el total de pistas.";

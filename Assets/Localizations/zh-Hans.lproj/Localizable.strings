@@ -195,3 +195,17 @@
 "splitQueue" = "按专辑拆分队列";
 "cleanSurface" = "清洁唱片";
 "listenLog" = "播放历史";
+"edTitle" = "版本";
+"edArtist" = "艺人";
+"edAlbum" = "专辑";
+"edSize" = "直径";
+"edKind" = "格式";
+"edSides" = "每面曲数";
+"edEstimate" = "缺失值采用估算或当前设置";
+"edSave" = "保存";
+"edBusy" = "正在搜索 MusicBrainz…";
+"edSearch" = "将向 MusicBrainz 发送专辑名、艺人和曲目数。";
+"edHint" = "输入 A、B 面曲数。双碟示例为 4+3, 5+4。空白 B 面填 0。";
+"edError" = "无法连接 MusicBrainz。请稍后重试或手动编辑。";
+"edNone" = "没有曲目数相同的黑胶版本。";
+"edInvalid" = "请检查分面和曲目总数。";

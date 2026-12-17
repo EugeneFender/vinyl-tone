@@ -1,4 +1,4 @@
-#include "shelf.h"
+#include "edition.h"
 #include <cassert>
 int main(){
     auto tmp=g_dir_make_tmp("collection-XXXXXX",nullptr);
@@ -19,6 +19,16 @@ int main(){
     lp.plan({16});assert(lp.ends==std::vector<int>({4,8,12,16}));
     lp.damage[1]=3.75;lp.plays=2;assert(shelf::update(lp));
     auto restored=shelf::records().front();assert(restored.damage==lp.damage && restored.plays==2 && restored.ends==lp.ends);
+    auto edit=shelf::manual(restored);
+    edit.layout="3+5, 6+2";edit.rpm="45";edit.size="10";
+    assert(shelf::apply(restored,edit) && restored.rpm==1 && restored.size==10);
+    assert(shelf::counts(restored)=="3+5,6+2" && restored.plays==2 && restored.damage[1]==3.75);
+    restored.edition="Album · 1970 · 12 inch";shelf::Session library;
+    assert(library.edit(restored));
+    auto saved=shelf::records().front();
+    assert(saved.edition==restored.edition && saved.plays==2 && saved.damage[1]==3.75);
+    edit.layout="8+9";assert(!shelf::apply(restored,edit));
+    edit.layout="1+0,15";assert(shelf::apply(restored,edit) && restored.side(1).empty());
     std::filesystem::remove_all(tmp);
     g_free(tmp);
 }

@@ -27,6 +27,7 @@ inline std::vector<Record> records(){
         auto value=[&](const char *k,int max){return std::clamp(g_key_file_get_integer(key.get(),*p,k,nullptr),0,max);};
         out.push_back({*p,std::move(files),value("rpm",2),value("pickup",2),value("wear",100)});
         auto &r=out.back();
+        if(auto v=g_key_file_get_string(key.get(),*p,"edition",nullptr)){r.edition=v;g_free(v);}
         r.plays=value("plays",G_MAXINT);
         int diameter=value("size",12);
         if(diameter==7 || diameter==10)r.size=diameter;
@@ -67,6 +68,7 @@ inline bool update(const Record &r){
         g_key_file_set_integer(key.get(),id,"wear",r.wear);
         g_key_file_set_integer(key.get(),id,"plays",r.plays);
         g_key_file_set_integer(key.get(),id,"size",r.size);
+        g_key_file_set_string(key.get(),id,"edition",r.edition.c_str());
         g_key_file_set_string(key.get(),id,"history",r.history.c_str());
         g_key_file_set_string(key.get(),id,"kind",r.kind.c_str());
         auto ends=r.ends;auto times=r.durations,damage=r.damage;
@@ -127,6 +129,15 @@ struct Session {
         v.wear=std::lround(current.damage[i/2]);
         duration=std::accumulate(current.durations.begin()+current.end(i/2*2-1),
             current.durations.begin()+current.end(std::min(i/2*2+1,current.sides()-1)),0.);
+    }
+    bool edit(const Record &r){
+        for(auto fresh:records())if(fresh.title==r.title && fresh.files==r.files){
+            fresh.edition=r.edition;fresh.kind=r.kind;fresh.size=r.size;fresh.rpm=r.rpm;fresh.ends=r.ends;
+            fresh.damage.resize((r.sides()+1)/2,fresh.wear);
+            fresh.wear=std::lround(std::accumulate(fresh.damage.begin(),fresh.damage.end(),0.)/fresh.damage.size());
+            return update(fresh);
+        }
+        return false;
     }
     void clean(){
         if(!current.title.empty()){current.damage[side/2]=0;dirty=true;flush();}
