@@ -11,8 +11,8 @@
   <meta property="og:type" content="website">
   <link rel="canonical" href="https://eugenefender.github.io/vinyl-tone/">
   <link rel="icon" href="assets/icon.png" type="image/png">
-  <link rel="stylesheet" href="style.css?v=20">
-  <script src="site.js?v=20" type="module"></script>
+  <link rel="stylesheet" href="style.css?v=21">
+  <script src="site.js?v=21" type="module"></script>
   <title>Vinyl Tone для macOS, Linux, Android и iOS</title>
 </head>
 <body>
@@ -66,7 +66,7 @@
       <div class="hero-copy">
         <p class="eyebrow"><span data-i18n="macTitle">Виниловый проигрыватель</span></p>
         <h1 id="headline">Vinyl Tone</h1>
-        <p class="intro" data-i18n="intro">Слушайте альбомы как на виниле. На Mac и Linux можно обработать звук отдельного плеера или всей системы.</p>
+        <p class="intro" data-i18n="intro">Слушайте альбомы как на виниле.</p>
         <div class="actions">
           <a class="primary" data-download href="https://github.com/EugeneFender/vinyl-tone/releases/download/v2.11.1/VinylTone-2.11.1.dmg"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span data-i18n="macDownload">Скачать для Mac</span></a>
           <a class="secondary" href="#homebrew">Homebrew</a>
@@ -148,7 +148,8 @@
       </div>
       <section id="mac" class="platform">
         <div><h3>macOS</h3>
-          <p class="note">14.2+ · Apple silicon / Intel</p>
+          <p class="note">14.2+ · Apple silicon / Intel · <span data-version>v2.11.1</span></p>
+        <p class="release-summary" data-i18n="macFeatures">Обработайте звук отдельного приложения или всей системы. В плеере можно импортировать альбомы из папок, с WebDAV и Jellyfin, найти издание в MusicBrainz и вручную разметить стороны пластинки.</p>
           <a class="primary" data-download href="https://github.com/EugeneFender/vinyl-tone/releases/download/v2.11.1/VinylTone-2.11.1.dmg" data-i18n="download">Скачать DMG</a>
         </div>
       <div class="section-body">
@@ -185,6 +186,7 @@
       <div>
         <h2 id="linux-title">Linux</h2>
         <p class="note">x86-64 · v0.5.0 · <span data-i18n="preview">Предварительная версия</span></p>
+        <p class="release-summary" data-i18n="linuxFeatures">Через PipeWire можно обработать звук одного приложения или всей системы. GTK и Qt используют общую коллекцию и историю прослушиваний. Музыка остаётся в исходных папках.</p>
         <video class="linux-demo" controls playsinline preload="none" width="1280" height="720"
           poster="assets/linux-studio.png" src="assets/linux-studio.mp4"
           aria-label="Демонстрация комнаты в Linux, 10 секунд" data-i18n-aria-label="linuxDemo"></video>
@@ -206,7 +208,9 @@
     </section>
 
     <section class="platform" id="android" aria-labelledby="android-title">
-      <div><h2 id="android-title">Android</h2><p class="note">10+ · v0.9.0</p><a class="primary" href="https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.9.0/VinylTone-Android-0.9.0.zip" data-i18n="mobileSource">Исходный код</a></div>
+      <div><h2 id="android-title">Android</h2><p class="note">10+ · v0.9.0 · <span data-i18n="preview">Предварительная версия</span></p>
+        <p class="release-summary" data-i18n="androidFeatures">Добавьте папку с альбомами или сохраните очередь как пластинку. Плеер скопирует музыку на устройство и подберёт размер и скорость пластинок. Коллекцию можно открыть из виджета.</p>
+        <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.9.0/VinylTone-Android-0.9.0.zip" data-i18n="mobileSource">Исходный код</a></div>
       <div class="section-body">
         <dl class="specs">
           <div>
@@ -226,7 +230,8 @@
     <section class="platform" id="ios" aria-labelledby="ios-title">
       <div>
         <h2 id="ios-title">iPhone · iPad</h2>
-        <p class="note">0.6.0 · <span data-i18n="iosVersion">iOS и iPadOS 17+ · В разработке</span></p>
+        <p class="note">v0.6.0 · <span data-i18n="iosVersion">iOS и iPadOS 17+ · В разработке</span></p>
+        <p class="release-summary" data-i18n="iosFeatures">Импортируйте альбомы из приложения «Файлы», с WebDAV или Jellyfin. Найдите издание в MusicBrainz или настройте стороны вручную. Для обработки звука в музыкальных приложениях в комплект входит плагин AUv3.</p>
       </div>
       <div class="section-body ios-preview">
         <div>

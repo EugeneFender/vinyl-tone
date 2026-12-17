@@ -205,3 +205,4 @@ ol {padding-left:19px}
 .feature>*,.platform>*,.amplifiers>*,.ios-preview>*,.hero>* {min-width:0}
 .photos img,.linux-demo,.ios-preview img {width:100%;object-fit:contain}
 @media(max-width:800px){.ios-preview img {max-width:220px}}
+.platform .release-summary {color:var(--paper);text-wrap:pretty;margin-block:20px 6px}

@@ -1,4 +1,4 @@
-import { translations } from './languages.js?v=20';
+import { translations } from './languages.js?v=21';
 
 const languageSelect = document.querySelector('#language');
 const defaultTitle = document.title;
@@ -92,7 +92,7 @@ async function updateDownload() {
     const url = `https://github.com/EugeneFender/vinyl-tone/releases/download/${tag}/${filename}`;
     if (!release.assets?.some((asset) => asset.state === 'uploaded' && asset.browser_download_url === url)) return;
 
-    versionLabel.textContent = tag;
+    for (const label of document.querySelectorAll("[data-version]")) label.textContent = tag;
     for (const link of document.querySelectorAll('[data-download]')) link.href = url;
   } catch {
     // The versioned DMG link still works when the API is unavailable.
