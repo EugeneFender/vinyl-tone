@@ -6,7 +6,7 @@ final class ServerFixture: URLProtocol, @unchecked Sendable {
     override func startLoading() {
         let url=request.url!
         var result=""
-        switch url.path {
+        switch url.path(percentEncoded:false) {
         case "/music/Users/AuthenticateByName":
             precondition(request.httpMethod=="POST")
             result=#"{"User":{"Id":"demo"},"AccessToken":"fixture"}"#
@@ -19,7 +19,7 @@ final class ServerFixture: URLProtocol, @unchecked Sendable {
             precondition(url.path.hasSuffix("Download") ? header.contains("fixture") : header=="Basic YTpi")
             result="mock FLAC payload"
         case "/music/Sessions/Logout": break
-        default:
+        case "/music/", "/music":
             precondition(request.httpMethod=="PROPFIND" && request.value(forHTTPHeaderField:"Depth")=="1")
             result="""
             <d:multistatus xmlns:d="DAV:">
@@ -32,6 +32,7 @@ final class ServerFixture: URLProtocol, @unchecked Sendable {
             <d:response><d:href>/music/notes.txt</d:href></d:response>
             </d:multistatus>
             """
+        default: preconditionFailure("Unexpected fixture request: \(request.httpMethod ?? "?") \(url.absoluteString)")
         }
         client?.urlProtocol(self,didReceive:HTTPURLResponse(url:url,statusCode:200,httpVersion:nil,headerFields:nil)!,cacheStoragePolicy:.notAllowed)
         client?.urlProtocol(self,didLoad:Data(result.utf8))
@@ -43,8 +44,8 @@ final class ServerFixture: URLProtocol, @unchecked Sendable {
     static func main() async throws {
         let config=URLSessionConfiguration.ephemeral
         config.protocolClasses=[ServerFixture.self]
-        for jelly in [false,true] {
-            let server=try MusicServer(address:"https://test.invalid/music/",login:"a",password:"b",jellyfin:jelly,config:config)
+        for (jelly,base) in [(false,"music/"),(true,"music/"),(true,"music"),(true,"music//")] {
+            let server=try MusicServer(address:"https://test.invalid/\(base)",login:"a",password:"b",jellyfin:jelly,config:config)
             try await server.signIn("a","b")
             let list=try await server.list()
             if jelly {precondition(list.count==1 && list.first!.url.path.hasSuffix("/Download"))}

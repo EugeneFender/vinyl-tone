@@ -24,7 +24,13 @@ final class MusicServer {
     init(address:String, login:String, password:String, jellyfin:Bool, config:URLSessionConfiguration = .ephemeral) throws {
         guard let url = URL(string:address), url.scheme?.lowercased()=="https", url.host != nil,
               url.user == nil, url.password == nil, url.query == nil, url.fragment == nil else { throw URLError(.badURL) }
-        root = url.appendingPathComponent("",isDirectory:true)
+        // Keep exactly one trailing slash on a server mounted below the host root.
+        guard var parts=URLComponents(url:url,resolvingAgainstBaseURL:false) else {throw URLError(.badURL)}
+        var path=parts.percentEncodedPath
+        while path.hasSuffix("/") { path.removeLast() }
+        parts.percentEncodedPath=path+"/"
+        guard let base=parts.url else {throw URLError(.badURL)}
+        root=base
         self.jellyfin = jellyfin
         config.urlCache = nil
         config.urlCredentialStorage = nil
@@ -65,7 +71,7 @@ final class MusicServer {
     }
     func signIn(_ username:String,_ password:String) async throws {
         guard jellyfin else { return }
-        var r=try request(root.appending(path:"Users/AuthenticateByName"))
+        var r=try request(root.appending(component:"Users").appending(component:"AuthenticateByName"))
         r.httpMethod="POST"
         r.setValue("application/json",forHTTPHeaderField:"Content-Type")
         r.httpBody=try JSONSerialization.data(withJSONObject:["Username":username,"Pw":password])
@@ -76,7 +82,7 @@ final class MusicServer {
         userID=reply.User.Id
     }
     func logout() async {
-        if userID != nil, var r=try? request(root.appending(path:"Sessions/Logout")) {
+        if userID != nil, var r=try? request(root.appending(component:"Sessions").appending(component:"Logout")) {
             r.httpMethod="POST"
             _ = try? await session.data(for:r)
         }
@@ -100,7 +106,7 @@ final class MusicServer {
                 guard UUID(uuidString:item.Id) != nil || (item.Id.count==32 && item.Id.allSatisfy(\.isHexDigit)) else { return nil }
                 let name=[item.Album,item.Name].compactMap{$0}.joined(separator:" · ")
                 let ext=item.Container?.split(separator:",").first.map(String.init) ?? "audio"
-                return ServerTrack(url:root.appending(path:"Items/"+item.Id+"/Download"),name:name+"."+ext,folder:false)
+                return ServerTrack(url:root.appending(component:"Items").appending(component:item.Id).appending(component:"Download"),name:name+"."+ext,folder:false)
             }
         }
         let url=folder ?? root
