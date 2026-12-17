@@ -21,6 +21,18 @@ struct SystemMedia: Decodable, Equatable, Sendable {
     let album: String?
     let playing: Bool?
     let supportedCommands: [Command]?
+    let durationMicros: Double?
+    let elapsedTimeMicros: Double?
+    let timestampEpochMicros: Double?
+    let playbackRate: Double?
+
+    func progress(at now: Double, received: Double) -> Double? {
+        guard let durationMicros, durationMicros > 0, let elapsedTimeMicros, elapsedTimeMicros >= 0 else { return nil }
+        let anchor = timestampEpochMicros.map { $0 / 1e6 } ?? received
+        let rate = playing == false ? 0 : (playbackRate ?? (playing == true ? 1 : 0))
+        let elapsed = elapsedTimeMicros + max(0, now - anchor) * rate * 1e6
+        return min(1, max(0, elapsed / durationMicros))
+    }
 
     var sourceIdentifier: String? { parentApplicationBundleIdentifier ?? bundleIdentifier }
 
@@ -107,6 +119,11 @@ final class NowPlaying: ObservableObject {
     @Published private(set) var commandFailed = false
 
     private var observing = false
+    private var received = 0.0
+
+    func stylus() -> Double? {
+        session?.progress(at: Date().timeIntervalSince1970, received: received)
+    }
 
     var session: SystemMedia? {
         if case .active(let session, _) = status { return session }
@@ -132,7 +149,7 @@ final class NowPlaying: ObservableObject {
         status = .connecting
         defer { observing = false }
 
-        guard let process = makeProcess(["stream", "--no-diff", "--allow-missing-title", "--debounce=100"]) else {
+        guard let process = makeProcess(["stream", "--micros", "--no-diff", "--allow-missing-title", "--debounce=100"]) else {
             status = .unavailable
             return
         }
@@ -152,6 +169,7 @@ final class NowPlaying: ObservableObject {
                         commandFailed = false
                     } else if update.session != session || update.artwork !== artwork {
                         if update.session.sourceIdentifier != session?.sourceIdentifier { commandFailed = false }
+                        received = Date().timeIntervalSince1970
                         status = .active(update.session, artwork: update.artwork)
                     }
                 }

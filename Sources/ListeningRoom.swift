@@ -16,6 +16,7 @@ struct ListeningRoom: NSViewRepresentable {
     let glowing: Bool
     var sizeRatio: Double = 1
     var turns: Double = 5.0 / 9
+    var playback: () -> Double = { 0 }
     var meter: MeterDisplay? = nil
     var thermals: TubeThermals? = nil
     var exit: () -> Void = {}
@@ -41,6 +42,7 @@ final class RoomView: SCNView {
     private var clock: AnyCancellable?
     private var illumination: RoomLighting?
     private var artwork: RoomArtwork?
+    private var trackArm: ((Double) -> Void)?
 
     override func layout() {
         super.layout()
@@ -135,6 +137,16 @@ final class RoomView: SCNView {
         lens.eulerAngles = SCNVector3(-elevation, yaw, 0)
     }
 
+    func updateArm() {
+        guard let previous, previous.spinning, let trackArm else { return }
+        let position = previous.playback()
+        guard position.isFinite else { return }
+        SCNTransaction.begin()
+        SCNTransaction.disableActions = true
+        trackArm(previous.sizeRatio * (1.78 - 1.06 * min(1, max(0, position))))
+        SCNTransaction.commit()
+    }
+
     func updateLighting() {
         guard let previous else { return }
         illumination?.update(previous, animate: animated, time: ProcessInfo.processInfo.systemUptime)
@@ -151,6 +163,7 @@ final class RoomView: SCNView {
                 needsDisplay = true
             }
             self.previous = state
+            updateArm()
             return
         }
         previous = state
@@ -173,6 +186,7 @@ final class RoomView: SCNView {
         room.scene.rootNode.addChildNode(lens)
         clock = nil
         illumination = room.illumination
+        trackArm = room.trackArm
         artwork = room.artwork
         scene = room.scene
         pointOfView = lens
@@ -180,9 +194,13 @@ final class RoomView: SCNView {
         preferredFramesPerSecond = 30
         isPlaying = state.spinning && animate
         updateLighting()
-        if animate && state.glowing {
+        updateArm()
+        if animate && (state.spinning || state.glowing) {
             clock = Timer.publish(every: 1.0 / 30, on: .main, in: .common).autoconnect()
-                .sink { [weak self] _ in self?.updateLighting() }
+                .sink { [weak self] _ in
+                    self?.updateArm()
+                    if self?.previous?.glowing == true { self?.updateLighting() }
+                }
         }
         positionCamera()
     }
@@ -254,6 +272,7 @@ private final class RoomBuilder {
     let scene = SCNScene()
     let illumination = RoomLighting()
     let artwork = RoomArtwork()
+    var trackArm: ((Double) -> Void)?
     let state: ListeningRoom
     let animate: Bool
     private let keyPosition = SCNVector3(-6, 8, 3)
@@ -740,16 +759,26 @@ private final class RoomBuilder {
         carriage.position = SCNVector3(2.15, 1.08, state.spinning ? 0.2 : 1.1)
         deck.addChildNode(carriage)
         box(carriage, brushed, 0.77, 0.32, 0.61, 0, 0, 0)
-        let reach: CGFloat = state.spinning ? 1.28 + 1.88*(1-state.sizeRatio) : 0.57
-        box(carriage, brushed, reach - 0.1, 0.125, 0.196, -reach / 2 + 0.05, 0.118, -0.07)
-        box(carriage, black, reach - 0.13, 0.008, 0.026, -reach/2 + 0.065, 0.183, -0.07)
+        // Anchor the telescoping rail at the carriage. Only the rail extends.
+        let rail = SCNNode()
+        carriage.addChildNode(rail)
+        box(rail, brushed, 1, 0.125, 0.196, -0.5, 0.118, -0.07)
+        box(rail, black, 1, 0.008, 0.026, -0.5, 0.183, -0.07)
         let carrier = SCNNode()
-        carrier.position.x = -reach
+        carrier.name = "linearPickup"
         carriage.addChildNode(carrier)
         box(carrier, black, 0.23, 0.09, 0.09, 0.025, 0.13, -0.09)
         pickup(carrier, y: state.spinning ? 0.14 : 0.185, z: 0.05)
+        carrier.position.x = -0.57
+        rail.scale.x = 0.47
         if state.spinning {
-            contactShadow(deck, width: 0.36, depth: 0.49, x: 2.15-reach, y: 0.944, z: 0.25, round: true)
+            contactShadow(carrier, width: 0.36, depth: 0.49, y: -0.136, z: 0.194, round: true)
+            trackArm = { radius in
+                // Tip is 0.394 forward of the spindle. Solve for its lateral displacement.
+                let reach = 2.61 - sqrt(max(0, radius * radius - 0.394 * 0.394))
+                carrier.position.x = -reach
+                rail.scale.x = reach - 0.1
+            }
         }
         for x: CGFloat in [-0.29, 0.29] {
             drum(carriage, black, 0.034, 0.012, x, 0.165, -0.19)
@@ -780,7 +809,8 @@ private final class RoomBuilder {
         let arm = SCNNode()
         arm.position = SCNVector3(1.94, 1.32, -1.21)
         deck.addChildNode(arm)
-        arm.eulerAngles.y = state.spinning ? -0.46 - 0.55*(1-state.sizeRatio) : -0.022
+        arm.name = "pivotPickup"
+        arm.eulerAngles.y = -0.022
         arm.eulerAngles.x = state.spinning ? 0 : -0.034
         drum(arm, black, 0.16, 0.38, 0, 0, 0).eulerAngles.z = .pi / 2
         for side: CGFloat in [-1, 1] {
@@ -817,8 +847,15 @@ private final class RoomBuilder {
         arm.addChildNode(fittings.flattenedClone())
         pickup(arm, y: 0, z: 2.51)
         if state.spinning {
-            contactShadow(deck, width: 0.36, depth: 0.49, x: 1.94 - 2.56*sin(0.46),
-                          y: 1.044, z: -1.21 + 2.56*cos(0.46), round: true)
+            contactShadow(arm, width: 0.36, depth: 0.49, y: -0.276, z: 2.654, round: true)
+            // Intersection of the groove and the arc swept by the stylus tip.
+            let distance = hypot(2.4, 1.21)
+            let length = 2.51 + 0.144
+            let bearing = atan2(2.4, 1.21)
+            trackArm = { radius in
+                let cosine = (distance * distance + length * length - radius * radius) / (2 * distance * length)
+                arm.eulerAngles.y = acos(min(1, max(-1, cosine))) - bearing
+            }
         }
     }
 

@@ -115,7 +115,8 @@ private struct StudioView: View {
         GeometryReader { geometry in
             if room.presented {
                 ListeningRoom(skin: skin, model: player.settings.tube.model, pressing: pressing,
-                              artwork: artwork, spinning: rotating, glowing: tubePower.enabled, sizeRatio: sizeRatio, turns: player.disc.turns, meter: player.meter, thermals: amplifier.thermals, exit: { room.presented = false })
+                              artwork: artwork, spinning: rotating, glowing: tubePower.enabled, sizeRatio: sizeRatio, turns: player.disc.turns,
+                              playback: stylusPosition, meter: player.meter, thermals: amplifier.thermals, exit: { room.presented = false })
                     .ignoresSafeArea()
                     .onExitCommand { room.presented = false }
                     .accessibilityLabel(strings[.roomHelp])
@@ -516,8 +517,12 @@ private struct StudioView: View {
     }
 
     private var sizeRatio:Double { Double(player.edition?.layout.inches ?? 12)/12 }
+    private func stylusPosition() -> Double {
+        if player.local { return player.stylus() }
+        return media.stylus() ?? turntableAnimation.frame().tracking
+    }
+
     private func platter(expanded: Bool,focus:Bool=false) -> some View {
-        let position: (() -> Double)? = player.local ? { player.stylus() } : nil
         let cue: ((Double)->Void)? = player.local ? { player.cueSide($0) } : nil
         return GeometryReader { geometry in
             let scale = min(geometry.size.width / 305, geometry.size.height / 286, focus ? 2.5 : expanded ? 1.8 : 1)
@@ -533,7 +538,7 @@ private struct StudioView: View {
                                   if player.local {
                                       if engage != player.playing { player.command(.toggle) }
                                   } else if engage != player.enabled { player.toggle() }
-                              }, playback:position,
+                              }, playback:stylusPosition,
                               placeNeedle:cue, sizeRatio:sizeRatio)
             }
             .scaleEffect(scale)
