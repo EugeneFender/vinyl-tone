@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 440">
+  <defs>
+    <linearGradient id="steel">
+      <stop stop-color="#16171a"/><stop offset=".1" stop-color="#7d7b77"/><stop offset=".24" stop-color="#dbd8cf"/><stop offset=".35" stop-color="#fffdf8"/><stop offset=".44" stop-color="#96968f"/><stop offset=".7" stop-color="#414247"/><stop offset=".9" stop-color="#96968f"/><stop offset="1" stop-color="#242527"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".7" y2=".9">
+      <stop stop-color="#282a2d"/><stop offset=".27" stop-color="#f9f5eb"/><stop offset=".48" stop-color="#838481"/><stop offset=".66" stop-color="#2e3032"/><stop offset="1" stop-color="#aba9a0"/>
+    </linearGradient>
+    <linearGradient id="black">
+      <stop stop-color="#0a0a0b"/><stop offset=".32" stop-color="#515150"/><stop offset=".55" stop-color="#2e3030"/><stop offset=".95" stop-color="#0e0e10"/>
+    </linearGradient>
+    <pattern id="threads" width="40" height="3" patternUnits="userSpaceOnUse"><path d="M0 1h40" stroke="#000" opacity=".65"/></pattern>
+    <radialGradient id="knob" cx=".34" cy=".2" r=".8">
+      <stop stop-color="#faf8f0"/><stop offset=".4" stop-color="#999a93"/><stop offset="1" stop-color="#343536"/>
+    </radialGradient>
+  </defs>
+  <g stroke="#070709">
+    <circle cx="49" cy="78" r="45" fill="#090a0c" stroke-width="3"/>
+    <circle cx="49" cy="76" r="43" fill="url(#rim)"/>
+    <circle cx="49" cy="76" r="40" fill="#1b1b1c"/>
+    <circle cx="49" cy="76" r="36" fill="url(#black)" stroke="#71726d"/>
+    <circle cx="49" cy="76" r="32" fill="#111214" stroke="#080909" stroke-width="3"/>
+    <path d="M43 98h12v195q0 20 8 39l14 38-11 4-15-38q-8-22-8-43z" fill="url(#steel)"/>
+    <path d="M49 102v191q0 19 8 41l14 37" stroke="#c8c9c6" fill="none" stroke-width="10"/>
+    <path d="M51 102v191q0 19 8 41l14 37" stroke="#4b4c4b" fill="none" stroke-width="5"/>
+    <path d="M47 102v191q0 19 8 41l14 37" stroke="#fafaf7" fill="none" stroke-width="2"/>
+    <rect x="35" y="43" width="28" height="65" rx="6" fill="url(#steel)"/>
+    <rect x="27" y="5" width="44" height="55" rx="7" fill="url(#steel)"/>
+    <rect x="27" y="9" width="44" height="44" rx="3" fill="url(#threads)"/>
+    <rect x="27" y="55" width="44" height="9" rx="2" fill="url(#black)"/>
+    <path d="M20 76h58" stroke="url(#rim)" stroke-width="12"/>
+    <circle cx="49" cy="76" r="23" fill="url(#rim)"/>
+    <circle cx="49" cy="76" r="20" fill="#111"/>
+    <circle cx="49" cy="76" r="15" fill="url(#knob)" stroke="#cccac0"/>
+    <g fill="url(#knob)"><circle cx="21" cy="76" r="5"/><circle cx="77" cy="76" r="5"/></g>
+    <path d="m19 74 4 4m52 0 4-4"/>
+    <rect x="41" y="115" width="16" height="12" rx="2" fill="url(#black)"/>
+    <g transform="translate(68 360) rotate(-20)">
+      <rect x="-8" y="-13" width="16" height="25" rx="2" fill="url(#black)"/>
+      <rect x="-8" y="-5" width="16" height="5" fill="url(#steel)"/>
+      <path d="M-11 8H9L13 58H-13Z" fill="url(#black)" stroke="url(#rim)" stroke-width="2"/>
+      <rect x="-10" y="49" width="20" height="15" rx="3" fill="#f6ad59"/>
+      <rect x="-7" y="51" width="14" height="7" rx="1" fill="#a85820"/>
+      <path d="M0 62v6" stroke="#d7d7cf" stroke-width="2"/>
+      <g fill="url(#knob)"><circle cx="-5" cy="19" r="3"/><circle cx="5" cy="19" r="3"/></g>
+    </g>
+  </g>
+</svg>

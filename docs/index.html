@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f2ed">
+  <meta name="theme-color" content="#101113">
   <meta name="description" content="Виниловое звучание, пятиполосный эквалайзер и пять усилителей. Скачать для Mac и Linux или собрать из исходников для Android, iPhone и iPad." data-i18n-content="description">
   <meta property="og:title" content="Vinyl Tone для macOS, Linux, Android и iOS" data-i18n-content="pageTitle">
   <meta property="og:description" content="Виниловое звучание, пятиполосный эквалайзер и пять усилителей. Скачать для Mac и Linux или собрать из исходников для Android, iPhone и iPad." data-i18n-content="description">
@@ -11,20 +11,26 @@
   <meta property="og:type" content="website">
   <link rel="canonical" href="https://eugenefender.github.io/vinyl-tone/">
   <link rel="icon" href="assets/icon.png" type="image/png">
-  <link rel="stylesheet" href="style.css?v=10">
-  <script src="site.js?v=19" type="module"></script>
+  <link rel="stylesheet" href="style.css?v=20">
+  <script src="site.js?v=20" type="module"></script>
   <title>Vinyl Tone для macOS, Linux, Android и iOS</title>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="skip">К содержанию</a>
   <header class="site-header shell">
     <a class="home" href="./" aria-label="Vinyl Tone">
-      <img src="assets/icon.png" width="40" height="40" alt="">
+      <img src="assets/mark.svg" width="33" height="33" alt="">Vinyl Tone
     </a>
     <nav aria-label="Навигация" data-i18n-aria-label="navigation">
-      <a href="#sound" data-i18n="soundTitle">Обработка звука</a>
+      <a href="#main" data-i18n="player">Плеер</a>
+      <a href="#collection" data-i18n="shelfTitle">Коллекция</a>
+      <a href="#sound" data-i18n="studio">Студия</a>
       <a href="#install" data-i18n="installTitle">Установка</a>
     </nav>
+    <div class="tools">
+    <a class="git" href="https://github.com/EugeneFender/vinyl-tone" aria-label="GitHub">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .7A11.5 11.5 0 0 0 8.36 23.1c.58.1.79-.25.79-.55v-2.2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.51-1.47.11-3.06 0 0 .97-.31 3.16 1.18a11 11 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.63 1.59.23 2.77.11 3.06a4.46 4.46 0 0 1 1.19 3.1c0 4.42-2.69 5.39-5.26 5.68.42.36.78 1.06.78 2.14v3.2c0 .3.21.66.79.55A11.5 11.5 0 0 0 12 .7Z"/></svg>
+    </a>
     <label class="language" hidden>
       <span class="visually-hidden" data-i18n="language">Язык сайта</span>
       <select id="language">
@@ -34,76 +40,80 @@
         <option value="zh-Hans" lang="zh-Hans">简体中文</option>
       </select>
     </label>
+    </div>
   </header>
-
   <main id="main" class="shell">
     <section class="hero" aria-labelledby="headline">
-      <div class="hero-copy">
-        <h1 id="headline">Vinyl Tone</h1>
-        <p class="intro" data-i18n="intro">Добавьте виниловое звучание одному приложению или всей системе на Mac и Linux. На Android, iPhone и iPad слушайте музыку из файлов.</p>
-        <div class="download">
-          <div>
-            <strong>macOS 14.2+ · <span data-version>v2.11.1</span></strong>
-            <span class="compatibility">Apple silicon / Intel</span>
-            <div class="mac-links">
-              <a class="primary" data-download href="https://github.com/EugeneFender/vinyl-tone/releases/download/v2.11.1/VinylTone-2.11.1.dmg" data-i18n="download">Скачать DMG</a>
-              <a href="#homebrew">Homebrew</a>
-            </div>
+      <div class="deck">
+        <div class="machine">
+          <div class="platter">
+            <button class="record" type="button" aria-pressed="false" aria-label="Вращение пластинки" data-i18n-aria-label="spin" disabled>
+              <span class="label" aria-hidden="true"><b>VT</b><i>STEREO</i><small>33⅓</small></span>
+            </button>
+            <span class="spindle"></span>
           </div>
-          <div>
-            <strong>Android 10+ · v0.9.0</strong>
-            <a class="compatibility" href="#android" data-i18n="androidBuild">Сборка в Android Studio</a>
-            <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/tree/feature/android-audio-lab/android" data-i18n="androidSource">Исходный код</a>
-          </div>
-          <a class="linux-link" href="#linux"><strong>Linux</strong> · DEB / RPM / AppImage</a>
-          <a class="ios-link" href="#ios" data-i18n="iosLink">iPhone и iPad · проект Xcode</a>
+          <img class="arm" src="assets/pickup.svg" alt="" width="104" height="440">
+        </div>
+        <div class="palette" hidden role="group" aria-label="Цвет пластинки" data-i18n-aria-label="pressing">
+          <button type="button" data-finish="black" aria-pressed="true" aria-label="Чёрный" data-i18n-aria-label="black"></button>
+          <button type="button" data-finish="ruby" aria-pressed="false" aria-label="Рубин" data-i18n-aria-label="ruby"></button>
+          <button type="button" data-finish="honey" aria-pressed="false" aria-label="Янтарь" data-i18n-aria-label="honey"></button>
+          <button type="button" data-finish="green" aria-pressed="false" aria-label="Нефрит" data-i18n-aria-label="green"></button>
+          <button type="button" data-finish="blue" aria-pressed="false" aria-label="Кобальт" data-i18n-aria-label="blue"></button>
+          <button type="button" data-finish="ivory" aria-pressed="false" aria-label="Слоновая кость" data-i18n-aria-label="ivory"></button>
         </div>
       </div>
+      <div class="hero-copy">
+        <p class="eyebrow"><span data-i18n="macTitle">Виниловый проигрыватель</span></p>
+        <h1 id="headline">Vinyl Tone</h1>
+        <p class="intro" data-i18n="intro">Слушайте альбомы как на виниле. На Mac и Linux можно обработать звук отдельного плеера или всей системы.</p>
+        <div class="actions">
+          <a class="primary" data-download href="https://github.com/EugeneFender/vinyl-tone/releases/download/v2.11.1/VinylTone-2.11.1.dmg"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span data-i18n="macDownload">Скачать для Mac</span></a>
+          <a class="secondary" href="#homebrew">Homebrew</a>
+        </div>
+        <p class="note">macOS 14.2+ · Apple silicon / Intel · <span data-version>v2.11.1</span></p>
+        <div class="other"><a href="#linux">Linux</a><a href="#ios">iPhone / iPad</a><a href="#android">Android</a></div>
+      </div>
+    </section>
+    <section id="collection" class="feature" aria-labelledby="collection-title">
+      <div class="copy">
+        <h2 id="collection-title" data-i18n="shelfTitle">Коллекция</h2>
+        <p data-i18n="shelfBody">Добавьте папку с дискографией. Плеер разделит её на альбомы, подберёт размер и скорость пластинок и распределит треки по сторонам.</p>
+        <p data-i18n="shelfHistory">Для каждого альбома видны число прослушиваний и средний износ. За полное прослушивание пластинки износ растёт на один процентный пункт. После очистки история сохраняется.</p>
+      </div>
+      <div class="editions" role="group" aria-label="Форматы пластинок" data-i18n-aria-label="formats">
+        <figure class="seven"><div aria-hidden="true"><span class="mini"></span><span class="sleeve"></span></div><figcaption>Single <span>7″</span></figcaption></figure>
+        <figure class="ten"><div aria-hidden="true"><span class="mini"></span><span class="sleeve"></span></div><figcaption>EP <span>10″</span></figcaption></figure>
+        <figure class="twelve"><div aria-hidden="true"><span class="mini"></span><span class="sleeve"></span></div><figcaption>LP <span>12″</span></figcaption></figure>
+      </div>
+    </section>
+    <section id="sound" class="studio" aria-labelledby="sound-title">
+      <div class="section-heading">
+        <h2 id="sound-title" data-i18n="studio">Студия</h2>
       <div class="views" hidden>
         <button type="button" aria-pressed="true" aria-controls="controls-view" data-i18n="controls">Интерфейс</button>
         <button type="button" aria-pressed="false" aria-controls="room-view" data-i18n="room">Вид в 3D</button>
       </div>
+      </div>
+      <div class="feature">
+      <div class="photos">
       <a id="controls-view" class="app-preview" href="assets/workspace.webp">
-        <img src="assets/workspace.webp" width="1600" height="998" alt="Открыть скриншот Vinyl Tone с проигрывателем, эквалайзером и усилителем" data-i18n-alt="workspaceAlt" fetchpriority="high">
+        <img loading="lazy" src="assets/workspace.webp" width="1600" height="998" alt="Открыть скриншот Vinyl Tone с проигрывателем, эквалайзером и усилителем" data-i18n-alt="workspaceAlt" fetchpriority="high">
       </a>
       <a id="room-view" class="app-preview" href="assets/room.webp" hidden>
-        <img src="assets/room.webp" width="1600" height="1000" alt="Проигрыватель и ламповый усилитель в 3D" data-i18n-alt="roomAlt" loading="lazy">
+        <img loading="lazy" src="assets/room.webp" width="1600" height="1000" alt="Проигрыватель и ламповый усилитель в 3D" data-i18n-alt="roomAlt" loading="lazy">
       </a>
-    </section>
-
-    <section class="section" id="collection" aria-labelledby="collection-title">
-      <h2 id="collection-title" data-i18n="shelfTitle">Коллекция</h2>
-      <div class="section-body">
-        <p data-i18n="shelfBody">Добавьте папку с дискографией. Плеер разложит музыку по альбомам, подберёт размер и скорость пластинки. Длинные записи займут несколько сторон. Границы проходят между треками.</p>
-        <p data-i18n="shelfHistory">В коллекции видны число прослушиваний и средний износ. За полное прослушивание пластинки он растёт на один процентный пункт. Очистка сохраняет историю.</p>
       </div>
-    </section>
-
-    <section class="section" id="sound" aria-labelledby="sound-title">
-      <h2 id="sound-title" data-i18n="soundTitle">Обработка звука</h2>
-      <div class="section-body">
-        <dl class="specs">
-          <div>
-            <dt data-i18n="compare">Сравнение звука</dt>
-            <dd data-i18n="compareBody">В новом интерфейсе «Вкл» применяет эффекты, «Выкл» возвращает исходный звук без паузы. Подсвечено текущее состояние. Эквалайзер и усилитель можно выключать по отдельности.</dd>
-          </div>
-          <div>
-            <dt data-i18n="deckTitle">Проигрыватель на Mac</dt>
-            <dd><span data-i18n="gestures">Перенесите иглу на пластинку, чтобы включить обработку, или верните её на стойку, чтобы выключить. Щелчок по пластинке меняет цвет винила. Правый щелчок открывает выбор из 17 вариантов, включая жидкий винил, мрамор и диск с обложкой трека.</span> <span data-i18n="roomKeys">Нажмите ⌘3 для просмотра в 3D. Если плеер передаёт обложку, за проигрывателем появится конверт с ней. Потяните мышью, чтобы сменить ракурс. Наведите указатель на деталь и приблизьте её колёсиком мыши или разведите пальцы на трекпаде. Esc вернёт панель управления.</span></dd>
-          </div>
-          <div>
-            <dt data-i18n="vinylTitle">Виниловый эффект</dt>
-            <dd data-i18n="vinylBody">Три пресета с раздельной регулировкой окраски и шума пластинки.</dd>
-          </div>
-          <div>
-            <dt data-i18n="eqTitle">Параметрический эквалайзер</dt>
-            <dd data-i18n="eqBody">Пять полос, шесть пресетов. В каждой полосе настраиваются тип фильтра, частота (20 Гц–20 кГц), усиление (±12 дБ) и Q. У колокольчатого фильтра чем выше Q, тем уже диапазон затрагиваемых частот.</dd>
-          </div>
-          <div>
-            <dt data-i18n="meterTitle">Уровень сигнала</dt>
-            <dd data-i18n="meterBody">Сравните вход и выход по каждому каналу. Индикатор показывает средний уровень RMS и пики в dBFS. Красная точка предупреждает о перегрузке.</dd>
-          </div>
-        </dl>
+      <dl class="specs">
+        <div><dt data-i18n="colour">Окраска и шум</dt>
+          <dd data-i18n="vinylBody">Три пресета с раздельной регулировкой окраски и шума пластинки.</dd>
+        </div>
+        <div><dt data-i18n="eqTitle">Параметрический эквалайзер</dt>
+          <dd data-i18n="eqBody">Пять полос и шесть пресетов. Выберите частоту от 20 Гц до 20 кГц, отрегулируйте усиление в пределах ±12 дБ и ширину полосы.</dd>
+        </div>
+        <div><dt>macOS</dt><dd data-i18n="deckNote">На Mac перенесите иглу на пластинку, чтобы включить обработку. Нажмите ⌘3, чтобы рассмотреть проигрыватель и усилитель в 3D.</dd></div>
+      </dl>
+      </div>
         <div class="amplifiers">
           <h3 data-i18n="ampTitle">Ламповые модели</h3>
           <p data-i18n="ampBody">Любую модель можно включить в цепь, настроить степень насыщения или отключить.</p>
@@ -130,11 +140,17 @@
             </div>
           </dl>
         </div>
-      </div>
     </section>
-
-    <section class="section" id="install" aria-labelledby="install-title">
-      <h2 id="install-title"><span data-i18n="installTitle">Установка</span> · macOS</h2>
+    <section id="install" aria-labelledby="install-title">
+      <h2 id="install-title" data-i18n="installTitle">Установка</h2>
+      <div class="platforms" role="group" aria-label="Выберите платформу" data-i18n-aria-label="platform">
+        <a href="#mac">macOS</a><a href="#linux">Linux</a><a href="#ios">iOS</a><a href="#android">Android</a>
+      </div>
+      <section id="mac" class="platform">
+        <div><h3>macOS</h3>
+          <p class="note">14.2+ · Apple silicon / Intel</p>
+          <a class="primary" data-download href="https://github.com/EugeneFender/vinyl-tone/releases/download/v2.11.1/VinylTone-2.11.1.dmg" data-i18n="download">Скачать DMG</a>
+        </div>
       <div class="section-body">
         <div id="homebrew">
           <div class="brew-heading">
@@ -165,9 +181,9 @@
       </div>
     </section>
 
-    <section class="section" id="linux" aria-labelledby="linux-title">
+    <section class="platform" id="linux" aria-labelledby="linux-title">
       <div>
-        <h2 id="linux-title"><span data-i18n="installTitle">Установка</span> · Linux</h2>
+        <h2 id="linux-title">Linux</h2>
         <p class="note">x86-64 · v0.5.0 · <span data-i18n="preview">Предварительная версия</span></p>
         <video class="linux-demo" controls playsinline preload="none" width="1280" height="720"
           poster="assets/linux-studio.png" src="assets/linux-studio.mp4"
@@ -189,8 +205,8 @@
       </div>
     </section>
 
-    <section class="section" id="android" aria-labelledby="android-title">
-      <h2 id="android-title">Android 0.9.0</h2>
+    <section class="platform" id="android" aria-labelledby="android-title">
+      <div><h2 id="android-title">Android</h2><p class="note">10+ · v0.9.0</p><a class="primary" href="https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.9.0/VinylTone-Android-0.9.0.zip" data-i18n="mobileSource">Исходный код</a></div>
       <div class="section-body">
         <dl class="specs">
           <div>
@@ -202,12 +218,12 @@
             <dd data-i18n="playersBody">Совместимые плееры поддерживают системный эквалайзер. Чтобы виниловый шум затихал на паузе, разрешите доступ к уведомлениям.</dd>
           </div>
         </dl>
-        <p class="note" data-i18n="androidGuide">Доступны только исходники. Скачайте всю ветку и откройте каталог android в Android Studio.</p>
+        <p class="note" data-i18n="androidGuide">Для сборки распакуйте архив и откройте каталог android в Android Studio.</p>
         <p><a href="https://github.com/EugeneFender/vinyl-tone/tree/feature/android-audio-lab/android#сборка" data-i18n="androidBuild">Сборка в Android Studio</a></p>
       </div>
     </section>
 
-    <section class="section" id="ios" aria-labelledby="ios-title">
+    <section class="platform" id="ios" aria-labelledby="ios-title">
       <div>
         <h2 id="ios-title">iPhone · iPad</h2>
         <p class="note">0.6.0 · <span data-i18n="iosVersion">iOS и iPadOS 17+ · В разработке</span></p>
@@ -219,12 +235,13 @@
           <h3>AUv3</h3>
           <p class="steps" data-i18n="iosEffect">В музыкальном приложении с поддержкой Audio Unit добавьте Vinyl Tone на стереодорожку. Эффект действует только на эту дорожку. Системный звук и другие плееры на iOS остаются без изменений.</p>
           <p class="note" data-i18n="iosBuild">Для установки нужен Mac с Xcode. Проигрыватель и плагин собираются вместе.</p>
-          <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/tree/feature/ios-player/ios" data-i18n="iosProject">Проект и установка</a>
+          <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/releases/download/ios-v0.6.0/VinylTone-iOS-0.6.0.zip" data-i18n="mobileSource">Исходный код</a> <a href="https://github.com/EugeneFender/vinyl-tone/tree/feature/ios-player/ios" data-i18n="iosProject">Проект и установка</a>
         </div>
         <a href="assets/ios-preview.png">
           <img src="assets/ios-preview.png" width="358" height="780" loading="lazy" alt="Тестовая версия для iPhone с переключателем «Выкл / Вкл»" data-i18n-alt="iosAlt">
         </a>
       </div>
+    </section>
     </section>
   </main>
 

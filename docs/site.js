@@ -1,4 +1,4 @@
-import { translations } from './languages.js?v=19';
+import { translations } from './languages.js?v=20';
 
 const languageSelect = document.querySelector('#language');
 const defaultTitle = document.title;
@@ -55,6 +55,9 @@ function renderLanguage(language) {
     }
   }
 
+  for (const button of document.querySelectorAll('.deck button')) {
+    button.title = button.getAttribute('aria-label');
+  }
   document.querySelector('.home').href = `./?lang=${locale}`;
 }
 
@@ -130,3 +133,50 @@ copy.addEventListener('click', async () => {
   }
   feedbackTimer = setTimeout(() => { result.textContent = ''; }, 4500);
 });
+
+const deck = document.querySelector('.deck');
+const record = deck.querySelector('.record');
+const palette = deck.querySelector('.palette');
+record.disabled = false;
+palette.hidden = false;
+record.addEventListener('click', () => {
+  record.setAttribute('aria-pressed', String(deck.classList.toggle('playing')));
+});
+for (const sample of palette.children) {
+  sample.addEventListener('click', () => {
+    deck.dataset.finish = sample.dataset.finish;
+    for (const option of palette.children) {
+      option.setAttribute('aria-pressed', String(option === sample));
+    }
+  });
+}
+
+const panels = [...document.querySelectorAll('.platform')];
+const platformLinks = document.querySelectorAll('.platforms a');
+function selectPlatform() {
+  const fragment = location.hash.slice(1);
+  const platform = panels.find(p => p.id === fragment || p.contains(document.getElementById(fragment))) ?? panels[0];
+  for (const panel of panels) {
+    panel.hidden = panel !== platform;
+    if (panel.hidden) panel.querySelector('video')?.pause();
+  }
+  for (const link of platformLinks) {
+    if (link.hash.slice(1) === platform.id) link.setAttribute('aria-current', 'true');
+    else link.removeAttribute('aria-current');
+  }
+  if (fragment && (fragment === 'homebrew' || fragment === 'install' || fragment === platform.id)) {
+    document.querySelector('#install').scrollIntoView();
+  }
+}
+window.addEventListener('hashchange', selectPlatform);
+document.querySelectorAll('a[href^="#"]').forEach(link => {
+  if (link.hash && ['#mac','#homebrew','#android','#ios','#linux','#install'].includes(link.hash)) {
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+      selectPlatform();
+    });
+  }
+});
+selectPlatform();
