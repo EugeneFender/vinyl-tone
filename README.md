@@ -2,7 +2,7 @@
 
 [Website](https://eugenefender.github.io/vinyl-tone/) · [Русский](README.ru.md)
 
-[macOS 2.11.1 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.11.1/VinylTone-2.11.1.dmg) · [Android · source](https://github.com/EugeneFender/vinyl-tone/tree/feature/android-audio-lab/android) · [Linux 0.5.0 · DEB / RPM / AppImage](https://github.com/EugeneFender/vinyl-tone/releases/tag/linux-v0.5.0)
+[macOS 2.11.1 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.11.1/VinylTone-2.11.1.dmg) · [Android 0.10.0 · APK](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.10.0/VinylTone-Android-0.10.0.apk) · [Linux 0.5.0 · DEB / RPM / AppImage](https://github.com/EugeneFender/vinyl-tone/releases/tag/linux-v0.5.0)
 
 ## Record collection
 
@@ -36,11 +36,11 @@ Build both targets in Xcode on a Mac using the same signing team. Choose tracks,
 
 ## Android 10+
 
-**[0.9.0 source and build instructions](https://github.com/EugeneFender/vinyl-tone/tree/feature/android-audio-lab/android)** · In development
+**[Download APK 0.10.0](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.10.0/VinylTone-Android-0.10.0.apk)** · [Source and checksums](https://github.com/EugeneFender/vinyl-tone/releases/tag/android-v0.10.0) · ARM64 / x86-64
 
 Open individual tracks, folders with subfolders or M3U, M3U8 and PLS playlists. Local music supports all effects and artwork. Compatible external players retain system EQ and vinyl noise. Optional notification access lets the noise follow playback and pause.
 
-Source only. Download the whole branch and open the android folder in Android Studio.
+Open the APK on your device and confirm installation. A debug build may block the update because it uses a different signing key. Uninstalling clears the local collection and history. In Edition, look up a pressing on MusicBrainz or set the sides, diameter and speed manually.
 
 ## macOS 14.2+
 
