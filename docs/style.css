@@ -96,14 +96,13 @@ h3 {font-size:21px;line-height:1.3}
 .editions {display:flex;gap:6%;align-items:end}
 figure {flex:1;min-width:0}
 figure>div {position:relative;aspect-ratio:1.32}
-.seven {flex:7;--art:#efa654}
-.ten {flex:10;--art:#69ab9e}
-.twelve {flex:12;--art:#d97053}
+.seven {flex:7}
+.ten {flex:10}
+.twelve {flex:12}
 .mini,.sleeve {position:absolute;aspect-ratio:1;height:100%;box-shadow:0 8px 18px #0008}
-.mini {right:0;border-radius:50%;background:radial-gradient(circle,var(--art) 21%,transparent 22%),repeating-radial-gradient(circle,#ffffff20 0 1px,transparent 1px 2px),conic-gradient(#141414,#494949,#111,#333,#141414);border:2px solid #282828}
-.sleeve {background:repeating-radial-gradient(ellipse at 100% 100%,#221a17 0 2.5%,transparent 3% 6%),var(--art)}
-.ten .sleeve {background:repeating-linear-gradient(50deg,transparent 0 5%,#123230 5% 9%),var(--art)}
-.twelve .sleeve {background:radial-gradient(circle at 50% 36%,#ffcc83 24%,transparent 24.5%),repeating-radial-gradient(ellipse 67% 66% at 50% 100%,#351c25 0 4%,transparent 4.5% 9%),var(--art)}
+.mini {right:0;border-radius:50%;background:repeating-radial-gradient(circle,#ffffff09 0 1px,transparent 1px 3px),conic-gradient(#141414,#393936,#111,#333,#141414);border:2px solid #282828}
+.sleeve {left:0;width:auto;border-radius:1.4%}
+.seven .sleeve {left:16%}
 figcaption {padding-top:18px;color:var(--paper);font-weight:600;font-size:15px}
 figcaption span {color:var(--ink);padding-left:5px}
 .section-heading,.brew-heading,.terminal {justify-content:space-between;gap:16px}
