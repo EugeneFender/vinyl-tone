@@ -4,6 +4,12 @@ object Words {
     var lang=0
     val languages=listOf("Русский","English","Español","简体中文")
     private val text=mapOf(
+        "listenPage" to listOf("Плеер","Listen","Escuchar","播放"),
+        "studioPage" to listOf("Студия","Studio","Estudio","工作室"),
+        "importShelf" to listOf("Добавить папку с альбомами","Import album folder","Importar carpeta de álbumes","导入专辑文件夹"),
+        "plays" to listOf("Прослушивания","Plays","Escuchas","播放次数"),
+        "clean" to listOf("Очистить пластинку","Clean record","Limpiar disco","清洁唱片"),
+        "history" to listOf("История","History","Historial","历史"),
         "shelf" to listOf("Коллекция","Record shelf","Colección","唱片架"),
         "addRecord" to listOf("Сохранить копию очереди","Copy queue to shelf","Copiar la cola a la colección","将队列复制到唱片架"),
         "deleteRecord" to listOf("Удалить из коллекции","Remove from shelf","Eliminar de la colección","移出唱片架"),

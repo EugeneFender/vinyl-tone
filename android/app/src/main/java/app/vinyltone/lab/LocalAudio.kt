@@ -38,6 +38,7 @@ object LocalAudio {
         Lab.demo=true
         Lab.stopDemo=false
         paused=false
+        if(songs.first().album.isEmpty())Surface.size=12
         queue=songs
         cursor.reset(songs.size)
         title=songs.first().name
@@ -77,6 +78,16 @@ object LocalAudio {
         val extractor=MediaExtractor()
         var decoder:MediaCodec?=null
         var track:AudioTrack?=null
+        var heard=0L
+        var hz=0
+        fun checkpoint(force:Boolean){
+            if(hz==0 || song.album.isEmpty())return
+            val now=track?.playbackHeadPosition?.toLong() ?: return
+            if(now>heard && (force || heard==0L || now-heard>=hz*5)){
+                Surface.log(context,song,(now-heard).toDouble()/hz,heard==0L)
+                heard=now
+            }
+        }
         try {
             runCatching {
                 val meta=MediaMetadataRetriever()
@@ -113,7 +124,7 @@ object LocalAudio {
             fun next():Boolean {
                 while (active()) {
                     if (paused) {
-                        track?.pause()
+                        track?.pause(); checkpoint(true)
                         while (paused && active()) Thread.sleep(40)
                         if (!active()) return false
                         track?.play()
@@ -154,7 +165,7 @@ object LocalAudio {
                 val audio=AudioTrack.Builder().setAudioAttributes(attr).setAudioFormat(AudioFormat.Builder()
                     .setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
                     .setEncoding(AudioFormat.ENCODING_PCM_FLOAT).build()).build()
-                track=audio
+                track=audio; hz=rate
                 Lab.status="Vinyl Tone · $rate Hz"
                 audio.play()
                 var frames=0L
@@ -166,7 +177,7 @@ object LocalAudio {
                         pcm[2*i]=sample()
                         pcm[2*i+1]=if(channels==1) pcm[2*i] else sample()
                     }
-                    frames+=n
+                    frames+=n; checkpoint(false)
                     n*2
                 },audio,if(song.duration>0) song else song.copy(stamp=uri.toString().hashCode(),
                     duration=if(format.containsKey(MediaFormat.KEY_DURATION))format.getLong(MediaFormat.KEY_DURATION)/1e6 else 0.0))
@@ -175,7 +186,7 @@ object LocalAudio {
                     android.os.SystemClock.elapsedRealtime()<until) Thread.sleep(10)
             }
         } finally {
-            track?.release()
+            checkpoint(true); track?.release()
             decoder?.release()
             extractor.release()
         }

@@ -126,6 +126,7 @@ class StudioView(context:Context):View(context) {
             drawRect(-.8f,131f,.8f,134f,paint(0xafffffff.toInt()))
         }
         save()
+        scale(Surface.scale,Surface.scale)
         rotate(angle)
         photo(vinyl!!,-128f,-128f,128f,128f)
         if(disc==7) repeat(12) { i->
@@ -146,19 +147,27 @@ class StudioView(context:Context):View(context) {
             pen.isFakeBoldText=true
             drawText("VINYL TONE",0f,-13f,paint(rgb(0x342419)))
             pen.textSize=5f
-            drawText("33 ⅓     STEREO",0f,16f,pen)
+            drawText(Surface.speed+"     STEREO",0f,16f,pen)
             pen.isFakeBoldText=false
         }
         restore()
         paint(Color.WHITE).shader=light
-        drawCircle(0f,0f,128f,pen)
+        drawCircle(0f,0f,128f*Surface.scale,pen)
+        if(Surface.brush>=0){
+            save()
+            scale(Surface.scale,Surface.scale)
+            rotate(360f*Surface.brush)
+            drawRoundRect(40f,-5f,126f,6f,3f,3f,paint(rgb(0x201c18)))
+            drawRoundRect(42f,-6f,124f,1f,3f,3f,paint(rgb(0xd9ad74)))
+            restore()
+        }
         knob(0f,0f,4f)
         restore()
         val x=if(skin==2) 351f else 337f
         knob(x,60f,31f)
         save()
         translate(x,60f)
-        rotate(arm*32+3)
+        rotate(arm*(32+22*(1-Surface.scale))+3)
         path.reset()
         path.moveTo(0f,-28f)
         if(skin==0 || skin==4) path.cubicTo(0f,90f,17f,100f,-9f,167f) else path.lineTo(-9f,167f)
@@ -261,12 +270,13 @@ class StudioView(context:Context):View(context) {
     }
     override fun onDraw(canvas:Canvas) {
         val now=SystemClock.uptimeMillis()
+        val elapsed=(now-time).coerceAtLeast(0L)/1000f
         val dt=(now-time).coerceIn(0L,80L)/1000f
         time=now
         val motion=ValueAnimator.areAnimatorsEnabled()
         val target=if(active) 1f else 0f
         speed+=((target-speed).coerceIn(-dt,dt))
-        if(motion) angle=if(Lab.demo) Lab.turn else (angle+dt*200*speed)%360
+        if(motion) angle=if(Lab.demo) Lab.turn else (angle+elapsed*Lab.groove.degrees*speed)%360
         if(!dragging){
             if(!motion) arm=target
             else if(!active || speed>.45f) arm+=(target-arm).coerceIn(-2*dt,2*dt)

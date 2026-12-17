@@ -21,20 +21,21 @@ data class GrooveSetup(val rpm:Int=0,val pickup:Int=1,val wear:Float=.28f) {
 
 class Record(val dir:File,val title:String,val tracks:List<Song>,val durations:List<Double>) {
     val stamp get()=dir.name.hashCode()
-    val split:Int by lazy {
-        val half=durations.sum()/2
-        var sum=0.0
-        (1 until durations.size).minByOrNull { i-> sum+=durations[i-1]; kotlin.math.abs(sum-half) } ?: tracks.size
-    }
-    fun side(b:Boolean):List<Song> {
-        val side=if(b)tracks.drop(split) else tracks.take(split)
-        val times=if(b)durations.drop(split) else durations.take(split)
+    val cut=Cut(durations,tracks.map{it.disc},title)
+    val split get()=cut.sides.first().size
+    fun side(b:Boolean)=side(if(b)1 else 0)
+    fun side(index:Int):List<Song> {
+        val ids=cut.sides[index]
+        val side=ids.map{tracks[it]}
+        val times=ids.map{durations[it]}
+        val indexOfDisc=index/2
+        val discTime=cut.duration(index/2)
         val length=times.sum()
         var time=0.0
         return side.mapIndexed { index,song ->
             val offset=time
             time+=times[index]
-            song.copy(stamp=stamp,offset=offset,duration=length)
+            song.copy(stamp=stamp,offset=offset,duration=length,album=dir.name,surface=indexOfDisc,length=discTime)
         }
     }
 }
@@ -48,7 +49,7 @@ object Records {
         val items=meta.getJSONArray("tracks")
         val tracks=List(items.length()){ i->
             val entry=items.getJSONObject(i)
-            Song(Uri.fromFile(File(dir,i.toString())),entry.getString("name"))
+            Song(Uri.fromFile(File(dir,i.toString())),entry.getString("name"),disc=entry.optInt("disc",1))
         }
         return Record(dir,meta.getString("title"),tracks,List(items.length()){items.getJSONObject(it).getDouble("seconds")})
     }
@@ -70,14 +71,15 @@ object Records {
                     media.setDataSource(dest.path)
                     val ms=requireNotNull(media.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)).toLong()
                     require(ms>0)
-                    items.put(JSONObject().put("name",song.name).put("seconds",ms/1000.0))
+                    if(i==0)media.embeddedPicture?.let { File(tmp,"cover").writeBytes(it) }
+                    items.put(JSONObject().put("disc",song.disc).put("name",song.name).put("seconds",ms/1000.0))
                 } finally {media.release()}
             }
             File(tmp,"record.json").writeText(JSONObject().put("title",title).put("tracks",items).toString())
             val prefs=c.getSharedPreferences(id,0)
             prefs.edit().putInt("disc",disc).apply()
             saveSettings(prefs,Lab.settings)
-            Lab.groove.save(prefs)
+            Lab.groove.copy(wear=0f).save(prefs)
             check(tmp.renameTo(target))
             return read(target)
         } finally {tmp.deleteRecursively()}

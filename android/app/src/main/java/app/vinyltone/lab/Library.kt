@@ -7,7 +7,7 @@ import android.provider.DocumentsContract as Docs
 import android.provider.DocumentsContract.Document as Doc
 import android.provider.OpenableColumns
 
-data class Song(val uri:Uri,val name:String,val stamp:Int=0,val offset:Double=0.0,val duration:Double=0.0)
+data class Song @JvmOverloads constructor(val uri:Uri,val name:String,val stamp:Int=0,val offset:Double=0.0,val duration:Double=0.0,val folder:String="",val disc:Int=1,val number:Int=0,val album:String="",val surface:Int=0,val length:Double=0.0)
 data class Selection(val songs:List<Song>,val skipped:Int=0)
 
 object Library {
@@ -17,7 +17,7 @@ object Library {
         val recordId=intent.getStringExtra("record")
         if(recordId!=null) {
             val record=Records.list(context).first { it.dir.name==recordId }
-            return Selection(record.side(intent.getBooleanExtra("sideB",false)))
+            return Selection(record.side(intent.getIntExtra("side",if(intent.getBooleanExtra("sideB",false))1 else 0)))
         }
         val resolver=context.contentResolver
         val root=requireNotNull(intent.data)
@@ -59,7 +59,7 @@ object Library {
                     val ext=name.substringAfterLast('.',"").lowercase()
                     if(mime==Doc.MIME_TYPE_DIR) pending.add(id to path)
                     else if(ext !in lists && (ext in extensions || mime.startsWith("audio/")))
-                        songs[path]=Song(Docs.buildDocumentUriUsingTree(root,id),name)
+                        songs[path]=Song(Docs.buildDocumentUriUsingTree(root,id),name,folder=dir)
                 }
             }
         }

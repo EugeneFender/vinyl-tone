@@ -338,6 +338,7 @@ class DuskRoom(ctx:Context) {
             c.rotate(3.75f)
             line(0f,117f,0f,120f,steel,1.3f)
         }
+        c.scale(Surface.scale,Surface.scale)
         c.save()
         c.rotate(angle)
         dst.set(-116f,-116f,116f,116f)
@@ -369,7 +370,7 @@ class DuskRoom(ctx:Context) {
         } else {
             dot(0f,0f,30f,ink,1f)
             label("STEREO",0f,-12f,8f,ink)
-            label("33 ⅓",0f,16f,7f,ink)
+            label(Surface.speed,0f,16f,7f,ink)
         }
         c.restore()
         knob(0f,0f,4f)
@@ -384,7 +385,7 @@ class DuskRoom(ctx:Context) {
         for(i in 0..1){
             top(a-40+i*4,y+2+i*25,b-40,80f,245f)
             c.translate(40f,40f)
-            c.rotate(3+arm*32)
+            c.rotate(3+arm*(32+22*(1-Surface.scale)))
             path.reset()
             path.moveTo(0f,-24f)
             if(wood || skin==0) path.cubicTo(1f,60f,14f,88f,-12f,152f) else path.lineTo(-12f,152f)

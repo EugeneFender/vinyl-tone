@@ -500,23 +500,85 @@ class MainActivity : Activity() {
         val g=Lab.groove
         val speeds=listOf("33⅓","45","78")
         val pickup=listOf("—","MM","MC")
-        fun update(value:GrooveSetup) { Lab.groove=value;value.save(prefs);grooveMenu() }
+        fun update(value:GrooveSetup) {
+            Lab.groove=value
+            val song=LocalAudio.queue.firstOrNull()
+            if(song!=null && song.album.isNotEmpty()){
+                val custom=getSharedPreferences(song.album,0)
+                custom.edit().putFloat("wear."+song.surface,value.wear).putInt("pickup",value.pickup).apply()
+            } else value.save(prefs)
+            grooveMenu()
+        }
         choose(t("vinyl"),listOf("RPM · "+speeds[g.rpm],t("pickup")+" · "+pickup[g.pickup],
-            t("wear")+" · "+(100*g.wear).roundToInt()+"%"),-1){ index->
+            t("wear")+" · "+(100*g.wear).roundToInt()+"%",t("clean")),-1){ index->
             when(index){
                 0->choose("RPM",speeds,g.rpm){update(g.copy(rpm=it))}
                 1->choose(t("pickup"),pickup,g.pickup){update(g.copy(pickup=it))}
+                3->cleanRecord()
                 2->choose(t("wear"),List(11){"${it*10}%"},(10*g.wear).roundToInt()){update(g.copy(wear=it/10f))}
             }
+        }
+    }
+    private fun cleanRecord(){
+        val song=LocalAudio.queue.firstOrNull()
+        android.animation.ValueAnimator.ofFloat(0f,1f).apply{
+            duration=1500
+            addUpdateListener {
+                Surface.brush=it.animatedValue as Float
+                deck.invalidate();compact.invalidate()
+            }
+            addListener(object:android.animation.AnimatorListenerAdapter(){
+                override fun onAnimationEnd(animation:android.animation.Animator){
+                    Surface.brush=-1f
+                    if(song==LocalAudio.queue.firstOrNull()){
+                        Lab.groove=Lab.groove.copy(wear=0f)
+                        if(song!=null && song.album.isNotEmpty())
+                            getSharedPreferences(song.album,0).edit().putFloat("wear."+song.surface,0f).apply()
+                        else Lab.groove.save(prefs)
+                    }
+                    deck.invalidate();compact.invalidate()
+                }
+            })
+            start()
         }
     }
     private fun shelf(){
         val records=Records.list(this)
         val queue=LocalAudio.queue
         val action=if(queue.isEmpty()) t("openMusic") else t("addRecord")
-        choose(t("shelf"),listOf(action)+records.map{it.title+" · "+it.tracks.size},-1){ i->
+        val rows=listOf(action,t("importShelf"))+records.map{r->
+            val p=getSharedPreferences(r.dir.name,0)
+            val count=(r.cut.sides.size+1)/2
+            val wear=(0 until count).map{p.getFloat("wear."+it,p.getFloat("wear",0f))}.average()
+            r.title+" · "+count+" × "+r.cut.size+"″ "+r.cut.kind+"\n"+t("plays")+" "+p.getInt("plays",0)+"   ·   "+t("wear")+" "+(wear*100).roundToInt()+"%"
+        }
+        val adapter=object:ArrayAdapter<String>(this,android.R.layout.simple_list_item_1,rows){
+            override fun getView(position:Int,reuse:View?,parent:ViewGroup):View{
+                val label=super.getView(position,reuse,parent) as TextView
+                label.isSingleLine=false
+                label.setPadding(30,20,30,20)
+                label.compoundDrawablePadding=20
+                val cover=records.getOrNull(position-2)?.let{java.io.File(it.dir,"cover")}
+                val drawable=if(cover?.isFile==true){
+                    val opts=BitmapFactory.Options().apply{inJustDecodeBounds=true}
+                    BitmapFactory.decodeFile(cover.path,opts)
+                    while(max(opts.outHeight,opts.outWidth)/opts.inSampleSize>256)opts.inSampleSize*=2
+                    opts.inJustDecodeBounds=false
+                    BitmapFactory.decodeFile(cover.path,opts)?.let{android.graphics.drawable.BitmapDrawable(resources,it)}
+                }else null
+                val edge=(52*resources.displayMetrics.density).toInt()
+                drawable?.setBounds(0,0,edge,edge)
+                label.setCompoundDrawables(drawable,null,null,null)
+                return label
+            }
+        }
+        android.app.AlertDialog.Builder(this).setTitle(t("shelf")).setAdapter(adapter){_,i->
+            if(i==1){
+                startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE),17)
+                return@setAdapter
+            }
             if(i==0){
-                if(queue.isEmpty()){openMusic();return@choose}
+                if(queue.isEmpty()){openMusic();return@setAdapter}
                 val field=EditText(this).apply{setText(queue.first().name.substringBeforeLast('.'))}
                 android.app.AlertDialog.Builder(this).setTitle(action).setView(field)
                   .setNegativeButton(t("cancel"),null).setPositiveButton("OK"){_,_->
@@ -532,10 +594,14 @@ class MainActivity : Activity() {
                     },"VinylImport").start()
                   }.show()
             } else {
-                val r=records[i-1]
-                val sides=if(r.tracks.size>1)listOf("A","B") else listOf("A")
-                choose(r.title,sides+t("deleteRecord"),-1){ n->
+                val r=records[i-2]
+                val indices=r.cut.sides.indices.filter{r.cut.sides[it].isNotEmpty()}
+                val sides=indices.map{(it/2+1).toString()+(if(it%2==0)"A" else "B")+" · "+r.tracks[r.cut.sides[it].first()].name}
+                choose(r.title,sides+t("history")+t("deleteRecord"),-1){ n->
                     if(n==sides.size){
+                        val history=getSharedPreferences(r.dir.name,0).getString("history","—")
+                        android.app.AlertDialog.Builder(this).setTitle(r.title).setMessage(history).setPositiveButton("OK",null).show()
+                    } else if(n>sides.size){
                         if(LocalAudio.queue.any{it.stamp==r.stamp})Toast.makeText(this,t("stopFirst"),Toast.LENGTH_SHORT).show()
                         else android.app.AlertDialog.Builder(this).setTitle(t("deleteRecord")).setMessage(r.title)
                           .setNegativeButton(t("cancel"),null).setPositiveButton("OK"){_,_->
@@ -546,16 +612,18 @@ class MainActivity : Activity() {
                     else {
                         val custom=getSharedPreferences(r.dir.name,0)
                         pressing=custom.getInt("disc",0)
-                        Lab.groove=GrooveSetup.load(custom)
-                        Lab.groove.save(prefs)
+                        val side=indices[n]
+                        Surface.size=r.cut.size
+                        Lab.groove=GrooveSetup.load(custom).copy(rpm=r.cut.rpm,wear=custom.getFloat("wear."+(side/2),custom.getFloat("wear",0f)))
+
                         Lab.settings=loadSettings(custom)
                         rebuild()
                         startForegroundService(Intent(this,PlaybackService::class.java).setData(android.net.Uri.parse("vinyl-record:"+r.dir.name))
-                            .putExtra("record",r.dir.name).putExtra("sideB",n==1))
+                            .putExtra("record",r.dir.name).putExtra("side",side))
                     }
                 }
             }
-        }
+        }.show()
     }
     private fun menu(){
         val entries=listOf(t("appearance"),t("disc"),t("languageMenu"),t("media"),t("shelf"),"RPM · MM / MC",t("help"))
@@ -688,6 +756,14 @@ class MainActivity : Activity() {
             player.addView(b,dp(44),dp(48))
         }
         body.put(player)
+        val shortcuts=LinearLayout(this)
+        shortcuts.put(button(t("shelf")){shelf()},1f)
+        val studio=prefs.getBoolean("showStudio",false)
+        shortcuts.put(button(t(if(studio)"listenPage" else "studioPage")){
+            prefs.edit().putBoolean("showStudio",!studio).apply()
+            rebuild()
+        },1f)
+        body.put(shortcuts)
         val profiles=listOf("hiFi","warm","vintage").map(::t)
         val profileBar=LinearLayout(this)
         fun profile(i:Int){
@@ -710,6 +786,7 @@ class MainActivity : Activity() {
         addKnob(t("coloration"),Lab.settings.amount){Lab.settings=Lab.settings.copy(amount=it)}
         addKnob(t("recordNoise"),Lab.settings.noise){SurfaceService.muted=false; Lab.settings=Lab.settings.copy(noise=it)}
         body.put(knobs)
+        if(!studio){knobs.visibility=View.GONE;profileBar.visibility=View.GONE}
         fileButton=button(t("openMusic")){
             if(PlaybackService.loading) {
                 startService(Intent(this,PlaybackService::class.java).setAction("stop"))
@@ -731,7 +808,7 @@ class MainActivity : Activity() {
         rack.put(ampLabel)
         rack.put(compact)
         rack.setOnClickListener { showTab(2) }
-        if(!wide && resources.configuration.screenHeightDp>705) body.put(rack)
+        if(studio && !wide && resources.configuration.screenHeightDp>705) body.put(rack)
         body.put(fileButton)
         body=sections[3]
         with(panel(t("meterTitle")+"   /   dBFS")){
@@ -898,6 +975,23 @@ class MainActivity : Activity() {
     @Deprecated("Legacy document picker result")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode,resultCode,data)
+        if(requestCode==17 && resultCode==RESULT_OK){
+            val uri=data?.data ?: return
+            val color=pressing
+            Toast.makeText(this,t("loadingSongs"),Toast.LENGTH_SHORT).show()
+            Thread{
+                val result=runCatching{
+                    val songs=Library.load(applicationContext,Intent().setData(uri).putExtra("folder",true)).songs
+                    Discography.import(applicationContext,songs,color)
+                }
+                main.post{
+                    if(!isDestroyed && !isFinishing){
+                        if(result.isSuccess)shelf() else Toast.makeText(this,t("emptySongs"),Toast.LENGTH_LONG).show()
+                    }
+                }
+            }.start()
+            return
+        }
         if(requestCode in 13..16){
             if(resultCode!=RESULT_OK || data==null){ playlist=null; return }
             val uri=data.data ?: data.clipData?.getItemAt(0)?.uri ?: return
