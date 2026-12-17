@@ -3,6 +3,7 @@ on:
   push:
     branches: [feature/android-audio-lab]
     paths: ['Sources/*.c', 'Sources/*.h', 'android/**', 'Assets/Chassis/**', 'Assets/Materials/**', '.github/workflows/android-native.yml', 'Tests/PortableDSPTests.c']
+    tags: ['android-v*']
   workflow_dispatch:
 permissions:
   contents: read
@@ -39,7 +40,22 @@ jobs:
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0"
-          VINYL_JNI_DIR="$GITHUB_WORKSPACE/libs" ./gradlew --no-daemon assembleDebug :app:assembleDebugAndroidTest
+          VINYL_JNI_DIR="$GITHUB_WORKSPACE/libs" ./gradlew --no-daemon assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease
+      - name: Check release version and packaging
+        run: |
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          apk=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          info=$("$tools/aapt" dump badging "$apk")
+          grep -F "native-code: 'arm64-v8a' 'x86_64'" <<< "$info"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            grep -F "versionName='${GITHUB_REF_NAME#android-v}'" <<< "$info"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-release-unsigned
+          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
       - name: Test Kotlin processing and exact bypass through JNI
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
