@@ -597,10 +597,13 @@ class MainActivity : Activity() {
                 val r=records[i-2]
                 val indices=r.cut.sides.indices.filter{r.cut.sides[it].isNotEmpty()}
                 val sides=indices.map{(it/2+1).toString()+(if(it%2==0)"A" else "B")+" · "+r.tracks[r.cut.sides[it].first()].name}
-                choose(r.title,sides+t("history")+t("deleteRecord"),-1){ n->
+                choose(r.title,sides+t("history")+t("edTitle")+t("deleteRecord"),-1){ n->
                     if(n==sides.size){
                         val history=getSharedPreferences(r.dir.name,0).getString("history","—")
                         android.app.AlertDialog.Builder(this).setTitle(r.title).setMessage(history).setPositiveButton("OK",null).show()
+                    } else if(n==sides.size+1){
+                        if(LocalAudio.queue.any{it.album==r.dir.name})Toast.makeText(this,t("stopFirst"),Toast.LENGTH_SHORT).show()
+                        else EditionDialog(this,r){shelf()}.show()
                     } else if(n>sides.size){
                         if(LocalAudio.queue.any{it.stamp==r.stamp})Toast.makeText(this,t("stopFirst"),Toast.LENGTH_SHORT).show()
                         else android.app.AlertDialog.Builder(this).setTitle(t("deleteRecord")).setMessage(r.title)

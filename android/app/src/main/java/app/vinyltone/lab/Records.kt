@@ -43,15 +43,17 @@ class Record(val dir:File,val title:String,val tracks:List<Song>,val durations:L
 object Records {
     private fun root(c:Context)=File(c.filesDir,"Records")
     fun list(c:Context)=root(c).listFiles().orEmpty().filter {it.isDirectory && !it.name.startsWith(".")}
-        .mapNotNull { runCatching{read(it)}.getOrNull() }.sortedBy {it.title.lowercase()}
-    private fun read(dir:File):Record {
+        .mapNotNull { runCatching{read(c,it)}.getOrNull() }.sortedBy {it.title.lowercase()}
+    private fun read(c:Context,dir:File):Record {
         val meta=JSONObject(File(dir,"record.json").readText())
         val items=meta.getJSONArray("tracks")
         val tracks=List(items.length()){ i->
             val entry=items.getJSONObject(i)
             Song(Uri.fromFile(File(dir,i.toString())),entry.getString("name"),disc=entry.optInt("disc",1))
         }
-        return Record(dir,meta.getString("title"),tracks,List(items.length()){items.getJSONObject(it).getDouble("seconds")})
+        return Record(dir,meta.getString("title"),tracks,List(items.length()){items.getJSONObject(it).getDouble("seconds")}).also{record->
+            Edition.decode(c.getSharedPreferences(dir.name,0).getString("edition",null))?.let(record.cut::overrideEdition)
+        }
     }
     fun save(c:Context,source:List<Song>,title:String,disc:Int):Record {
         require(source.isNotEmpty())
@@ -81,7 +83,7 @@ object Records {
             saveSettings(prefs,Lab.settings)
             Lab.groove.copy(wear=0f).save(prefs)
             check(tmp.renameTo(target))
-            return read(target)
+            return read(c,target)
         } finally {tmp.deleteRecursively()}
     }
 }

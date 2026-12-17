@@ -252,6 +252,38 @@ public class AudioCheck extends Instrumentation {
                     var restored=Records.INSTANCE.list(lab).stream().filter(r->r.getDir().equals(pressing.getDir())).findFirst().orElseThrow();
                     if(restored.getSplit()!=1 || !restored.side(true).get(0).getName().equals("two") ||
                        restored.side(false).get(0).getDuration()<1.99) throw new AssertionError("Record split");
+                    var vinyl=new org.json.JSONObject().put("id","e12f53a3-e912-321d-bdc7-ed17ec525ec0")
+                        .put("release-group",new org.json.JSONObject().put("primary-type","Single"))
+                        .put("disambiguation","Limited edition 45 RPM");
+                    var numbers=new org.json.JSONArray();
+                    for(String n:new String[]{"A1","A2","B1"}) numbers.put(new org.json.JSONObject().put("number",n));
+                    var medium=new org.json.JSONObject().put("format","7\" Vinyl").put("track-count",3).put("tracks",numbers);
+                    vinyl.put("media",new org.json.JSONArray().put(medium));
+                    var match=Catalogue.INSTANCE.parse(vinyl,3);
+                    if(match==null || match.getSize()!=7 || match.getRpm()!=1 || !"2+1".equals(match.getLayout())
+                        || Catalogue.INSTANCE.parse(vinyl,4)!=null)throw new AssertionError("Vinyl metadata");
+                    var cache=new java.io.File(lab.getCacheDir(),"offline-fixture");
+                    cache.mkdirs();
+                    var query="release:"+org.json.JSONObject.quote("Test")+" AND tracks:3";
+                    var url="https://musicbrainz.org/ws/2/release/?query="+java.net.URLEncoder.encode(query,"UTF-8")+"&fmt=json&limit=100";
+                    var hash=java.security.MessageDigest.getInstance("SHA-256").digest(url.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    var fileName=String.format(java.util.Locale.ROOT,"mb-%064x",new java.math.BigInteger(1,hash));
+                    var cached=new java.io.File(cache,fileName);
+                    try(var writer=new java.io.FileWriter(cached)){
+                        writer.write(new org.json.JSONObject().put("releases",new org.json.JSONArray().put(vinyl)).toString());
+                    }
+                    if(Catalogue.INSTANCE.search(cache,"Test","",3).size()!=1)throw new AssertionError("Catalogue cache");
+                    cached.delete();
+                    medium.put("format","CD");
+                    if(Catalogue.INSTANCE.parse(vinyl,3)!=null)throw new AssertionError("Unexpected CD");
+                    if(restored.getCut().resolve("3+0")!=null || restored.getCut().resolve("1+0,1+0")==null)
+                        throw new AssertionError("Invalid manual split");
+                    var pref=lab.getSharedPreferences(pressing.getDir().getName(),0);
+                    pref.edit().putString("edition",new Edition("EP",10,1,"1+0,1+0").encode()).putInt("plays",5).apply();
+                    var reopened=Records.INSTANCE.list(lab).stream().filter(r->r.getDir().equals(pressing.getDir())).findFirst().orElseThrow();
+                    if(reopened.getCut().getSize()!=10 || reopened.getCut().getRpm()!=1 || reopened.side(2).size()!=1 ||
+                        !reopened.side(1).isEmpty() || pref.getInt("plays",0)!=5)throw new AssertionError("Edition persistence");
+                    report.putString("edition","vinyl matching, manual split, saved metadata and history passed");
                     report.putString("shelf","saved, reopened, side A and B passed");
                 } finally {
                     for(var f:pressing.getDir().listFiles())f.delete();

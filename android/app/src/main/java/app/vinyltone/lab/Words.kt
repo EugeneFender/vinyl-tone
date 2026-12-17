@@ -4,6 +4,20 @@ object Words {
     var lang=0
     val languages=listOf("Русский","English","Español","简体中文")
     private val text=mapOf(
+        "edTitle" to listOf("Издание","Edition","Edición","版本"),
+        "edArtist" to listOf("Исполнитель","Artist","Artista","艺人"),
+        "edAlbum" to listOf("Альбом","Album","Álbum","专辑"),
+        "edSize" to listOf("Размер","Diameter","Diámetro","直径"),
+        "edKind" to listOf("Формат","Format","Formato","格式"),
+        "edSides" to listOf("Треки на сторонах","Tracks per side","Pistas por cara","每面曲数"),
+        "edEstimate" to listOf("Недостающие данные рассчитаны по трекам или взяты из текущих настроек","Missing values use track estimates or current settings","Los valores ausentes se estiman o conservan el ajuste actual","缺失值采用估算或当前设置"),
+        "edSave" to listOf("Сохранить","Save","Guardar","保存"),
+        "edBusy" to listOf("Поиск в MusicBrainz…","Searching MusicBrainz…","Buscando en MusicBrainz…","正在搜索 MusicBrainz…"),
+        "edSearch" to listOf("В MusicBrainz будут переданы название альбома, исполнитель и число треков.","Search MusicBrainz using album, artist and track count.","Se enviarán a MusicBrainz el álbum, el artista y el número de pistas.","将向 MusicBrainz 发送专辑名、艺人和曲目数。"),
+        "edHint" to listOf("Укажите число треков на сторонах A и B. Пример для двух пластинок — 4+3, 5+4. Для пустой стороны укажите 0.","Enter tracks on sides A and B. Use 4+3, 5+4 for two records. Use 0 for an empty B side.","Indica las pistas de las caras A y B. Ejemplo para dos discos — 4+3, 5+4. Usa 0 si la cara B está vacía.","输入 A、B 面曲数。双碟示例为 4+3, 5+4。空白 B 面填 0。"),
+        "edError" to listOf("MusicBrainz недоступен. Повторите позже или задайте параметры вручную.","MusicBrainz unavailable. Retry later or edit manually.","MusicBrainz no está disponible. Inténtalo más tarde o edita manualmente.","无法连接 MusicBrainz。请稍后重试或手动编辑。"),
+        "edNone" to listOf("Виниловых изданий с таким числом треков не найдено.","No vinyl editions match this track count.","No hay ediciones en vinilo con ese número de pistas.","没有曲目数相同的黑胶版本。"),
+        "edInvalid" to listOf("Проверьте разметку и общее число треков.","Check the side layout and total track count.","Comprueba la distribución y el total de pistas.","请检查分面和曲目总数。"),
         "listenPage" to listOf("Плеер","Listen","Escuchar","播放"),
         "studioPage" to listOf("Студия","Studio","Estudio","工作室"),
         "importShelf" to listOf("Добавить папку с альбомами","Import album folder","Importar carpeta de álbumes","导入专辑文件夹"),

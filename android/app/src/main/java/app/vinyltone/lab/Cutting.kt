@@ -7,7 +7,7 @@ import kotlin.math.abs
 class Cut(val times:List<Double>,val discs:List<Int>,title:String) {
     val groups=times.indices.groupBy{discs.getOrNull(it) ?: 1}.values
     val total=times.sum()
-    val kind=when {
+    var kind=when {
         Regex("(?i)\\b(single|сингл|单曲)\\b").containsMatchIn(title)->"Single"
         Regex("(?i)\\bEP\\b").containsMatchIn(title)->"EP"
         groups.size>1 || Regex("(?i)\\b(LP|album|альбом)\\b").containsMatchIn(title)->"LP"
@@ -15,13 +15,13 @@ class Cut(val times:List<Double>,val discs:List<Int>,title:String) {
         times.size<=6 && total<=1800->"EP"
         else->"LP"
     }
-    val size=when {
+    var size=when {
         kind=="LP"->12
         kind=="Single" && total<=720 && times.all{it<=360}->7
         total<=1200->10
         else->12
     }
-    val rpm=if(kind=="LP" || total>(if(size==10)960 else 1800))0 else 1
+    var rpm=if(kind=="LP" || total>(if(size==10)960 else 1800))0 else 1
     val limit=if(size==7)360 else if(size==10)if(rpm==1)480 else 720 else if(rpm==1)900 else 1380
     val sides=mutableListOf<List<Int>>()
     init {
@@ -58,6 +58,43 @@ class Cut(val times:List<Double>,val discs:List<Int>,title:String) {
                 count--
             }
         }
+    }
+    fun layout()=sides.chunked(2).joinToString(","){it.first().size.toString()+"+"+(it.getOrNull(1)?.size ?: 0)}
+    fun resolve(text:String):String?{
+        var start=0
+        val result=mutableListOf<String>()
+        for(pair in text.replace(" ","").split(',')){
+            if(!pair.matches(Regex("[0-9]{1,7}([+][0-9]{1,7})?")))return null
+            val n=pair.substringBefore('+').toInt()
+            val b=pair.substringAfter('+',"0").toInt()
+            if(n<=0 || start+n+b>times.size)return null
+            if('+' in pair)result.add("$n+$b")
+            else{
+                val half=times.subList(start,start+n).sum()/2
+                var sum=0.0
+                var best=1
+                var distance=Double.MAX_VALUE
+                for(i in 1 until n){
+                    sum+=times[start+i-1]
+                    if(abs(half-sum)<distance){best=i;distance=abs(half-sum)}
+                }
+                result.add("$best+${n-best}")
+            }
+            start+=n+b
+        }
+        return result.joinToString(",").takeIf{start==times.size}
+    }
+    fun overrideEdition(e:Edition){
+        if(e.kind !in listOf("Single","EP","LP") || e.size !in listOf(7,10,12) || e.rpm !in 0..2)return
+        val parts=resolve(e.layout) ?: return
+        kind=e.kind;size=e.size;rpm=e.rpm
+        sides.clear()
+        var start=0
+        for(n in parts.split('+',',').map{it.toInt()}){
+            sides.add((start until start+n).toList())
+            start+=n
+        }
+        if(sides.last().isEmpty())sides.removeAt(sides.lastIndex)
     }
     fun duration(d:Int)=sides.drop(d*2).take(2).flatten().sumOf{times[it]}
 }
