@@ -2,7 +2,17 @@
 
 [Сайт](https://eugenefender.github.io/vinyl-tone/) · [English](README.md)
 
-[macOS 2.7.0 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.7.0/VinylTone-2.7.0.dmg) · [Android · исходники](https://github.com/EugeneFender/vinyl-tone/tree/feature/android-audio-lab/android) · [Linux 0.3.1 · DEB / RPM / AppImage](https://github.com/EugeneFender/vinyl-tone/releases/tag/linux-v0.3.1)
+[macOS 2.11.1 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.11.1/VinylTone-2.11.1.dmg) · [Android · исходники](https://github.com/EugeneFender/vinyl-tone/tree/feature/android-audio-lab/android) · [Linux 0.5.0 · DEB / RPM / AppImage](https://github.com/EugeneFender/vinyl-tone/releases/tag/linux-v0.5.0)
+
+## Коллекция
+
+Добавьте папку с дискографией. Плеер разделит записи по альбомам, оценит формат издания, размер пластинки и скорость по доступным метаданным и длительности. Длинный альбом займёт несколько пластинок. Песни остаются целыми. На Mac, iPhone и iPad разметку можно изменить вручную или найти издание в MusicBrainz. Только при поиске сервису передаются название альбома, исполнитель и число треков.
+
+В коллекции видны число прослушиваний треков и средний износ. За полное прослушивание пластинки её износ растёт на один процентный пункт. Очистка сохраняет историю. Данные остаются на устройстве.
+
+- На Mac, iPhone и iPad добавьте папку из коллекции. Доступен импорт по WebDAV и из Jellyfin.
+- На Android выберите **Коллекция → Добавить папку с альбомами**. Музыка копируется в приложение.
+- На Linux откройте папку и выберите **Коллекция → Разобрать очередь по альбомам**. GTK и Qt используют общие ссылки на файлы.
 
 ## Управление звуком
 
@@ -10,7 +20,7 @@
 
 ## Linux · пробная версия x86-64
 
-[DEB](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.3.1/vinyl-tone_0.3.1_amd64.deb) · [RPM](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.3.1/vinyl-tone-0.3.1-1.x86_64.rpm) · [AppImage](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.3.1/VinylTone-0.3.1-x86_64.AppImage) · [SHA-256](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.3.1/SHA256SUMS) · [Linux README](https://github.com/EugeneFender/vinyl-tone/blob/linux-v0.3.1/linux/README.md)
+[DEB](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.5.0/vinyl-tone_0.5.0_amd64.deb) · [RPM](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.5.0/vinyl-tone-0.5.0-1.x86_64.rpm) · [AppImage](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.5.0/VinylTone-0.5.0-x86_64.AppImage) · [SHA-256](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.5.0/SHA256SUMS) · [Linux README](https://github.com/EugeneFender/vinyl-tone/blob/linux-v0.5.0/linux/README.md)
 
 Выберите одно из пяти оформлений и один из 17 вариантов винила. В режиме 3D можно поворачивать камеру и приближать проигрыватель. Если у трека есть обложка, она появится на этикетке и конверте. [Демонстрация комнаты в Linux, 10 секунд](https://eugenefender.github.io/vinyl-tone/#linux)
 
@@ -20,13 +30,13 @@
 
 ## iPhone и iPad · iOS и iPadOS 17+
 
-[Проект Xcode и инструкция по установке](https://github.com/EugeneFender/vinyl-tone/tree/feature/ios-player/ios) · 0.4.5 · В разработке
+[Проект Xcode и инструкция по установке](https://github.com/EugeneFender/vinyl-tone/tree/feature/ios-player/ios) · 0.6.0 · В разработке
 
 Соберите проект на Mac в Xcode. В меню **Открыть музыку** выберите треки, папку или плейлист M3U, M3U8 или PLS. Управляйте воспроизведением с экрана блокировки. В режиме **Системный звук** приложение воспроизводит отдельный виниловый фон. Для Apple Music доступны кнопки управления с разрешения пользователя. Названия и обложки отображаются только для локальных треков. Плагин AUv3 обрабатывает выбранную стереодорожку в совместимом приложении.
 
 ## Android 10+
 
-**[Исходники 0.7.1 и сборка](https://github.com/EugeneFender/vinyl-tone/tree/feature/android-audio-lab/android)** · В разработке
+**[Исходники 0.9.0 и сборка](https://github.com/EugeneFender/vinyl-tone/tree/feature/android-audio-lab/android)** · В разработке
 
 Откройте отдельные треки, папку с подпапками или плейлист M3U, M3U8 или PLS. Для локальной музыки доступны все эффекты и обложки. Для совместимых сторонних плееров сохранены системный EQ и виниловый шум. Для синхронизации шума с паузой можно разрешить доступ к уведомлениям.
 
@@ -62,7 +72,7 @@ brew update
 brew upgrade --cask eugenefender/tap/vinyl-tone
 ```
 
-Также можно открыть [DMG для macOS](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.7.0/VinylTone-2.7.0.dmg) и перетащить Vinyl Tone в **Программы**. Выберите один способ установки. У текущей сборки локальная подпись, поэтому macOS может заблокировать первый запуск.
+Также можно открыть [DMG для macOS](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.11.1/VinylTone-2.11.1.dmg) и перетащить Vinyl Tone в **Программы**. Выберите один способ установки. У текущей сборки локальная подпись, поэтому macOS может заблокировать первый запуск.
 
 1. В разделе **Источник** выберите **Системный звук** или запущенное приложение.
 2. Нажмите **Вкл** и разрешите запись системного звука в macOS. Запустите воспроизведение в выбранном источнике.

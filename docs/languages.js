@@ -1,10 +1,13 @@
 const english = {
+  shelfTitle: "Record collection",
+  shelfBody: "Add a discography folder. The player groups tracks into albums and estimates record size and speed. Longer releases span multiple sides, with breaks between tracks.",
+  shelfHistory: "The collection shows play counts and average wear. Each full play adds one percentage point of wear to that record. Cleaning preserves your listening history.",
   copyBrew: "Copy",
   copied: "Command copied",
   copyManual: "Select the command and copy it manually.",
   manual: "Install from a DMG",
   launch: "First launch",
-  signing: "Version 2.7.0 is ad hoc signed. macOS may block the first launch.",
+  signing: "Version 2.11.1 is ad hoc signed. macOS may block the first launch.",
   deckTitle: "Mac turntable",
   controls: 'Controls',
   room: '3D view',
@@ -69,12 +72,15 @@ const english = {
 };
 
 const spanish = {
+  shelfTitle: "Colección",
+  shelfBody: "Añade una carpeta con tu discografía. El reproductor agrupa las pistas por álbum y estima el tamaño y la velocidad del disco. Los álbumes largos ocupan varias caras, sin cortar canciones.",
+  shelfHistory: "La colección muestra las reproducciones y el desgaste medio. Cada escucha completa añade un punto porcentual de desgaste al disco. La limpieza conserva el historial.",
   copyBrew: "Copiar",
   copied: "Comando copiado",
   copyManual: "Selecciona el comando y cópialo manualmente.",
   manual: "Instalación desde un DMG",
   launch: "Primer inicio",
-  signing: "La versión 2.7.0 tiene una firma ad hoc. macOS puede bloquear el primer inicio.",
+  signing: "La versión 2.11.1 tiene una firma ad hoc. macOS puede bloquear el primer inicio.",
   deckTitle: "Tocadiscos en Mac",
   controls: 'Controles',
   room: 'Vista 3D',
@@ -139,12 +145,15 @@ const spanish = {
 };
 
 const simplifiedChinese = {
+  shelfTitle: "唱片收藏",
+  shelfBody: "添加音乐文件夹后，播放器会按专辑整理曲目，估算唱片尺寸和转速。较长的专辑会分成多面，每首歌都保持完整。",
+  shelfHistory: "收藏中可查看播放次数和平均磨损程度。每完整播放一张唱片，磨损就增加一个百分点。清洁唱片会保留播放历史。",
   copyBrew: "复制",
   copied: "命令已复制",
   copyManual: "请选中命令并手动复制。",
   manual: "使用 DMG 安装",
   launch: "首次启动",
-  signing: "2.7.0 版使用临时签名，macOS 可能会阻止首次启动。",
+  signing: "2.11.1 版使用临时签名，macOS 可能会阻止首次启动。",
   deckTitle: "Mac 唱机",
   controls: '控制面板',
   room: '3D 视图',

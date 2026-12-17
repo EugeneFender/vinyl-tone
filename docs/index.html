@@ -12,7 +12,7 @@
   <link rel="canonical" href="https://eugenefender.github.io/vinyl-tone/">
   <link rel="icon" href="assets/icon.png" type="image/png">
   <link rel="stylesheet" href="style.css?v=10">
-  <script src="site.js?v=18" type="module"></script>
+  <script src="site.js?v=19" type="module"></script>
   <title>Vinyl Tone для macOS, Linux, Android и iOS</title>
 </head>
 <body>
@@ -43,15 +43,15 @@
         <p class="intro" data-i18n="intro">Добавьте виниловое звучание одному приложению или всей системе на Mac и Linux. На Android, iPhone и iPad слушайте музыку из файлов.</p>
         <div class="download">
           <div>
-            <strong>macOS 14.2+ · <span data-version>v2.7.0</span></strong>
+            <strong>macOS 14.2+ · <span data-version>v2.11.1</span></strong>
             <span class="compatibility">Apple silicon / Intel</span>
             <div class="mac-links">
-              <a class="primary" data-download href="https://github.com/EugeneFender/vinyl-tone/releases/download/v2.7.0/VinylTone-2.7.0.dmg" data-i18n="download">Скачать DMG</a>
+              <a class="primary" data-download href="https://github.com/EugeneFender/vinyl-tone/releases/download/v2.11.1/VinylTone-2.11.1.dmg" data-i18n="download">Скачать DMG</a>
               <a href="#homebrew">Homebrew</a>
             </div>
           </div>
           <div>
-            <strong>Android 10+ · v0.7.1</strong>
+            <strong>Android 10+ · v0.9.0</strong>
             <a class="compatibility" href="#android" data-i18n="androidBuild">Сборка в Android Studio</a>
             <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/tree/feature/android-audio-lab/android" data-i18n="androidSource">Исходный код</a>
           </div>
@@ -69,6 +69,14 @@
       <a id="room-view" class="app-preview" href="assets/room.webp" hidden>
         <img src="assets/room.webp" width="1600" height="1000" alt="Проигрыватель и ламповый усилитель в 3D" data-i18n-alt="roomAlt" loading="lazy">
       </a>
+    </section>
+
+    <section class="section" id="collection" aria-labelledby="collection-title">
+      <h2 id="collection-title" data-i18n="shelfTitle">Коллекция</h2>
+      <div class="section-body">
+        <p data-i18n="shelfBody">Добавьте папку с дискографией. Плеер разложит музыку по альбомам, подберёт размер и скорость пластинки. Длинные записи займут несколько сторон. Границы проходят между треками.</p>
+        <p data-i18n="shelfHistory">В коллекции видны число прослушиваний и средний износ. За полное прослушивание пластинки он растёт на один процентный пункт. Очистка сохраняет историю.</p>
+      </div>
     </section>
 
     <section class="section" id="sound" aria-labelledby="sound-title">
@@ -152,7 +160,7 @@
           <li data-i18n="installStep2">Выберите системный звук или отдельное запущенное приложение.</li>
           <li data-i18n="installStep3">Нажмите «Вкл» и разрешите запись системного звука. Нажимайте ⌘P для сравнения с оригиналом.</li>
         </ol>
-        <p class="note" data-i18n="signing">У версии 2.7.0 локальная подпись. macOS может заблокировать первый запуск.</p>
+        <p class="note" data-i18n="signing">У версии 2.11.1 локальная подпись. macOS может заблокировать первый запуск.</p>
         <p class="note" data-i18n="intelNote">Сборка включает версию для Intel. Обработка звука на Intel Mac пока не проверена.</p>
       </div>
     </section>
@@ -160,7 +168,7 @@
     <section class="section" id="linux" aria-labelledby="linux-title">
       <div>
         <h2 id="linux-title"><span data-i18n="installTitle">Установка</span> · Linux</h2>
-        <p class="note">x86-64 · v0.3.1 · <span data-i18n="preview">Предварительная версия</span></p>
+        <p class="note">x86-64 · v0.5.0 · <span data-i18n="preview">Предварительная версия</span></p>
         <video class="linux-demo" controls playsinline preload="none" width="1280" height="720"
           poster="assets/linux-studio.png" src="assets/linux-studio.mp4"
           aria-label="Демонстрация комнаты в Linux, 10 секунд" data-i18n-aria-label="linuxDemo"></video>
@@ -168,21 +176,21 @@
       </div>
       <div class="section-body linux-install">
         <div class="linux-files" role="group" aria-label="Пакеты для Linux" data-i18n-aria-label="linuxPackages">
-          <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.3.1/vinyl-tone_0.3.1_amd64.deb">DEB</a>
-          <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.3.1/vinyl-tone-0.3.1-1.x86_64.rpm">RPM</a>
-          <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.3.1/VinylTone-0.3.1-x86_64.AppImage">AppImage</a>
+          <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.5.0/vinyl-tone_0.5.0_amd64.deb">DEB</a>
+          <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.5.0/vinyl-tone-0.5.0-1.x86_64.rpm">RPM</a>
+          <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.5.0/VinylTone-0.5.0-x86_64.AppImage">AppImage</a>
         </div>
         <p data-i18n="linuxSetup">Для Debian и Ubuntu выберите DEB, для Fedora — RPM. Чтобы запустить AppImage без установки, разрешите выполнение файла.</p>
         <p data-i18n="linuxAudio">В поле «Источник» выберите «Системный звук» или приложение, в котором уже играет музыка. Укажите колонки или наушники и нажмите «Вкл». При выключении Vinyl Tone вернёт подключённые им приложения на прежние выходы.</p>
         <p data-i18n="linuxMusic">Чтобы слушать локальную музыку, нажмите «Открыть музыку» и выберите треки, папку с подпапками или плейлист M3U, M3U8 или PLS.</p>
         <p class="note" data-i18n="linuxUI">В KDE Plasma и LXQt приложение предпочитает Qt, в GNOME, Cinnamon, Xfce и MATE — GTK. Настройки звука общие.</p>
         <p class="note">glibc 2.36+ · PipeWire 0.3.65+ · WirePlumber · pipewire-pulse · pactl · paplay · Cairo · GdkPixbuf</p>
-        <p class="note"><a href="https://github.com/EugeneFender/vinyl-tone/releases/tag/linux-v0.3.1">Linux 0.3.1</a> · <a href="https://github.com/EugeneFender/vinyl-tone/blob/linux-v0.3.1/linux/README.md">README</a> · <a href="https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.3.1/SHA256SUMS">SHA-256</a></p>
+        <p class="note"><a href="https://github.com/EugeneFender/vinyl-tone/releases/tag/linux-v0.5.0">Linux 0.5.0</a> · <a href="https://github.com/EugeneFender/vinyl-tone/blob/linux-v0.5.0/linux/README.md">README</a> · <a href="https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.5.0/SHA256SUMS">SHA-256</a></p>
       </div>
     </section>
 
     <section class="section" id="android" aria-labelledby="android-title">
-      <h2 id="android-title">Android 0.7.1</h2>
+      <h2 id="android-title">Android 0.9.0</h2>
       <div class="section-body">
         <dl class="specs">
           <div>
@@ -202,7 +210,7 @@
     <section class="section" id="ios" aria-labelledby="ios-title">
       <div>
         <h2 id="ios-title">iPhone · iPad</h2>
-        <p class="note">0.4.5 · <span data-i18n="iosVersion">iOS и iPadOS 17+ · В разработке</span></p>
+        <p class="note">0.6.0 · <span data-i18n="iosVersion">iOS и iPadOS 17+ · В разработке</span></p>
       </div>
       <div class="section-body ios-preview">
         <div>
