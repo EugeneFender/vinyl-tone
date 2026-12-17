@@ -1,6 +1,7 @@
 import Foundation
 
 enum TextKey: String, CaseIterable {
+    case localHelp, openMusic, filesChoice, folderChoice, playlistChoice, playlistFolder, playQueue, stopQueue, emptySongs, skippedSongs, readingMusic, playError
     case language
     case languageMenu
     case help

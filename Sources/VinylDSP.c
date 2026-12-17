@@ -42,6 +42,8 @@ typedef struct {
 
 struct VinylDSP {
     double rate;
+    _Atomic unsigned live_disc;
+    unsigned current_disc;
     _Atomic uint64_t revision, settings, bands[VINYL_EQ_BANDS];
     uint64_t applied_revision, applied_settings, applied_bands[VINYL_EQ_BANDS];
     MeterChannel meters[MeterChannels];
@@ -56,8 +58,11 @@ struct VinylDSP {
     unsigned cursor;
     uint32_t random;
     float amount, target_amount, noise, target_noise, wow, drive;
-    float phase, flutter_phase, envelope, click, rumble, smoothing, release;
-    float phase_step, flutter_step;
+    double phase, phase_step, flutter_phase, flutter_step, radius, advance, scar;
+    float envelope, click, rumble, smoothing, release, wear;
+    float pickup[2], pickup_alpha, separation, damping, scar_pan;
+    float temperature, heat_step, dust_decay, rumble_alpha;
+
 };
 
 static float clamp(float value, float lower, float upper) {
@@ -100,6 +105,27 @@ void vinyl_configure(VinylDSP *dsp, int profile, float amount, float noise,
     atomic_fetch_add(&dsp->revision, 1);
 }
 
+double vinyl_turn(const VinylDSP *dsp) { return dsp ? dsp->phase : 0; }
+
+void vinyl_locate(VinylDSP *dsp, unsigned mode, unsigned pickup, float wear,
+                  unsigned pressing, double elapsed, double duration) {
+    if (!dsp) return;
+    const double hz = mode == 1 ? .75 : mode == 2 ? 1.3 : 5.0/9.0;
+    elapsed = isfinite(elapsed) ? fmax(0, elapsed) : 0;
+    dsp->phase_step = hz/dsp->rate;
+    dsp->phase = fmod(elapsed, 1/hz)*hz;
+    dsp->flutter_step = 4.9/dsp->rate;
+    dsp->flutter_phase = fmod(elapsed, 1/4.9)*4.9;
+    dsp->advance = isfinite(duration) && duration > 0 ? 1/(duration*dsp->rate) : 0;
+    dsp->radius = fmin(1, elapsed*dsp->rate*dsp->advance);
+    dsp->wear = isfinite(wear) ? clamp(wear,0,1) : 0;
+    uint32_t hash = pressing*2654435761u + 0x65a0ce77u;
+    dsp->scar = .08 + .84*(hash & 65535)/65535.;
+    dsp->scar_pan = .44f + .52f*(hash >> 16)/65535.f;
+    dsp->separation = pickup == 1 ? .049f : pickup == 2 ? .021f : 0;
+    dsp->damping = pickup == 1 ? .14f : pickup == 2 ? .045f : 0;
+}
+
 VinylDSP *vinyl_create(double rate) {
     if (!isfinite(rate) || rate < 8000 || rate > 384000) return NULL;
     VinylDSP *dsp = calloc(1, sizeof(*dsp));
@@ -112,8 +138,12 @@ VinylDSP *vinyl_create(double rate) {
     dsp->fade_length = (unsigned)(0.018 * rate);
     dsp->smoothing = 1 - expf(-1 / (0.025f * (float)rate));
     dsp->release = expf(-1 / (0.16f * (float)rate));
-    dsp->phase_step = 0.47f / (float)rate;
-    dsp->flutter_step = 4.9f / (float)rate;
+    dsp->pickup_alpha = 1 - exp(-2*PI*6500/rate);
+    dsp->heat_step = 1 - exp(-1/(2.4*rate));
+    dsp->dust_decay = exp(-1450/rate);
+    dsp->rumble_alpha = 1 - exp(-2*PI*78/rate);
+    vinyl_locate(dsp,0,0,.28f,0,0,0);
+    atomic_init(&dsp->live_disc, 0);
     atomic_init(&dsp->revision, 0);
     atomic_init(&dsp->settings, 0);
     dsp->bucket_size = (unsigned)lround(rate / 100);
@@ -283,8 +313,10 @@ static float random_sample(VinylDSP *dsp) {
     return (float)(x >> 8) / 8388608.f - 1;
 }
 
-static float triangle(float phase) {
-    return 1 - fabsf(4 * phase - 2);
+// Continuous slope at the turning points avoids the abrupt pitch reversals of a triangle.
+static float eccentricity(double phase) {
+    float x = 1 - fabsf(4 * (float)phase - 2);
+    return x * (1.5f - 0.5f*x*x);
 }
 
 static float render(VinylDSP *dsp, float input, unsigned ch, float delay, float grit) {
@@ -314,6 +346,86 @@ typedef struct {
     unsigned count;
 } Channel;
 
+void vinyl_live_disc(VinylDSP *dsp, unsigned mode, unsigned pickup, float wear) {
+    if (!dsp || mode > 2 || pickup > 2 || !isfinite(wear)) return;
+    unsigned percent = (unsigned)lroundf(clamp(wear,0,1)*100);
+    atomic_store(&dsp->live_disc, 1u | mode<<1 | pickup<<3 | percent<<5);
+}
+
+static void process(VinylDSP *dsp, Channel in_l, Channel in_r, Channel out_l, Channel out_r) {
+    apply_settings(dsp);
+    unsigned live = atomic_load(&dsp->live_disc);
+    if (live && live != dsp->current_disc) {
+        double phase = dsp->phase, flutter = dsp->flutter_phase;
+        vinyl_locate(dsp, (live>>1)&3, (live>>3)&3, (live>>5)*.01f, 0, 0, 0);
+        dsp->phase = phase;
+        dsp->flutter_phase = flutter;
+        dsp->current_disc = live;
+    }
+    float dust_rate = (2 + 32*dsp->wear) / (float)dsp->rate;
+    for (unsigned i = 0; i < out_l.count; i++) {
+        float l = i < in_l.count ? in_l.samples[i * in_l.stride] : 0;
+        float r = i < in_r.count ? in_r.samples[i * in_r.stride] : 0;
+        if (!isfinite(l)) l = 0;
+        if (!isfinite(r)) r = 0;
+        float input_peak = fmaxf(fabsf(l), fabsf(r));
+        measure(&dsp->meters[0], l);
+        measure(&dsp->meters[1], r);
+        dsp->envelope = fmaxf(input_peak, dsp->envelope * dsp->release);
+        dsp->amount += dsp->smoothing * (dsp->target_amount - dsp->amount);
+        dsp->noise += dsp->smoothing * (dsp->target_noise - dsp->noise);
+        float delay = dsp->amount * dsp->wow *
+            (1.23f + eccentricity(dsp->phase) + 0.22f * eccentricity(dsp->flutter_phase));
+        double next = dsp->phase + dsp->phase_step;
+        bool scar = dsp->phase < dsp->scar && next >= dsp->scar;
+        dsp->phase = next >= 1 ? next - 1 : next;
+        dsp->flutter_phase += dsp->flutter_step;
+        if (dsp->flutter_phase >= 1) dsp->flutter_phase -= 1;
+        float white = random_sample(dsp);
+        if (white > 1 - dust_rate) dsp->click += random_sample(dsp) * .17f * dsp->wear;
+        if (scar) dsp->click += .12f * dsp->wear;
+        dsp->click *= dsp->dust_decay;
+        dsp->rumble += dsp->rumble_alpha * (white - dsp->rumble);
+        // The same angular velocity yields less groove travel at the inner edge.
+        float inner = (float)(dsp->radius*dsp->radius) * dsp->wear;
+        dsp->radius = fmin(1,dsp->radius+dsp->advance);
+        const float bleed = (r-l) * dsp->separation*dsp->amount;
+        l += bleed; r -= bleed;
+        dsp->pickup[0] += dsp->pickup_alpha*(l-dsp->pickup[0]);
+        dsp->pickup[1] += dsp->pickup_alpha*(r-dsp->pickup[1]);
+        const float loss = (dsp->damping + .23f*inner) * dsp->amount;
+        l += loss*(dsp->pickup[0]-l);
+        r += loss*(dsp->pickup[1]-r);
+        float grit = dsp->noise * fminf(1, dsp->envelope * 7);
+        l = render(dsp, l, 0, delay, grit * (0.010f * white + 0.016f * dsp->rumble + dsp->click));
+        r = render(dsp, r, 1, delay, grit * (0.009f * white + 0.020f * dsp->rumble + dsp->scar_pan * dsp->click));
+        float coldL = l, coldR = r;
+        dsp->temperature += dsp->heat_step * ((dsp->tube.target_model ? 1.f : 0.f) - dsp->temperature);
+        tube_process(&dsp->tube, &l, &r);
+        // Only the tube contribution warms up. No fade of the dry music.
+        float cold = .12f*(1 - dsp->temperature);
+        l += cold*(coldL-l);
+        r += cold*(coldR-r);
+        // Expose overs before the final safety clamp hides them.
+        measure(&dsp->meters[2], l);
+        measure(&dsp->meters[3], r);
+        if (++dsp->frames == dsp->bucket_size) publish_meters(dsp);
+        l = clamp(l, -1, 1);
+        r = clamp(r, -1, 1);
+        out_l.samples[i * out_l.stride] = out_r.count ? l : 0.5f * (l + r);
+        if (i < out_r.count) out_r.samples[i * out_r.stride] = r;
+        dsp->cursor = (dsp->cursor + 1) & (DELAY_LENGTH - 1);
+        if (dsp->fade_left && --dsp->fade_left == 0) dsp->active_eq ^= 1;
+    }
+}
+
+void vinyl_process_stereo(VinylDSP *dsp, float *samples, unsigned frames) {
+    if (!dsp || !samples || !frames) return;
+    Channel left = {samples, 2, frames}, right = {samples + 1, 2, frames};
+    process(dsp, left, right, left, right);
+}
+
+#ifdef VINYL_MAC_AUDIO
 static Channel channel(const AudioBufferList *list, unsigned index) {
     for (unsigned i = 0; i < list->mNumberBuffers; i++) {
         AudioBuffer buffer = list->mBuffers[i];
@@ -344,47 +456,11 @@ OSStatus vinyl_io(AudioObjectID device, const AudioTimeStamp *now,
     for (unsigned i = 0; i < input->mNumberBuffers; i++) channels += input->mBuffers[i].mNumberChannels;
     Channel in_l = channel(input, channels > 1 ? channels - 2 : 0);
     Channel in_r = channels > 1 ? channel(input, channels - 1) : in_l;
-    apply_settings(dsp);
-    float click_decay = 1 - 85 / (float)dsp->rate;
-    for (unsigned i = 0; i < out_l.count; i++) {
-        float l = i < in_l.count ? in_l.samples[i * in_l.stride] : 0;
-        float r = i < in_r.count ? in_r.samples[i * in_r.stride] : 0;
-        if (!isfinite(l)) l = 0;
-        if (!isfinite(r)) r = 0;
-        float input_peak = fmaxf(fabsf(l), fabsf(r));
-        measure(&dsp->meters[0], l);
-        measure(&dsp->meters[1], r);
-        dsp->envelope = fmaxf(input_peak, dsp->envelope * dsp->release);
-        dsp->amount += dsp->smoothing * (dsp->target_amount - dsp->amount);
-        dsp->noise += dsp->smoothing * (dsp->target_noise - dsp->noise);
-        float delay = dsp->amount * dsp->wow *
-            (1.23f + triangle(dsp->phase) + 0.22f * triangle(dsp->flutter_phase));
-        dsp->phase += dsp->phase_step;
-        dsp->flutter_phase += dsp->flutter_step;
-        if (dsp->phase >= 1) dsp->phase -= 1;
-        if (dsp->flutter_phase >= 1) dsp->flutter_phase -= 1;
-        float white = random_sample(dsp);
-        if (white > 1 - 34 / (float)dsp->rate) dsp->click += random_sample(dsp) * 0.14f;
-        dsp->click *= click_decay;
-        dsp->rumble += 0.062f * (white - dsp->rumble);
-        float grit = dsp->noise * fminf(1, dsp->envelope * 7);
-        l = render(dsp, l, 0, delay, grit * (0.010f * white + 0.016f * dsp->rumble + dsp->click));
-        r = render(dsp, r, 1, delay, grit * (0.009f * white + 0.020f * dsp->rumble + 0.68f * dsp->click));
-        tube_process(&dsp->tube, &l, &r);
-        // Expose overs before the final safety clamp hides them.
-        measure(&dsp->meters[2], l);
-        measure(&dsp->meters[3], r);
-        if (++dsp->frames == dsp->bucket_size) publish_meters(dsp);
-        l = clamp(l, -1, 1);
-        r = clamp(r, -1, 1);
-        out_l.samples[i * out_l.stride] = out_r.count ? l : 0.5f * (l + r);
-        if (i < out_r.count) out_r.samples[i * out_r.stride] = r;
-        dsp->cursor = (dsp->cursor + 1) & (DELAY_LENGTH - 1);
-        if (dsp->fade_left && --dsp->fade_left == 0) dsp->active_eq ^= 1;
-    }
+    process(dsp, in_l, in_r, out_l, out_r);
     return noErr;
 }
 
 OSStatus vinyl_register(AudioObjectID device, VinylDSP *dsp, AudioDeviceIOProcID *io_proc) {
     return AudioDeviceCreateIOProcID(device, vinyl_io, dsp, io_proc);
 }
+#endif

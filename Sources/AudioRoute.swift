@@ -121,7 +121,7 @@ final class AudioEngine: @unchecked Sendable {
     private var dsp: OpaquePointer?
     private(set) var route: AudioRoute?
 
-    func start(_ route: AudioRoute, settings: VinylSettings) throws {
+    func start(_ route: AudioRoute, settings: VinylSettings, disc: DiscSetup) throws {
         stop()
         do {
             let description = route.source == .system
@@ -161,6 +161,7 @@ final class AudioEngine: @unchecked Sendable {
             // Keep only the tap stream enabled for this IOProc, including on duplex hardware.
             guard let state = vinyl_create(route.rate) else { throw RouteError(.errorDSP) }
             dsp = state
+            configureDisc(disc)
             configure(settings)
             try check(vinyl_register(aggregate, state, &ioProc),
                       .errorPrepareProcessing)
@@ -209,6 +210,10 @@ final class AudioEngine: @unchecked Sendable {
             self.dsp = nil
         }
         route = nil
+    }
+
+    func configureDisc(_ disc: DiscSetup) {
+        if let dsp { vinyl_live_disc(dsp, UInt32(disc.speed), UInt32(disc.pickup), Float(disc.wear)) }
     }
 
     func configure(_ settings: VinylSettings) {

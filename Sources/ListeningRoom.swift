@@ -14,6 +14,8 @@ struct ListeningRoom: NSViewRepresentable {
     let artwork: CGImage?
     let spinning: Bool
     let glowing: Bool
+    var sizeRatio: Double = 1
+    var turns: Double = 5.0 / 9
     var meter: MeterDisplay? = nil
     var thermals: TubeThermals? = nil
     var exit: () -> Void = {}
@@ -141,7 +143,7 @@ final class RoomView: SCNView {
     func configure(_ state: ListeningRoom, animate: Bool) {
         if let previous, previous.skin == state.skin, previous.model == state.model,
            previous.pressing == state.pressing,
-           previous.spinning == state.spinning, previous.glowing == state.glowing,
+           previous.spinning == state.spinning, previous.turns == state.turns, previous.sizeRatio == state.sizeRatio, previous.glowing == state.glowing,
            animated == animate {
             if previous.artwork !== state.artwork {
                 artwork?.update(state)
@@ -242,6 +244,13 @@ private final class RoomLighting {
 
 @MainActor
 private final class RoomBuilder {
+    private func revolution(_ turns:Double) -> SCNAction {
+        let step=SCNAction.rotateBy(x:0,y:-2 * .pi,z:0,duration:1/turns)
+        step.timingMode = .linear
+        return .repeatForever(step)
+    }
+
+
     let scene = SCNScene()
     let illumination = RoomLighting()
     let artwork = RoomArtwork()
@@ -642,7 +651,7 @@ private final class RoomBuilder {
             band.position.x = -0.46
             deck.addChildNode(band)
             if state.spinning && animate {
-                band.runAction(.repeatForever(.rotateBy(x: 0, y: -2 * .pi, z: 0, duration: 1.8)))
+                band.runAction(revolution(state.turns))
             }
         } else {
             for y: CGFloat in [0.842, 0.948] {
@@ -713,8 +722,9 @@ private final class RoomBuilder {
         } else {
             record = drum(deck, vinyl, 1.88, 0.024, -0.46, 1.028, 0)
         }
+        record.scale = SCNVector3(state.sizeRatio,1,state.sizeRatio)
         if state.spinning && animate {
-            record.runAction(.repeatForever(.rotateBy(x: 0, y: -2 * .pi, z: 0, duration: 1.8)))
+            record.runAction(revolution(state.turns))
         }
         drum(deck, steel, 0.074, 0.012, -0.46, 1.046, 0)
         drum(deck, steel, 0.047, 0.085, -0.46, 1.089, 0)
@@ -730,7 +740,7 @@ private final class RoomBuilder {
         carriage.position = SCNVector3(2.15, 1.08, state.spinning ? 0.2 : 1.1)
         deck.addChildNode(carriage)
         box(carriage, brushed, 0.77, 0.32, 0.61, 0, 0, 0)
-        let reach: CGFloat = state.spinning ? 1.28 : 0.57
+        let reach: CGFloat = state.spinning ? 1.28 + 1.88*(1-state.sizeRatio) : 0.57
         box(carriage, brushed, reach - 0.1, 0.125, 0.196, -reach / 2 + 0.05, 0.118, -0.07)
         box(carriage, black, reach - 0.13, 0.008, 0.026, -reach/2 + 0.065, 0.183, -0.07)
         let carrier = SCNNode()
@@ -770,7 +780,7 @@ private final class RoomBuilder {
         let arm = SCNNode()
         arm.position = SCNVector3(1.94, 1.32, -1.21)
         deck.addChildNode(arm)
-        arm.eulerAngles.y = state.spinning ? -0.46 : -0.022
+        arm.eulerAngles.y = state.spinning ? -0.46 - 0.55*(1-state.sizeRatio) : -0.022
         arm.eulerAngles.x = state.spinning ? 0 : -0.034
         drum(arm, black, 0.16, 0.38, 0, 0, 0).eulerAngles.z = .pi / 2
         for side: CGFloat in [-1, 1] {

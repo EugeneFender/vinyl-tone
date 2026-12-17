@@ -170,3 +170,15 @@
 "amp" = "Tubes";
 "demo" = "Demo";
 "file" = "Open audio";
+"openMusic" = "Open music";
+"filesChoice" = "One or more tracks";
+"folderChoice" = "Choose folder";
+"playlistChoice" = "Playlist · M3U, M3U8, PLS";
+"playlistFolder" = "Choose the folder containing the music in this playlist.";
+"playQueue" = "Queue";
+"stopQueue" = "Stop and clear queue";
+"emptySongs" = "No tracks found. Check the folder and playlist paths.";
+"skippedSongs" = "Tracks skipped";
+"readingMusic" = "Finding tracks…";
+"playError" = "Cannot play track";
+"localHelp" = "Choose tracks (⌘O), a folder and its subfolders (⇧⌘O), or an M3U, M3U8 or PLS playlist with relative paths. Click the list to see the queue. Move the stylus onto the record to play or back to its rest to pause. Choose system audio under Source to switch back.";

@@ -1,3 +1,6 @@
+import AVFoundation
+import UniformTypeIdentifiers
+import MediaPlayer
 import AppKit
 import SwiftUI
 
@@ -56,6 +59,7 @@ final class Player: ObservableObject {
         return result
     }
     private func configureSound() {
+        if local { files.configure(settings,eq:equalizerOn,bypass:!enabled); return }
         let snapshot = audibleSettings
         queue.async { [engine] in engine.configure(snapshot) }
     }
@@ -69,7 +73,300 @@ final class Player: ObservableObject {
     private var nextRefresh = Date.distantPast
     private var nextRouteCheck = Date.distantPast
 
+    enum ImportKind { case tracks, folder, playlist }
+    private let files = Audio()
+    private var fileRequest = 0
+    private var metadata: Task<Void,Never>?
+    private var importTask: Task<Void,Never>?
+    private var remoteTargets: [(MPRemoteCommand,Any)] = []
+    private var library: MusicBatch?
+    @Published private(set) var tracks: [URL] = []
+    @Published private(set) var index = 0
+    @Published private(set) var playing = false
+    @Published private(set) var song = ""
+    @Published private(set) var cover: CGImage?
+    @Published private(set) var scanning = false
+    @Published var notice: String?
+    let shelf = Shelf()
+    @Published var disc = DiscSetup.load() {
+        didSet {
+            if edition == nil && !loadingRecord {
+                UserDefaults.standard.set(try? JSONEncoder().encode(disc),forKey:"disc.setup")
+            }
+            if local { syncGroove() }
+            else { queue.async { [engine, disc] in engine.configureDisc(disc) } }
+        }
+    }
+    private var loadingRecord=false
+    private var listened=0.0
+    private var session=UUID()
+    private var sessionStart:Date?
+    private var trackingRequest:Int?
+    private func checkpoint(_ total:Double, force:Bool=false) {
+        guard trackingRequest==fileRequest, let record=edition else {return}
+        let delta=total-listened
+        guard delta>0, force || delta>=10 else {return}
+        let current=shelf.history.heard(record,side:sideIndex,track:record.side(sideIndex).lowerBound+index,
+                                        session:session,since:sessionStart ?? Date(),seconds:delta)
+        listened=total
+        if disc.wear != current {disc.wear=current}
+    }
+    func flushListening() {
+        if trackingRequest==fileRequest { checkpoint(files.listeningTime(request:fileRequest),force:true) }
+        shelf.history.flush()
+    }
+    private func endListening() {
+        guard trackingRequest==fileRequest else {return}
+        checkpoint(files.listeningTime(request:fileRequest),force:true)
+        trackingRequest=nil
+    }
+    func setWear(_ value:Double) {
+        if let record=edition {
+            if trackingRequest==fileRequest { checkpoint(files.listeningTime(request:fileRequest),force:true) }
+            shelf.history.setWear(value,record:record,side:sideIndex)
+        }
+        disc.wear=value
+    }
+
+    @Published var edition: Edition?
+    @Published var sideIndex = 0
+    @Published var awaitingFlip = false
+    var sideOffset: Double {
+        guard let edition else { return 0 }
+        return edition.durations[edition.side(sideIndex)].prefix(index).reduce(0,+)
+    }
+    var sideDuration: Double {
+        guard let edition else { return fileDuration }
+        return edition.durations[edition.side(sideIndex)].reduce(0,+)
+    }
+    func syncGroove() {
+        files.locate(disc,offset:sideOffset,duration:edition == nil ? 0 : sideDuration)
+    }
+    func play(_ record:Edition, side n:Int, track:Int = 0) {
+        let side = record.side(n)
+        guard !side.isEmpty else { return }
+
+        endListening()
+        sideIndex = n
+        settings = record.sound
+        equalizerOn = record.eq
+        var setup=record.setup
+        setup.wear=shelf.history.wear(record,side:n)
+        loadingRecord=true
+        disc=setup
+        loadingRecord=false
+        replace(Array(record.files[side]),edition:record,at:track)
+    }
+    var nextSide:Int { edition?.sides.first(where:{$0>sideIndex}) ?? 0 }
+    var flipText:String { Cut.letter(sideIndex)+" → "+Cut.letter(nextSide) }
+    func flip() {
+        guard var record = edition, record.sides.count > 1 else { return }
+        let baseline=record.setup.wear
+        record.setup = disc
+        record.setup.wear=baseline
+        record.sound = settings
+        record.eq = equalizerOn
+        play(record,side:nextSide)
+    }
+    func cueSide(_ fraction:Double) {
+        awaitingFlip=false
+        var time = min(1,max(0,fraction)) * sideDuration
+        if let edition {
+            for (i,duration) in edition.durations[edition.side(sideIndex)].enumerated() {
+                if time < duration || i == tracks.count-1 {
+                    if i != index { chooseTrack(i) }
+                    files.seek(time)
+                    return
+                }
+                time -= duration
+            }
+        } else { files.seek(time) }
+    }
+    private var fileDuration=0.0
+    private var elapsed=0.0
+    private var measured=0.0
+    func stylus() -> Double {
+        let t = sideOffset + min(fileDuration,elapsed + (playing ? max(0,ProcessInfo.processInfo.systemUptime-measured):0))
+        return min(1,t/max(0.001,sideDuration))
+    }
+    var local: Bool { !tracks.isEmpty }
+
+    func choose(_ kind: ImportKind, strings: AppStrings) {
+        guard !scanning else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = kind == .folder
+        panel.canChooseFiles = kind != .folder
+        panel.allowsMultipleSelection = kind == .tracks
+        panel.title = strings[.openMusic]
+        if kind == .tracks { panel.allowedContentTypes = [.audio] }
+        if kind == .playlist { panel.allowedContentTypes = MusicBatch.playlists.compactMap { UTType(filenameExtension:$0) } }
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        if kind == .tracks && !MusicBatch.playlists.contains(url.pathExtension.lowercased()) {
+            replace(panel.urls)
+            return
+        }
+        scanning = true
+        let folder = kind == .folder ? url : url.deletingLastPathComponent()
+        importTask = Task {
+            defer { scanning = false }
+            do {
+                let result = try await Task.detached(priority:.userInitiated) {
+                    try MusicBatch.scan(folder:folder,playlist:kind == .folder ? nil : url)
+                }.value
+                guard !Task.isCancelled else { return }
+                guard !result.urls.isEmpty else { notice = strings[.emptySongs]; return }
+                replace(result.urls,batch:result)
+                if result.skipped > 0 { notice = strings[.skippedSongs]+" · "+String(result.skipped) }
+            } catch { notice = error.localizedDescription }
+        }
+    }
+
+    func replace(_ urls:[URL], batch:MusicBatch? = nil, edition:Edition? = nil, at:Int = 0) {
+        guard !urls.isEmpty else { return }
+        endListening()
+        if edition==nil && self.edition != nil {disc=DiscSetup.load()}
+        generation += 1
+        queue.sync { [engine] in engine.stop() }
+        library = batch
+        if !local {
+            enabled = true
+            installCommands()
+        }
+        self.edition=edition
+        tracks = urls
+        configureSound()
+        chooseTrack(min(max(0,at),urls.count-1))
+    }
+
+    func chooseTrack(_ n:Int) {
+        guard tracks.indices.contains(n) else { return }
+        endListening()
+        index = n
+        elapsed=0;fileDuration=0;awaitingFlip=false
+        syncGroove()
+        fileRequest += 1
+        trackingRequest=edition == nil ? nil : fileRequest
+        listened=0;session=UUID();sessionStart=nil
+        let url = tracks[n]
+        song = String(url.deletingPathExtension().lastPathComponent.dropFirst(edition == nil ? 0 : 4))
+        state = enabled ? .active : .off
+        resetMeters()
+        cover = nil
+        files.open(url,request:fileRequest)
+        metadata?.cancel()
+        metadata = Task {
+            if let artwork=edition?.artwork, let src=CGImageSourceCreateWithURL(artwork as CFURL,nil) {
+                cover=CGImageSourceCreateImageAtIndex(src,0,nil)
+            }
+            let asset = AVURLAsset(url:url)
+            guard let entries = try? await asset.load(.commonMetadata) else { return }
+            for item in entries {
+                if item.commonKey == .commonKeyTitle, let title = try? await item.load(.stringValue),
+                   !Task.isCancelled { song = title }
+                if item.commonKey == .commonKeyArtwork, let data = try? await item.load(.dataValue),
+                   !Task.isCancelled, let src = CGImageSourceCreateWithData(data as CFData,nil) {
+                    cover = CGImageSourceCreateThumbnailAtIndex(src,0,[
+                        kCGImageSourceCreateThumbnailFromImageAlways:true,
+                        kCGImageSourceThumbnailMaxPixelSize:768] as CFDictionary)
+                }
+            }
+            if !Task.isCancelled { publishTrack() }
+        }
+    }
+
+    func command(_ command:MediaCommand) {
+        switch command {
+        case .toggle: if awaitingFlip { flip() } else if playing { files.pause() } else { files.play() }
+        case .previous: chooseTrack(index-1)
+        case .next: chooseTrack(index+1)
+        }
+    }
+
+    func stopFiles() {
+        importTask?.cancel()
+        guard local else { return }
+        endListening()
+        if edition != nil {disc=DiscSetup.load()}
+        fileRequest += 1
+        metadata?.cancel()
+        edition=nil; awaitingFlip=false
+        files.close()
+        tracks = []
+        library = nil
+        cover = nil
+        playing = false
+        enabled = false
+        state = .off
+        resetMeters()
+        for (command,token) in remoteTargets { command.removeTarget(token) }
+        remoteTargets.removeAll()
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        MPNowPlayingInfoCenter.default().playbackState = .stopped
+    }
+
+    private func installCommands() {
+        let center = MPRemoteCommandCenter.shared()
+        func add(_ command:MPRemoteCommand, _ action:@escaping @MainActor (Player)->Void) {
+            let token = command.addTarget { [weak self] _ in
+                Task { @MainActor in if let self, self.local { action(self) } }
+                return .success
+            }
+            remoteTargets.append((command,token))
+        }
+        add(center.togglePlayPauseCommand) { $0.command(.toggle) }
+        add(center.playCommand) { $0.files.play() }
+        add(center.pauseCommand) { $0.files.pause() }
+        add(center.nextTrackCommand) { $0.command(.next) }
+        add(center.previousTrackCommand) { $0.command(.previous) }
+    }
+
+    private func publishTrack() {
+        guard local else { return }
+        let center = MPRemoteCommandCenter.shared()
+        center.previousTrackCommand.isEnabled = index > 0
+        center.nextTrackCommand.isEnabled = index+1 < tracks.count
+        var info:[String:Any] = [MPMediaItemPropertyTitle:song,MPNowPlayingInfoPropertyPlaybackQueueIndex:index,
+            MPNowPlayingInfoPropertyPlaybackQueueCount:tracks.count]
+        if let cover {
+            let image = NSImage(cgImage:cover,size:.zero)
+            info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize:image.size) { _ in image }
+        }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        MPNowPlayingInfoCenter.default().playbackState = playing ? .playing : .paused
+    }
+
+    private func receive(_ value:Audio.State) {
+        guard local, fileRequest == value.request else { return }
+        if sessionStart==nil && value.playing {sessionStart=Date()}
+        checkpoint(value.heard,force:!value.playing || value.finished)
+        if value.finished {session=UUID();sessionStart=nil}
+        if value.finished && index+1 < tracks.count { chooseTrack(index+1); return }
+        fileDuration=value.duration
+        elapsed=value.elapsed
+        measured=ProcessInfo.processInfo.systemUptime
+        if value.finished, let edition, edition.sides.last != sideIndex { awaitingFlip=true }
+        let changed = playing != value.playing
+        if changed { playing = value.playing }
+        if changed || value.elapsed == 0 { publishTrack() }
+        if sampleRate != value.sampleRate { sampleRate = value.sampleRate }
+        func level(_ i:Int) -> VinylLevel { VinylLevel(rms:value.levels[i],peak:value.peaks[i]) }
+        if playing {
+            meter.update(VinylMeters(inputLeft:level(0),inputRight:level(1),outputLeft:level(2),outputRight:level(3)))
+            if hasSignal != meter.hasInput { hasSignal = meter.hasInput }
+        } else { resetMeters() }
+    }
+
     init() {
+        files.update = { [weak self] value in
+            DispatchQueue.main.async { self?.receive(value) }
+        }
+        files.failure = { [weak self] message,request in
+            DispatchQueue.main.async {
+                guard let self, self.fileRequest == request else { return }
+                if self.index+1 < self.tracks.count { self.chooseTrack(self.index+1) }
+                else { self.notice = message; self.stopFiles() }
+            }
+        }
         refreshSources()
         if let id = defaults.string(forKey: "sourceID"), id != AudioSource.system.id {
             selection = sources.first { $0.id == id } ??
@@ -88,7 +385,10 @@ final class Player: ObservableObject {
     var profile: VinylProfile { VinylProfile(rawValue: settings.profile) ?? .hiFi }
 
     func select(_ source: AudioSource) {
-        guard source != selection else { return }
+        let resume = local && enabled
+        stopFiles()
+        guard source != selection || resume else { return }
+        if resume { enabled = true }
         selection = source
         defaults.set(source.id, forKey: "sourceID")
         defaults.set(source.name, forKey: "sourceName")
@@ -96,6 +396,12 @@ final class Player: ObservableObject {
     }
 
     func toggle() {
+        if local {
+            enabled.toggle()
+            state = enabled ? .active : .off
+            configureSound()
+            return
+        }
         if enabled {
             generation += 1
             enabled = false
@@ -169,10 +475,11 @@ final class Player: ObservableObject {
             refreshSources()
             nextRefresh = now.addingTimeInterval(2)
         }
-        guard enabled, !sampling else { return }
+        guard !local, enabled, !sampling else { return }
         sampling = true
         let selection = selection
         let settings = audibleSettings
+        let disc = disc
         let generation = generation
         let checkRoute = now >= nextRouteCheck
         if checkRoute { nextRouteCheck = now.addingTimeInterval(1.5) }
@@ -182,7 +489,7 @@ final class Player: ObservableObject {
                 if checkRoute {
                     if selection == .system || selection.pid != nil,
                        let route = try AudioRoute.resolve(selection) {
-                        if engine.route != route { try engine.start(route, settings: settings) }
+                        if engine.route != route { try engine.start(route, settings: settings, disc: disc) }
                         result = .active
                     } else {
                         engine.stop()

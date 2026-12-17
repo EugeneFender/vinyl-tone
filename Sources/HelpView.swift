@@ -34,7 +34,7 @@ func refreshLocalizedCommands(using strings: AppStrings) {
         update(sound.submenu?.items ?? [], keys: [.enableProcessing, .disableProcessing, .resetEQ])
     }
     for menuItem in menu.items where !soundTitles.contains(menuItem.title) {
-        update(menuItem.submenu?.items ?? [], keys: [.helpTitle, .checkForUpdates, .updateChecking])
+        update(menuItem.submenu?.items ?? [], keys: [.helpTitle, .checkForUpdates, .updateChecking, .filesChoice, .folderChoice, .playlistChoice])
     }
 }
 
@@ -71,6 +71,7 @@ struct HelpView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                topic(.openMusic, .localHelp)
                 topic(.helpFullScreen, .helpFullScreenText)
                 topic(.meterTitle, .meterHelp)
                 topic(.roomTitle, .roomHelp)

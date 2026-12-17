@@ -170,3 +170,15 @@
 "amp" = "Válvulas";
 "demo" = "Demo";
 "file" = "Abrir archivo";
+"openMusic" = "Abrir música";
+"filesChoice" = "Una o varias pistas";
+"folderChoice" = "Elegir carpeta";
+"playlistChoice" = "Lista · M3U, M3U8, PLS";
+"playlistFolder" = "Elige la carpeta que contiene la música de la lista.";
+"playQueue" = "Cola";
+"stopQueue" = "Detener y vaciar la cola";
+"emptySongs" = "No se encontraron pistas. Comprueba la carpeta y las rutas.";
+"skippedSongs" = "Pistas omitidas";
+"readingMusic" = "Buscando pistas…";
+"playError" = "No se puede reproducir la pista";
+"localHelp" = "Elige pistas (⌘O), una carpeta con subcarpetas (⇧⌘O) o una lista M3U, M3U8 o PLS con rutas relativas. Pulsa la lista para ver la cola. Mueve la aguja al disco para reproducir o al soporte para pausar. Selecciona el audio del sistema en el menú de fuentes para volver.";

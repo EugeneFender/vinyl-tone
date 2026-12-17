@@ -16,6 +16,7 @@ struct VinylToneApp: App {
         Group {
             Window("Vinyl Tone", id: "main") {
                 StudioView(player: player, media: media, language: $language, skin: $skin, strings: strings)
+                    .onAppear {delegate.player=player}
                     .modifier(UpdateNotices(updates: updates, strings: strings))
                     .environment(\.locale, strings.locale)
                     .preferredColorScheme(skin.palette.scheme)
@@ -36,7 +37,11 @@ struct VinylToneApp: App {
             .windowResizability(.contentSize)
         }
         .commands {
-            CommandGroup(replacing: .newItem) {}
+            CommandGroup(replacing: .newItem) {
+                Button(strings[.filesChoice]) { player.choose(.tracks,strings:strings) }.keyboardShortcut("o")
+                Button(strings[.folderChoice]) { player.choose(.folder,strings:strings) }.keyboardShortcut("o",modifiers:[.command,.shift])
+                Button(strings[.playlistChoice]) { player.choose(.playlist,strings:strings) }
+            }
             CommandGroup(after: .appInfo) {
                 Button(strings[updates.checkingManually ? .updateChecking : .checkForUpdates]) {
                     openWindow(id: "main")
@@ -58,6 +63,8 @@ struct VinylToneApp: App {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    weak var player:Player?
+    func applicationWillTerminate(_ notification:Notification) {player?.flushListening()}
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 }
 
@@ -99,6 +106,7 @@ private struct StudioView: View {
     @StateObject private var turntableAnimation = TurntableAnimation()
     @Environment(\.openWindow) private var openWindow
     private var palette: StudioPalette { skin.palette }
+    private var rotating: Bool { player.local ? player.playing : player.enabled }
     private var tubePower: TubePower {
         TubePower(model: player.settings.tube.model, enabled: player.enabled && player.settings.tube.enabled)
     }
@@ -107,7 +115,7 @@ private struct StudioView: View {
         GeometryReader { geometry in
             if room.presented {
                 ListeningRoom(skin: skin, model: player.settings.tube.model, pressing: pressing,
-                              artwork: media.artwork, spinning: player.enabled, glowing: tubePower.enabled, meter: player.meter, thermals: amplifier.thermals, exit: { room.presented = false })
+                              artwork: artwork, spinning: rotating, glowing: tubePower.enabled, sizeRatio: sizeRatio, turns: player.disc.turns, meter: player.meter, thermals: amplifier.thermals, exit: { room.presented = false })
                     .ignoresSafeArea()
                     .onExitCommand { room.presented = false }
                     .accessibilityLabel(strings[.roomHelp])
@@ -116,34 +124,157 @@ private struct StudioView: View {
             }
         }
         .frame(minWidth: 800, minHeight: 635)
-        .task(id: player.enabled) { await turntableAnimation.update(engaged: player.enabled) }
+        .onChange(of: player.disc.speed, initial: true) { _, _ in
+            turntableAnimation.setSpeed(player.disc.turns)
+        }
+        .task(id: rotating) { await turntableAnimation.update(engaged: rotating) }
         .task { await media.observe() }
+        .sheet(isPresented:$showShelf) {
+            ShelfView(p:player,shelf:player.shelf,pressing:$pressing,t:copy).frame(width:660,height:560)
+        }
+        .sheet(isPresented:$showDisc) {
+            DiscOptions(p:player,t:copy,pressing:pressing,skin:skin,artwork:artwork)
+        }
+        .sheet(isPresented:$showQueue) { queueView }
+        .alert("Vinyl Tone",isPresented:Binding(get:{player.notice != nil},set:{ if !$0 {player.notice = nil} })) {
+            Button("OK") { player.notice = nil }
+        } message: { Text(player.notice ?? "") }
         .onChange(of: tubePower, initial: true) { _, power in amplifier.follow(power) }
         .background(palette.background.ignoresSafeArea())
     }
 
+    @State private var listeningOverride: Bool?
+    private var listenTitle:String { copy("Listen","Плеер","Escuchar","播放") }
+    private var mixTitle:String { copy("Studio","Студия","Estudio","工作室") }
+
+    private func modeSwitch(_ listening:Bool) -> some View {
+        HStack(spacing:16) {
+            ForEach([true,false],id:\.self) { mode in
+                Button {
+                    listeningOverride=mode
+                } label: {
+                    Text(mode ? listenTitle : mixTitle)
+                        .font(.system(size:13,weight:.medium))
+                        .foregroundStyle(mode==listening ? palette.text : palette.secondary)
+                        .padding(.vertical,9)
+                        .overlay(alignment:.bottom) {
+                            if mode==listening { Capsule().fill(palette.accent).frame(height:2) }
+                        }
+                }.buttonStyle(.plain).accessibilityAddTraits(mode==listening ? .isSelected : [])
+            }
+        }.fixedSize()
+    }
+
+    private var listeningTitle:String {
+        if player.local { return player.song }
+        if let title=media.session?.title,!title.isEmpty {return title}
+        return sourceName(player.selection)
+    }
+    private var listeningDetail:String {
+        if let record=player.edition {
+            return [record.artist,record.album].filter{!$0.isEmpty}.joined(separator:"  ·  ")
+        }
+        return mediaDetail
+    }
+
+    private func listenButton(_ command:MediaCommand,_ symbol:String,_ title:String) -> some View {
+        let primary=command == .toggle
+        let unavailable=player.local
+            ? (command == .previous && player.index==0 || command == .next && player.index+1>=player.tracks.count)
+            : media.session?.commandID(for:command)==nil || media.sending
+        return Button {
+            if player.local {player.command(command)}
+            else {Task { await media.control(command) }}
+        } label:{
+            Image(systemName:symbol).font(.system(size:primary ? 20:16,weight:.semibold))
+                .foregroundStyle(primary ? palette.background:palette.text)
+                .frame(width:primary ? 52:36,height:primary ? 52:36)
+                .background(primary ? palette.accent:.clear,in:Circle()).contentShape(Circle())
+        }.buttonStyle(.plain).help(title).accessibilityLabel(title)
+            .disabled(unavailable).opacity(unavailable ? 0.42:1)
+    }
+
+    private var listeningInfo:some View {
+        let playing=player.local ? player.playing : media.session?.playing == true
+        return VStack(alignment:.leading,spacing:18) {
+            if let image=artwork {
+                Image(decorative:image,scale:1).resizable().scaledToFill().frame(width:86,height:86)
+                    .clipShape(RoundedRectangle(cornerRadius:5)).shadow(color:.black.opacity(0.28),radius:10,y:5)
+            }
+            VStack(alignment:.leading,spacing:8) {
+                if let record=player.edition {
+                    Text("\(record.layout.discs) × \(record.layout.kind.rawValue)   /   \(record.layout.inches)″   /   "+Cut.letter(player.sideIndex))
+                        .font(.system(size:11,weight:.semibold,design:.monospaced)).foregroundStyle(palette.accent)
+                } else {
+                    Text(strings[.nowPlaying].uppercased()).tracking(1.7).font(.caption.bold()).foregroundStyle(palette.accent)
+                }
+                Text(listeningTitle).font(.system(size:31,weight:.medium,design:.serif))
+                    .lineLimit(2).minimumScaleFactor(0.72).help(listeningTitle)
+                Text(listeningDetail).font(.system(size:14)).foregroundStyle(palette.secondary).lineLimit(2)
+            }
+            HStack(spacing:16) {
+                listenButton(.previous,"backward.end.fill",strings[.previousTrack])
+                listenButton(.toggle,playing ? "pause.fill":"play.fill",playing ? strings[.pause]:strings[.playPause])
+                listenButton(.next,"forward.end.fill",strings[.nextTrack])
+                if player.local {
+                    Button {showQueue=true} label:{Image(systemName:"list.bullet").font(.title3)}
+                        .buttonStyle(.plain).help(strings[.playQueue])
+                }
+            }
+            if let record=player.edition,record.sides.count>1 {
+                Button {player.flip()} label: {
+                    Label(copy("Next side","Сменить сторону","Cambiar cara","换面")+"   "+player.flipText, systemImage:"arrow.triangle.2.circlepath")
+                }.buttonStyle(.plain).foregroundStyle(palette.accent)
+            }
+            Divider()
+            HStack {
+                Menu {musicChoices} label:{Label(strings[.openMusic],systemImage:"folder")}
+                    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                Spacer()
+                Menu {
+                    ForEach(player.sources){ source in
+                        Button(sourceName(source)){player.select(source)}
+                    }
+                } label:{Label(strings[.source],systemImage:"waveform")}
+                    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+            }.font(.callout).foregroundStyle(palette.secondary)
+            deckControls
+        }.frame(maxWidth:.infinity,alignment:.leading)
+    }
+    private func listeningView(_ size:CGSize) -> some View {
+        HStack(spacing:26) {
+            platter(expanded:false,focus:true)
+            listeningInfo.frame(width:min(368,max(290,size.width*0.35)))
+        }.padding(.horizontal,10)
+    }
+
     private func workspace(_ size: CGSize) -> some View {
         let expanded = size.width >= 1120 && size.height >= 795
+        let listening = listeningOverride ?? !expanded
         return VStack(spacing: 12) {
-            header(expanded: expanded)
+            header(listening)
                 .fixedSize(horizontal: false, vertical: true)
-            if expanded {
+            if listening {
+                listeningView(size).frame(maxHeight:.infinity)
+            } else if expanded {
                 GeometryReader { area in
                     expandedStudio(size: area.size)
                 }
             } else {
-                mediaPanel
+                mediaPanel()
                     .fixedSize(horizontal: false, vertical: true)
                 GeometryReader { area in
                     compactStudio(height: area.size.height)
                 }
             }
-            footer.fixedSize(horizontal: false, vertical: true)
+            if !listening || player.local || player.enabled || footerIcon == "exclamationmark.circle" {
+                footer.fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(.horizontal, expanded ? 32 : 26)
         .padding(.top, 28)
         .padding(.bottom, 12)
-        .frame(maxWidth: expanded ? 1740 : 940)
+        .frame(maxWidth: listening ? 1240 : expanded ? 1740 : 940)
         .frame(maxWidth: .infinity)
         .sheet(isPresented: $equalizer.presented) {
             EqualizerEditor(player: player, presentation: equalizer, skin: skin, strings: strings)
@@ -171,7 +302,7 @@ private struct StudioView: View {
         HStack(alignment: .top, spacing: 16) {
             compactTurntable.frame(width: 342)
             VStack(spacing: 10) {
-                sourcePanel
+                sourcePanel()
                 effectPanel
                 eqPanel(plotHeight: min(108, max(62, height - 372)))
             }
@@ -188,22 +319,14 @@ private struct StudioView: View {
         let tightSpacing = size.height < 715
 
         return HStack(alignment: .top, spacing: 18) {
-            VStack(spacing: 9) {
-                HStack(spacing: 12) {
-                    processingStatus
-                    powerButton
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(palette.panel, in: RoundedRectangle(cornerRadius: 10))
-                .fixedSize(horizontal: false, vertical: true)
-
-                sourcePanel.fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: tightSpacing ? 6 : 9) {
+                sourcePanel(showStatus: true).fixedSize(horizontal: false, vertical: true)
                 platter(expanded: true)
                     .padding(.horizontal, 6)
                     .layoutPriority(-1)
+                deckControls
                 effectPanel.fixedSize(horizontal: false, vertical: true)
-                mediaPanel.fixedSize(horizontal: false, vertical: true)
+                mediaPanel(narrow: true).fixedSize(horizontal: false, vertical: true)
                 StereoMeter(display: player.meter, palette: palette, strings: strings)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
@@ -233,19 +356,22 @@ private struct StudioView: View {
         .frame(height: size.height, alignment: .top)
     }
 
-    private func header(expanded: Bool) -> some View {
-        HStack(spacing: 12) {
+    private func header(_ listening:Bool) -> some View {
+        HStack(spacing: 9) {
             Image(systemName: "opticaldisc.fill")
                 .symbolRenderingMode(.hierarchical)
-                .font(.system(size: 30, weight: .medium))
+                .font(.system(size: 23, weight: .medium))
                 .foregroundStyle(palette.accent)
-                .frame(width: 38, height: 38)
+                .frame(width: 26, height: 32)
                 .accessibilityHidden(true)
-            Text("Vinyl Tone")
-                .font(.system(size: 29, weight: .medium, design: .serif))
+            Text("Vinyl Tone").lineLimit(1).minimumScaleFactor(0.75)
+                .font(.system(size: 22, weight: .medium, design: .serif))
                 .tracking(-0.7)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
+            modeSwitch(listening)
+            Spacer()
+            shelfButton
             HStack(spacing: 4) {
                 Button { room.presented = true } label: { headerIcon("cube") }
                     .buttonStyle(.plain)
@@ -253,26 +379,86 @@ private struct StudioView: View {
                     .help(strings[.roomTitle] + "  ⌘3")
                     .accessibilityLabel(strings[.roomTitle])
                 SkinPicker(selected: $skin, strings: strings)
-                Divider().frame(height: 20)
-                languageMenu
-                Button { openWindow(id: "help") } label: {
-                    headerIcon("questionmark.circle")
-                }
-                .buttonStyle(.plain)
-                .help(strings[.helpTitle])
-                .accessibilityLabel(strings[.help])
-                Button { (NSApp.keyWindow ?? NSApp.mainWindow)?.toggleFullScreen(nil) } label: {
-                    headerIcon("arrow.up.left.and.arrow.down.right")
-                }
-                .buttonStyle(.plain)
-                .help(strings[.toggleFullScreen])
-                .accessibilityLabel(strings[.toggleFullScreen])
+                Menu {
+                    Menu(strings[.languageMenu]) {
+                        ForEach(AppLanguage.allCases) { choice in
+                            Button {language=choice} label: {
+                                if language==choice {Label(choice.title(in:strings),systemImage:"checkmark")}
+                                else {Text(choice.title(in:strings))}
+                            }
+                        }
+                    }
+                    Button(strings[.toggleFullScreen]) {(NSApp.keyWindow ?? NSApp.mainWindow)?.toggleFullScreen(nil)}
+                    Button(strings[.audioAccess]) {player.openAudioPrivacy()}
+                    Button(strings[.helpTitle]) {openWindow(id:"help")}
+                } label:{headerIcon("ellipsis.circle")}
+                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                .accessibilityLabel(copy("More","Ещё","Más","更多"))
             }
-            .padding(.horizontal, 5)
-            .background(palette.inset.opacity(0.75), in: RoundedRectangle(cornerRadius: 11))
-            .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(palette.border))
-            if !expanded { powerButton }
+            .foregroundStyle(palette.secondary)
+            powerButton
         }
+    }
+
+    private var shelfButton: some View {
+        Button { showShelf = true } label: {
+            Label(copy.shelf, systemImage: "books.vertical.fill").fixedSize()
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(palette.accent)
+                .padding(.horizontal, 6)
+                .frame(height: 36)
+
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .keyboardShortcut("l", modifiers: .command)
+        .help(copy.shelf + "  ⌘L")
+    }
+
+    private var deckControls: some View {
+        HStack(spacing: 3) {
+            Text("RPM")
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(palette.secondary)
+                .padding(.horizontal, 5)
+            ForEach(DiscSetup.speeds.indices, id: \.self) { i in
+                let active = player.disc.speed == i
+                Button { player.disc.speed = i } label: {
+                    Text(DiscSetup.speeds[i])
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .foregroundStyle(active ? palette.background : palette.secondary)
+                        .frame(width: 32, height: 25)
+                        .background(active ? palette.accent : .clear, in: RoundedRectangle(cornerRadius: 6))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(DiscSetup.speeds[i] + " RPM")
+                .accessibilityAddTraits(active ? .isSelected : [])
+            }
+            Spacer(minLength: 1)
+            Divider().frame(height: 16)
+            Button { showDisc = true } label: {
+                HStack(spacing: 4) {
+                    Text(player.disc.pickup == 1 ? "MM" : player.disc.pickup == 2 ? "MC" : "—")
+                    Text(copy("Wear","Износ","Desgaste","磨损"))
+                        .foregroundStyle(palette.secondary).font(.system(size: 10))
+                    Text(player.disc.wear,format:.percent.precision(.fractionLength(0)))
+                        .monospacedDigit().foregroundStyle(palette.secondary)
+                    Image(systemName: "slider.horizontal.3").foregroundStyle(palette.accent)
+                }
+                .font(.system(size: 12, weight: .semibold))
+                .lineLimit(1).minimumScaleFactor(0.8)
+                .frame(minWidth: 110, minHeight: 26)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(copy("Cartridge and wear","Звукосниматель и износ","Cápsula y desgaste","唱头和磨损") + "  ⌘D")
+            .keyboardShortcut("d", modifiers: .command)
+        }
+        .padding(4)
+        .background(palette.inset, in: RoundedRectangle(cornerRadius: 9))
+        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(palette.border))
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var powerButton: some View {
@@ -280,33 +466,11 @@ private struct StudioView: View {
         .help(player.enabled ? strings[.disableProcessing] : strings[.enableProcessing])
     }
 
-    private var languageMenu: some View {
-        Menu {
-            ForEach(AppLanguage.allCases) { choice in
-                Button { language = choice } label: {
-                    if language == choice {
-                        Label(choice.title(in: strings), systemImage: "checkmark")
-                    } else {
-                        Text(choice.title(in: strings))
-                    }
-                }
-            }
-        } label: {
-            headerIcon("globe")
-        }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .help(strings[.languageMenu])
-        .accessibilityLabel(strings[.languageMenu])
-        .accessibilityValue(language.title(in: strings))
-    }
-
     private func headerIcon(_ symbol: String) -> some View {
         Image(systemName: symbol)
             .font(.system(size: 15, weight: .medium))
-            .foregroundStyle(palette.accent)
-            .frame(width: 36, height: 36)
+            .foregroundStyle(palette.secondary)
+            .frame(width: 30, height: 36)
             .contentShape(Rectangle())
     }
 
@@ -316,11 +480,12 @@ private struct StudioView: View {
     }
 
     private var compactTurntable: some View {
-        VStack(alignment: .leading, spacing: 11) {
+        VStack(alignment: .leading, spacing: 6) {
             processingStatus
             platter(expanded: false)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
+            deckControls
             AmplifierStrip(settings: $player.settings.tube, presentation: amplifier, skin: skin, strings: strings) {
                 amplifier.presented = true
             }
@@ -350,18 +515,26 @@ private struct StudioView: View {
         }
     }
 
-    private func platter(expanded: Bool) -> some View {
-        GeometryReader { geometry in
-            let scale = min(geometry.size.width / 305, geometry.size.height / 286, expanded ? 1.8 : 1)
+    private var sizeRatio:Double { Double(player.edition?.layout.inches ?? 12)/12 }
+    private func platter(expanded: Bool,focus:Bool=false) -> some View {
+        let position: (() -> Double)? = player.local ? { player.stylus() } : nil
+        let cue: ((Double)->Void)? = player.local ? { player.cueSide($0) } : nil
+        return GeometryReader { geometry in
+            let scale = min(geometry.size.width / 305, geometry.size.height / 286, focus ? 2.5 : expanded ? 1.8 : 1)
             ZStack {
                 Circle()
                     .fill(palette.accent.opacity(player.state == .active ? 0.16 : 0.09))
                     .frame(width: 223, height: 223)
                     .blur(radius: 34)
-                TurntableView(engaged: player.enabled, skin: skin, record: RecordView(skin: skin, artwork: media.artwork, pressing: pressing),
+                TurntableView(engaged: rotating, skin: skin, record: RecordView(skin: skin, artwork: artwork, pressing: pressing),
                               strings: strings, animation: turntableAnimation, showsDeck: expanded || skin != .studio,
                               changePressing: { pressing = $0 },
-                              setPower: { if $0 != player.enabled { player.toggle() } })
+                              setPower: { engage in
+                                  if player.local {
+                                      if engage != player.playing { player.command(.toggle) }
+                                  } else if engage != player.enabled { player.toggle() }
+                              }, playback:position,
+                              placeNeedle:cue, sizeRatio:sizeRatio)
             }
             .scaleEffect(scale)
             .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
@@ -369,22 +542,30 @@ private struct StudioView: View {
         .accessibilityHidden(true)
     }
 
-    private var sourcePanel: some View {
+    private func sourcePanel(showStatus: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 9) {
-            section(strings[.source], symbol: "waveform")
+            HStack {
+                section(strings[.source], symbol: "waveform")
+                if showStatus {
+                    Spacer()
+                    processingStatus.fixedSize()
+                }
+            }
             Menu {
+                Menu(strings[.openMusic]) { musicChoices }
+                Divider()
                 ForEach(player.sources) { source in
                     Button { player.select(source) } label: {
-                        if source.id == player.selection.id { Label(sourceName(source), systemImage: "checkmark") }
+                        if !player.local && source.id == player.selection.id { Label(sourceName(source), systemImage: "checkmark") }
                         else { Text(sourceName(source)) }
                     }
                 }
             } label: {
                 HStack(spacing: 9) {
-                    Image(systemName: player.selection == .system ? "speaker.wave.2" : "macwindow")
+                    Image(systemName: player.local ? "music.note" : player.selection == .system ? "speaker.wave.2" : "macwindow")
                         .font(.system(size: 13))
                         .foregroundStyle(palette.accent)
-                    Text(sourceName(player.selection))
+                    Text(player.local ? player.song : sourceName(player.selection))
                         .font(.system(size: 13, weight: .medium))
                         .lineLimit(1)
                     Spacer()
@@ -401,7 +582,7 @@ private struct StudioView: View {
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .accessibilityLabel(strings[.audioSource])
-            .accessibilityValue(sourceName(player.selection))
+            .accessibilityValue(player.local ? player.song : sourceName(player.selection))
         }
         .padding(14)
         .modifier(Panel(palette: palette))
@@ -501,9 +682,57 @@ private struct StudioView: View {
         }
     }
 
-    private var mediaPanel: some View {
+    @State private var showShelf = false
+    @State private var showDisc = false
+    private var copy:Copy { Copy(language:language) }
+    @State private var showQueue = false
+    private var artwork:CGImage? { player.local ? player.cover : media.artwork }
+    @ViewBuilder private var musicChoices:some View {
+        Button(copy.shelf) { showShelf = true }
+        if player.local {
+            Button(DiscSetup.speeds[player.disc.speed]+" RPM · MM / MC") {showDisc=true}
+            if let record=player.edition, record.sides.count > 1 {
+                Button(copy("Flip record","Перевернуть пластинку","Girar disco","翻面")) {player.flip()}
+            }
+        }
+        Divider()
+        Button(strings[.filesChoice]) { player.choose(.tracks,strings:strings) }
+        Button(strings[.folderChoice]) { player.choose(.folder,strings:strings) }
+        Button(strings[.playlistChoice]) { player.choose(.playlist,strings:strings) }
+        if player.local {
+            Divider()
+            Button(strings[.playQueue]) { showQueue = true }
+            Button(strings[.stopQueue]) { player.stopFiles() }
+        }
+    }
+    private var queueView:some View {
+        VStack(alignment:.leading) {
+            Text(strings[.playQueue]).font(.headline)
+            List(player.tracks.indices,id:\.self) { i in
+                Button {
+                    player.chooseTrack(i)
+                    showQueue = false
+                } label: {
+                    HStack {
+                        Text(String(i+1)).monospacedDigit()
+                        Text(player.tracks[i].lastPathComponent).lineLimit(1)
+                        Spacer()
+                        if i == player.index { Image(systemName:"waveform") }
+                    }.contentShape(Rectangle())
+                }.buttonStyle(.plain)
+            }
+            HStack {
+                Button(strings[.stopQueue]) { showQueue = false; player.stopFiles() }
+                Spacer()
+                Button(strings[.eqDone]) { showQueue = false }.keyboardShortcut(.cancelAction)
+            }
+        }.padding(18).frame(width:460,height:390)
+    }
+
+    private func mediaPanel(narrow: Bool = false) -> some View {
         let session = media.session
-        let title = session?.title ?? ""
+        let title = player.local ? player.song : (session?.title ?? "")
+        let playing = player.local ? player.playing : session?.playing == true
         return HStack(spacing: 13) {
             mediaThumbnail
             VStack(alignment: .leading, spacing: 3) {
@@ -520,7 +749,27 @@ private struct StudioView: View {
             }
             .accessibilityElement(children: .combine)
             Spacer(minLength: 10)
-            if let source = media.sourceName {
+            Menu { musicChoices } label: {
+                if player.local || narrow { Image(systemName:"folder.badge.plus") }
+                else { Label(strings[.openMusic], systemImage:"folder.badge.plus").font(.caption) }
+            }
+                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                .help(strings[.openMusic]).accessibilityLabel(strings[.openMusic])
+            if player.local {
+                if let record = player.edition, record.sides.count > 1 {
+                    Button { player.flip() } label: {
+                        Label(player.flipText, systemImage: "arrow.triangle.2.circlepath")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(palette.accent)
+                            .padding(.horizontal, 7).frame(height: 26)
+                            .background(palette.accent.opacity(0.12), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .help(copy("Flip record","Перевернуть пластинку","Girar disco","翻面"))
+                }
+                Button { showQueue = true } label: { Image(systemName:"list.bullet") }
+                    .buttonStyle(.plain).help(strings[.playQueue]).accessibilityLabel(strings[.playQueue])
+            } else if !narrow, let source = media.sourceName {
                 Text(source)
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(palette.secondary)
@@ -529,11 +778,11 @@ private struct StudioView: View {
             }
             HStack(spacing: 5) {
                 transport(.previous, symbol: "backward.end.fill", label: strings[.previousTrack])
-                transport(.toggle, symbol: session?.playing == true ? "pause.fill" : "play.fill",
-                          label: session?.playing == true ? strings[.pause] : strings[.playPause])
+                transport(.toggle, symbol: playing ? "pause.fill" : "play.fill",
+                          label: playing ? strings[.pause] : strings[.playPause])
                 transport(.next, symbol: "forward.end.fill", label: strings[.nextTrack])
             }
-            .disabled(media.sending)
+            .disabled(!player.local && media.sending)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
@@ -544,7 +793,7 @@ private struct StudioView: View {
         let shape = RoundedRectangle(cornerRadius: 8)
         return ZStack {
             shape.fill(palette.accent.opacity(0.09))
-            if let artwork = media.artwork {
+            if let artwork = artwork {
                 Image(decorative: artwork, scale: 1)
                     .resizable()
                     .scaledToFill()
@@ -554,12 +803,14 @@ private struct StudioView: View {
                     .foregroundStyle(palette.accent)
             }
         }
-        .frame(width: 38, height: 38)
+        .frame(width: 26, height: 32)
         .clipShape(shape)
         .accessibilityHidden(true)
     }
 
     private var mediaDetail: String {
+        if player.scanning { return strings[.readingMusic] }
+        if player.local { return strings[.playQueue]+" · "+String(player.index+1)+" / "+String(player.tracks.count) }
         if media.commandFailed { return strings[.mediaCommandFailed] }
         switch media.status {
         case .connecting: return strings[.mediaConnecting]
@@ -574,16 +825,20 @@ private struct StudioView: View {
     }
 
     private func transport(_ command: MediaCommand, symbol: String, label: String) -> some View {
-        Button {
-            Task { await media.control(command) }
+        let unavailable = player.local
+            ? ((command == .previous && player.index == 0) || (command == .next && player.index+1 >= player.tracks.count))
+            : media.session?.commandID(for: command) == nil
+        return Button {
+            if player.local { player.command(command) }
+            else { Task { await media.control(command) } }
         } label: {
             Image(systemName: symbol)
                 .font(.system(size: 12, weight: .semibold))
                 .frame(width: skin == .chrome ? 38 : 34, height: 29)
         }
         .buttonStyle(DeckKeyStyle(skin: skin, active: command == .toggle, prominent: command == .toggle))
-        .disabled(media.session?.commandID(for: command) == nil)
-        .opacity(media.session?.commandID(for: command) == nil ? 0.45 : 1)
+        .disabled(unavailable)
+        .opacity(unavailable ? 0.45 : 1)
         .help(label)
         .accessibilityLabel(label)
     }
@@ -600,11 +855,11 @@ private struct StudioView: View {
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 10)
-            Button(strings[.audioAccess]) { player.openAudioPrivacy() }
+            Button(strings[player.local ? .stopQueue : .audioAccess]) { if player.local { player.stopFiles() } else { player.openAudioPrivacy() } }
                 .font(.system(size: 11, weight: .medium))
                 .buttonStyle(.plain)
                 .foregroundStyle(palette.accent)
-                .help(strings[.audioAccessHelp])
+                .help(strings[player.local ? .stopQueue : .audioAccessHelp])
         }
         .padding(.horizontal, 4)
         .frame(minHeight: 22)
@@ -617,7 +872,8 @@ private struct StudioView: View {
     }
 
     private var footerText: String {
-        switch player.state {
+        if player.local { return strings[player.enabled ? .processingOn : .processingOff] }
+        return switch player.state {
         case .off: strings[.firstAccess]
         case .connecting: strings[.connectingOutput]
         case .waiting: strings[.openAndPlay]
