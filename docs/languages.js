@@ -1,4 +1,9 @@
 const english = {
+  guideTitle: "Video guide",
+  guideBody: "Build your first record shelf on Mac. Hear the same passage with different vinyl settings, EQ curves and five tube amps.",
+  guideLanguage: "English audio and captions",
+  guideLink: "Watch on YouTube ↗",
+  guidePlay: "Play the Vinyl Tone video guide",
   player: "Player",
   studio: "Studio",
   macDownload: "Download for Mac",
@@ -83,6 +88,11 @@ const english = {
 };
 
 const spanish = {
+  guideTitle: "Videoguía",
+  guideBody: "Crea tu primera colección en Mac y escucha el mismo fragmento con distintos ajustes de vinilo, ecualización y cinco amplificadores de válvulas.",
+  guideLanguage: "Audio y subtítulos en inglés",
+  guideLink: "Ver en YouTube ↗",
+  guidePlay: "Reproducir la videoguía de Vinyl Tone",
   player: "Reproductor",
   studio: "Estudio",
   macDownload: "Descargar para Mac",
@@ -167,6 +177,11 @@ const spanish = {
 };
 
 const simplifiedChinese = {
+  guideTitle: "视频指南",
+  guideBody: "在 Mac 上建立自己的唱片收藏。用同一段音乐试听不同的黑胶效果、均衡器设置和五款电子管放大器。",
+  guideLanguage: "英语配音和英文字幕",
+  guideLink: "在 YouTube 上观看 ↗",
+  guidePlay: "播放 Vinyl Tone 视频指南",
   player: "播放器",
   studio: "工作室",
   macDownload: "下载 Mac 版",
