@@ -542,23 +542,67 @@ class MainActivity : Activity() {
             start()
         }
     }
+    private var readingShelf=false
     private fun shelf(){
-        val records=Records.list(this)
+        if(readingShelf)return
+        readingShelf=true
+        Thread({
+            val entries=Records.list(applicationContext).map { ShelfEntry.read(applicationContext,it) }
+            main.post {
+                readingShelf=false
+                if(!isFinishing && !isDestroyed)showShelf(entries)
+            }
+        },"VinylShelf").start()
+    }
+
+    private fun arrangeShelf(entries:List<ShelfEntry>){
+        val groups=listOf("shelfNone","shelfArtist","shelfYear","shelfDecade","shelfType")
+        val sorts=listOf("shelfAlbum","shelfArtist","shelfYear","shelfType","shelfPlays","shelfWear")
+        val box=LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL
+            val pad=(20*resources.displayMetrics.density).toInt()
+            setPadding(pad,pad,pad,0)
+        }
+        fun field(name:String,keys:List<String>):Spinner{
+            val spinner=Spinner(this).apply{
+                id=View.generateViewId()
+                adapter=ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,keys.map{t(it)})
+                setSelection(keys.indexOf(prefs.getString(name,keys.first())).coerceAtLeast(0))
+            }
+            box.addView(TextView(this).apply{text=t(name);labelFor=spinner.id})
+            box.addView(spinner)
+            return spinner
+        }
+        val group=field("shelfGroup",groups)
+        val sort=field("shelfSort",sorts)
+        val reverse=CheckBox(this).apply{text=t("shelfReverse");isChecked=prefs.getBoolean("shelfReverse",false)}
+        box.addView(reverse)
+        android.app.AlertDialog.Builder(this).setTitle(t("shelfArrange")).setView(ScrollView(this).apply{addView(box)})
+            .setNegativeButton(t("cancel"),null).setPositiveButton("OK"){_,_->
+                prefs.edit().putString("shelfGroup",groups[group.selectedItemPosition])
+                    .putString("shelfSort",sorts[sort.selectedItemPosition]).putBoolean("shelfReverse",reverse.isChecked).apply()
+            }.setOnDismissListener{if(!isDestroyed && !isFinishing)showShelf(entries)}.show()
+    }
+
+    private fun showShelf(entries:List<ShelfEntry>){
+        val group=prefs.getString("shelfGroup",null) ?: "shelfNone"
+        val order=prefs.getString("shelfSort",null) ?: "shelfAlbum"
+        val reverse=prefs.getBoolean("shelfReverse",false)
         val queue=LocalAudio.queue
         val action=if(queue.isEmpty()) t("openMusic") else t("addRecord")
-        val rows=listOf(action,t("importShelf"))+records.map{r->
-            val p=getSharedPreferences(r.dir.name,0)
-            val count=(r.cut.sides.size+1)/2
-            val wear=(0 until count).map{p.getFloat("wear."+it,p.getFloat("wear",0f))}.average()
-            r.title+" · "+count+" × "+r.cut.size+"″ "+r.cut.kind+"\n"+t("plays")+" "+p.getInt("plays",0)+"   ·   "+t("wear")+" "+(wear*100).roundToInt()+"%"
-        }
+        val (rows,records)=ShelfEntry.rows(entries,group,order,reverse,action,::t)
         val adapter=object:ArrayAdapter<String>(this,android.R.layout.simple_list_item_1,rows){
+            override fun areAllItemsEnabled()=false
+            override fun isEnabled(position:Int)=position<2 || records.containsKey(position)
             override fun getView(position:Int,reuse:View?,parent:ViewGroup):View{
                 val label=super.getView(position,reuse,parent) as TextView
                 label.isSingleLine=false
                 label.setPadding(30,20,30,20)
                 label.compoundDrawablePadding=20
-                val cover=records.getOrNull(position-2)?.let{java.io.File(it.dir,"cover")}
+                val header=!isEnabled(position)
+                label.setTypeface(null,if(header) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+                label.textSize=if(header)14f else 16f
+                val cover=records[position]?.let{java.io.File(it.dir,"cover")}
                 val drawable=if(cover?.isFile==true){
                     val opts=BitmapFactory.Options().apply{inJustDecodeBounds=true}
                     BitmapFactory.decodeFile(cover.path,opts)
@@ -572,7 +616,7 @@ class MainActivity : Activity() {
                 return label
             }
         }
-        android.app.AlertDialog.Builder(this).setTitle(t("shelf")).setAdapter(adapter){_,i->
+        android.app.AlertDialog.Builder(this).setTitle(t("shelf")).setNeutralButton(t("shelfArrange")){_,_->arrangeShelf(entries)}.setAdapter(adapter){_,i->
             if(i==1){
                 startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE),17)
                 return@setAdapter
@@ -594,7 +638,7 @@ class MainActivity : Activity() {
                     },"VinylImport").start()
                   }.show()
             } else {
-                val r=records[i-2]
+                val r=records[i] ?: return@setAdapter
                 val indices=r.cut.sides.indices.filter{r.cut.sides[it].isNotEmpty()}
                 val sides=indices.map{(it/2+1).toString()+" · "+('A'+it)+" · "+r.tracks[r.cut.sides[it].first()].name}
                 choose(r.title,sides+t("history")+t("edTitle")+t("deleteRecord"),-1){ n->

@@ -4,6 +4,20 @@ object Words {
     var lang=0
     val languages=listOf("Русский","English","Español","简体中文")
     private val text=mapOf(
+        "shelfGroup" to listOf("Группировка", "Group by", "Agrupar por", "分组"),
+        "shelfSort" to listOf("Сортировка", "Sort by", "Ordenar por", "排序"),
+        "shelfNone" to listOf("Без группировки", "None", "Sin agrupar", "不分组"),
+        "shelfArtist" to listOf("Исполнитель", "Artist", "Artista", "艺人"),
+        "shelfAlbum" to listOf("Альбом", "Album", "Álbum", "专辑"),
+        "shelfYear" to listOf("Год", "Year", "Año", "年份"),
+        "shelfDecade" to listOf("Десятилетие", "Decade", "Década", "年代"),
+        "shelfType" to listOf("Тип релиза", "Release type", "Tipo de lanzamiento", "发行类型"),
+        "shelfPlays" to listOf("Прослушивания", "Plays", "Reproducciones", "播放次数"),
+        "shelfWear" to listOf("Износ", "Wear", "Desgaste", "磨损"),
+        "shelfReverse" to listOf("По убыванию", "Descending", "Descendente", "降序"),
+        "shelfUnknown" to listOf("Не указано", "Unknown", "Sin datos", "未知"),
+        "shelfArrange" to listOf("Упорядочить", "Organize", "Organizar", "排列"),
+
         "edTitle" to listOf("Издание","Edition","Edición","版本"),
         "edArtist" to listOf("Исполнитель","Artist","Artista","艺人"),
         "edAlbum" to listOf("Альбом","Album","Álbum","专辑"),
