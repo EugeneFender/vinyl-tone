@@ -12,7 +12,7 @@
   <link rel="canonical" href="https://eugenefender.github.io/vinyl-tone/">
   <link rel="icon" href="assets/icon.png" type="image/png">
   <link rel="stylesheet" href="style.css?v=23">
-  <script src="site.js?v=26" type="module"></script>
+  <script src="site.js?v=27" type="module"></script>
   <title>Vinyl Tone для macOS, Linux, Android и iOS</title>
 </head>
 <body>
@@ -68,10 +68,10 @@
         <h1 id="headline">Vinyl Tone</h1>
         <p class="intro" data-i18n="intro">Слушайте альбомы как на виниле.</p>
         <div class="actions">
-          <a class="primary" data-download href="https://github.com/EugeneFender/vinyl-tone/releases/download/v2.12.1/VinylTone-2.12.1.dmg"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span data-i18n="macDownload">Скачать для Mac</span></a>
+          <a class="primary" data-download href="https://github.com/EugeneFender/vinyl-tone/releases/download/v2.13.0/VinylTone-2.13.0.dmg"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span data-i18n="macDownload">Скачать для Mac</span></a>
           <a class="secondary" href="#homebrew">Homebrew</a>
         </div>
-        <p class="note">macOS 14.2+ · Apple silicon / Intel · <span data-version>v2.12.1</span></p>
+        <p class="note">macOS 14.2+ · Apple silicon / Intel · <span data-version>v2.13.0</span></p>
         <div class="other"><a href="#linux">Linux</a><a href="#ios">iPhone / iPad</a><a href="#android">Android</a></div>
       </div>
     </section>
@@ -92,7 +92,7 @@
     <section id="collection" class="feature" aria-labelledby="collection-title">
       <div class="copy">
         <h2 id="collection-title" data-i18n="shelfTitle">Коллекция</h2>
-        <p data-i18n="shelfBody">Добавьте папку с дискографией. Плеер разделит её на альбомы, подберёт размер и скорость пластинок и распределит треки по сторонам.</p>
+        <p data-i18n="shelfBody">Добавьте папку с дискографией. Плеер разделит её на альбомы, подберёт размер и скорость пластинок и распределит треки по сторонам. Соберите альбомы каждого исполнителя по годам или сгруппируйте коллекцию по десятилетиям и типам релизов.</p>
         <p data-i18n="deckHandling">Последняя пластинка из коллекции остаётся на проигрывателе. После перезапуска она ждёт на паузе. При переходе с A на B пластинка переворачивается, с B на C — сменяется. Чтобы снять её, смахните вверх на телефоне или планшете, нажмите ⌘E на Mac или Ctrl+E в Linux.</p>
         <p data-i18n="shelfHistory">Для каждого альбома видны число прослушиваний и средний износ. За полное прослушивание пластинки износ растёт на один процентный пункт. После очистки история сохраняется.</p>
       </div>
@@ -163,9 +163,9 @@
       </div>
       <section id="mac" class="platform">
         <div><h3>macOS</h3>
-          <p class="note">14.2+ · Apple silicon / Intel · <span data-version>v2.12.1</span></p>
+          <p class="note">14.2+ · Apple silicon / Intel · <span data-version>v2.13.0</span></p>
         <p class="release-summary" data-i18n="macFeatures">Обработайте звук отдельного приложения или всей системы. В плеере можно импортировать альбомы из папок, с WebDAV и Jellyfin, найти издание в MusicBrainz и вручную разметить стороны пластинки.</p>
-          <a class="primary" data-download href="https://github.com/EugeneFender/vinyl-tone/releases/download/v2.12.1/VinylTone-2.12.1.dmg" data-i18n="download">Скачать DMG</a>
+          <a class="primary" data-download href="https://github.com/EugeneFender/vinyl-tone/releases/download/v2.13.0/VinylTone-2.13.0.dmg" data-i18n="download">Скачать DMG</a>
         </div>
       <div class="section-body">
         <div id="homebrew">
@@ -192,7 +192,7 @@
           <li data-i18n="installStep2">Выберите системный звук или отдельное запущенное приложение.</li>
           <li data-i18n="installStep3">Нажмите «Вкл» и разрешите запись системного звука. Нажимайте ⌘P для сравнения с оригиналом.</li>
         </ol>
-        <p class="note" data-i18n="signing">У версии 2.12.1 локальная подпись. macOS может заблокировать первый запуск.</p>
+        <p class="note" data-i18n="signing">У версии 2.13.0 локальная подпись. macOS может заблокировать первый запуск.</p>
         <p class="note" data-i18n="intelNote">Сборка включает версию для Intel. Обработка звука на Intel Mac пока не проверена.</p>
       </div>
     </section>
@@ -200,7 +200,7 @@
     <section class="platform" id="linux" aria-labelledby="linux-title">
       <div>
         <h2 id="linux-title">Linux</h2>
-        <p class="note">x86-64 · v0.7.1 · <span data-i18n="preview">Предварительная версия</span></p>
+        <p class="note">x86-64 · v0.8.0 · <span data-i18n="preview">Предварительная версия</span></p>
         <p class="release-summary" data-i18n="linuxFeatures">Через PipeWire можно обработать звук одного приложения или всей системы. GTK и Qt используют общую коллекцию и историю прослушиваний. Музыка остаётся в исходных папках.</p>
         <video class="linux-demo" controls playsinline preload="none" width="1280" height="720"
           poster="assets/linux-studio.png" src="assets/linux-studio.mp4"
@@ -209,23 +209,23 @@
       </div>
       <div class="section-body linux-install">
         <div class="linux-files" role="group" aria-label="Пакеты для Linux" data-i18n-aria-label="linuxPackages">
-          <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.7.1/vinyl-tone_0.7.1_amd64.deb">DEB</a>
-          <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.7.1/vinyl-tone-0.7.1-1.x86_64.rpm">RPM</a>
-          <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.7.1/VinylTone-0.7.1-x86_64.AppImage">AppImage</a>
+          <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.8.0/vinyl-tone_0.8.0_amd64.deb">DEB</a>
+          <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.8.0/vinyl-tone-0.8.0-1.x86_64.rpm">RPM</a>
+          <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.8.0/VinylTone-0.8.0-x86_64.AppImage">AppImage</a>
         </div>
         <p data-i18n="linuxSetup">Для Debian и Ubuntu выберите DEB, для Fedora — RPM. Чтобы запустить AppImage без установки, разрешите выполнение файла.</p>
         <p data-i18n="linuxAudio">В поле «Источник» выберите «Системный звук» или приложение, в котором уже играет музыка. Укажите колонки или наушники и нажмите «Вкл». При выключении Vinyl Tone вернёт подключённые им приложения на прежние выходы.</p>
         <p data-i18n="linuxMusic">Чтобы слушать локальную музыку, нажмите «Открыть музыку» и выберите треки, папку с подпапками или плейлист M3U, M3U8 или PLS.</p>
         <p class="note" data-i18n="linuxUI">В KDE Plasma и LXQt приложение предпочитает Qt, в GNOME, Cinnamon, Xfce и MATE — GTK. Настройки звука общие.</p>
         <p class="note">glibc 2.36+ · PipeWire 0.3.65+ · WirePlumber · pipewire-pulse · pactl · paplay · Cairo · GdkPixbuf</p>
-        <p class="note"><a href="https://github.com/EugeneFender/vinyl-tone/releases/tag/linux-v0.7.1">Linux 0.7.1</a> · <a href="https://github.com/EugeneFender/vinyl-tone/blob/linux-v0.7.1/linux/README.md">README</a> · <a href="https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.7.1/SHA256SUMS">SHA-256</a></p>
+        <p class="note"><a href="https://github.com/EugeneFender/vinyl-tone/releases/tag/linux-v0.8.0">Linux 0.8.0</a> · <a href="https://github.com/EugeneFender/vinyl-tone/blob/linux-v0.8.0/linux/README.md">README</a> · <a href="https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.8.0/SHA256SUMS">SHA-256</a></p>
       </div>
     </section>
 
     <section class="platform" id="android" aria-labelledby="android-title">
-      <div><h2 id="android-title">Android</h2><p class="note">10+ · v0.11.1 · <span data-i18n="preview">Предварительная версия</span></p>
+      <div><h2 id="android-title">Android</h2><p class="note">10+ · v0.12.0 · <span data-i18n="preview">Предварительная версия</span></p>
         <p class="release-summary" data-i18n="androidFeatures">Добавьте папку с альбомами или сохраните очередь как пластинку. Найдите издание в MusicBrainz или вручную настройте стороны, диаметр и скорость.</p>
-        <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.11.1/VinylTone-Android-0.11.1.apk" data-i18n="androidDownload">Скачать APK</a></div>
+        <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.12.0/VinylTone-Android-0.12.0.apk" data-i18n="androidDownload">Скачать APK</a></div>
       <div class="section-body">
         <dl class="specs">
           <div>
@@ -238,14 +238,14 @@
           </div>
         </dl>
         <p class="note" data-i18n="androidGuide">Откройте APK на устройстве с ARM64 или x86-64 и подтвердите установку.</p>
-        <p><a href="https://github.com/EugeneFender/vinyl-tone/releases/tag/android-v0.11.1" data-i18n="androidBuild">Исходники и контрольные суммы</a></p>
+        <p><a href="https://github.com/EugeneFender/vinyl-tone/releases/tag/android-v0.12.0" data-i18n="androidBuild">Исходники и контрольные суммы</a></p>
       </div>
     </section>
 
     <section class="platform" id="ios" aria-labelledby="ios-title">
       <div>
         <h2 id="ios-title">iPhone · iPad</h2>
-        <p class="note">v0.7.1 · <span data-i18n="iosVersion">iOS и iPadOS 17+ · В разработке</span></p>
+        <p class="note">v0.8.0 · <span data-i18n="iosVersion">iOS и iPadOS 17+ · В разработке</span></p>
         <p class="release-summary" data-i18n="iosFeatures">Импортируйте альбомы из приложения «Файлы», с WebDAV или Jellyfin. Найдите издание в MusicBrainz или настройте стороны вручную. Для обработки звука в музыкальных приложениях в комплект входит плагин AUv3.</p>
       </div>
       <div class="section-body ios-preview">
@@ -255,7 +255,7 @@
           <h3>AUv3</h3>
           <p class="steps" data-i18n="iosEffect">В музыкальном приложении с поддержкой Audio Unit добавьте Vinyl Tone на стереодорожку. Эффект действует только на эту дорожку. Системный звук и другие плееры на iOS остаются без изменений.</p>
           <p class="note" data-i18n="iosBuild">Для установки нужен Mac с Xcode. Проигрыватель и плагин собираются вместе.</p>
-          <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/releases/download/ios-v0.7.1/VinylTone-iOS-0.7.1.zip" data-i18n="mobileSource">Исходный код</a> <a href="https://github.com/EugeneFender/vinyl-tone/tree/feature/ios-player/ios" data-i18n="iosProject">Проект и установка</a>
+          <a class="primary" href="https://github.com/EugeneFender/vinyl-tone/releases/download/ios-v0.8.0/VinylTone-iOS-0.8.0.zip" data-i18n="mobileSource">Исходный код</a> <a href="https://github.com/EugeneFender/vinyl-tone/tree/feature/ios-player/ios" data-i18n="iosProject">Проект и установка</a>
         </div>
         <a href="assets/ios-preview.png">
           <img src="assets/ios-preview.png" width="358" height="780" loading="lazy" alt="Тестовая версия для iPhone с переключателем «Выкл / Вкл»" data-i18n-alt="iosAlt">
