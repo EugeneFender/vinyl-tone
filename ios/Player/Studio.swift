@@ -390,7 +390,9 @@ private extension Studio {
 
     var queueTitle:String { s[.playQueue] }
     var instructions:String {
-        local("Choose tracks, a folder or a local playlist. On applies the effect. Off restores the original sound without pausing. Tap the record to change its finish, hold to choose one. Drag the cartridge to play or pause. In 3D, drag to orbit, pinch to zoom and double-tap to exit.",
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+        let heading = version.map { "Vinyl Tone v" + $0 + "\n\n" } ?? ""
+        return heading + local("Choose tracks, a folder or a local playlist. On applies the effect. Off restores the original sound without pausing. Tap the record to change its finish, hold to choose one. Drag the cartridge to play or pause. In 3D, drag to orbit, pinch to zoom and double-tap to exit.",
               "Выберите треки, папку или локальный плейлист. «Вкл» включает обработку, «Выкл» возвращает исходный звук без паузы. Коснитесь диска для смены цвета или удерживайте для выбора. Перетащите иглу для запуска или паузы. В 3D поворачивайте сцену пальцем, меняйте масштаб двумя, дважды коснитесь экрана для выхода.",
               "Elige pistas, una carpeta o una lista local. Encendido aplica el efecto. Apagado recupera el sonido original sin pausar. Toca el disco para cambiar el color o mantén pulsado para elegir. Arrastra la aguja para reproducir o pausar. En 3D arrastra para girar, pellizca para ampliar y toca dos veces para salir.",
               "选择歌曲、文件夹或本地播放列表。“开”启用音效，“关”恢复原声且不中断播放。轻触唱片换色，长按选择款式。拖动唱针播放或暂停。在 3D 中拖动旋转、双指缩放，双击退出。")
