@@ -227,7 +227,7 @@ class Studio : public QWidget {
             bars[i]->setValue(std::max(db+60,bars[i]->value()-2));
         }
         if(pressing->currentIndex()!=visual.disc)pressing->setCurrentIndex(visual.disc);
-        bool sweeping=visual.brush>=0;
+        bool sweeping=visual.brush>=0 || visual.exchange<1;
         double before=visual.arm;
         auto prior=visual.art;
         if(visual.tick(std::min(.1,elapsed.restart()/1000.),state==2,power->on,amp->on,std::max(levels[2],levels[3]))){
@@ -418,7 +418,7 @@ class Studio : public QWidget {
         }
         music::Files files;
         for(auto &name:names)files.emplace_back(name.toStdString());
-        if(!tracks.loading()){library.reset();visual.size=12;}
+        if(!tracks.loading()){library.reset();visual.empty=false;visual.size=12;}
         tracks.open(kind,std::move(files));
     }
     void showQueue(){
@@ -469,7 +469,7 @@ class Studio : public QWidget {
                 sub->setIcon(QIcon(QString::fromStdString(r.thumbnail())));
                 for(int i=0;i<r.sides();i++){
                     if(r.end(i)==r.end(i-1))continue;
-                    sub->addAction(QString::number(i/2+1)+(i%2?"B":"A"),this,[this,r,i]{
+                    sub->addAction(QString::number(i/2+1)+" · "+QChar(65+i),this,[this,r,i]{
                         if(tracks.loading())return;
                 library.select(r,i,visual);
                         configure();tracks.open(music::Tracks,r.side(i));nowPlaying();
@@ -683,6 +683,10 @@ public:
             menu.exec(QCursor::pos());
         };
         deck->toggle=[this]{power->set(!power->on);};
+        library.restore(visual,tracks);
+        configure();
+        auto eject=new QShortcut(QKeySequence("Ctrl+E"),this);
+        connect(eject,&QShortcut::activated,this,[this]{library.eject(visual,tracks);nowPlaying();deck->update();});
         elapsed.start();
         refreshOutputs();
         connect(&timer,&QTimer::timeout,this,[this]{tick();});

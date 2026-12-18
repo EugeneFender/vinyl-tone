@@ -36,6 +36,7 @@ public:
     std::string label() const;
     std::string error;
     size_t skipped=0;
+    void mount(Files files){stop();songs=std::move(files);}
     void open(Kind kind,Files files);
     void select(size_t i);
     void control(int delta);

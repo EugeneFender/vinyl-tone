@@ -20,7 +20,8 @@ inline constexpr Finish finishes[]={
 };
 enum class View {Deck, Amp, Thumbnail, Room};
 struct Visual {
-    double brush=-1;
+    double brush=-1, exchange=1;
+    bool flip=false,empty=false;
     int size=12;
     int rpm=0,pickup=1,wear=28;
     int skin=0,disc=0,model=0;

@@ -341,7 +341,7 @@ static gboolean tick(gpointer){
         gtk_progress_bar_set_fraction(b,std::clamp(std::max(v,gtk_progress_bar_get_fraction(b)-.033),0.,1.));
     }
     if(indexOf(pressing)!=visual.disc)gtk_combo_box_set_active(GTK_COMBO_BOX(pressing),visual.disc);
-    bool sweeping=visual.brush>=0;
+    bool sweeping=visual.brush>=0 || visual.exchange<1;
     double before=visual.arm;
     auto prior=visual.art;
     if(visual.tick(dt,s==2,on(power),on(amp),std::max(peaks[2],peaks[3]))){
@@ -385,7 +385,7 @@ static void chooseMusic(W,gpointer data){
         music::Files paths;
         for(auto n=names;n;n=n->next)paths.emplace_back((char*)n->data);
         g_slist_free_full(names,g_free);
-        if(!tracks.loading()){library.reset();visual.size=12;}
+        if(!tracks.loading()){library.reset();visual.empty=false;visual.size=12;}
     tracks.open(kind,std::move(paths));
     }
     g_object_unref(picker);
@@ -531,7 +531,7 @@ static void fillShelf(W menu,gpointer){
         W sub=gtk_menu_new();
         gtk_menu_item_set_submenu(GTK_MENU_ITEM(row),sub);
         for(int i=0;i<r.sides();i++)
-            if(r.end(i)!=r.end(i-1))menuEntry(sub,(std::to_string(i/2+1)+(i%2?"B":"A")).c_str(),[r,i]{
+            if(r.end(i)!=r.end(i-1))menuEntry(sub,(std::to_string(i/2+1)+" · "+std::string(1,char(65+i))).c_str(),[r,i]{
                 if(tracks.loading())return;
         library.select(r,i,visual);
                 configure();tracks.open(music::Tracks,r.side(i));media(nullptr);
@@ -794,7 +794,13 @@ int main(int argc,char **argv){
     visual.wear=number("wear",28,100);
     visual.skin=number("skin",0,4);
     applySkin();
-    build();refresh();tick(nullptr);media(nullptr);
+    build();refresh();library.restore(visual,tracks);configure();tick(nullptr);media(nullptr);
+    g_signal_connect(window,"key-press-event",G_CALLBACK(+[](W,GdkEventKey *key,gpointer)->gboolean{
+        if((key->state&GDK_CONTROL_MASK) && key->keyval==GDK_KEY_e){
+            library.eject(visual,tracks);media(nullptr);gtk_widget_queue_draw(deck);return TRUE;
+        }
+        return FALSE;
+    }),nullptr);
     gtk_widget_show_all(window);
     g_timeout_add(33,tick,nullptr);
     g_timeout_add(1500,media,nullptr);

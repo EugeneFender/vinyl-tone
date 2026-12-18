@@ -145,6 +145,7 @@ void Queue::select(size_t i){
 void Queue::control(int delta){
     if(!can(delta))return;
     if(delta)select(index+delta);
+    else if(pid<=0)start();
     else if(pid>0 && kill(pid,paused?SIGCONT:SIGSTOP)==0)paused=!paused;
 }
 string Queue::label() const{

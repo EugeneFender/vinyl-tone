@@ -269,7 +269,18 @@ void Visual::deck(C c,bool raised){
     metal(c,0,0,154,skin==4);disk(c,0,0,151,0x19191b);
     if(skin!=2)for(int i=0;i<160;i++){cairo_rotate(c,tau/160);disk(c,0,149,1.1,0xdad9d3);}
     cairo_scale(c,size/12.,size/12.);
-    vinyl(c);
+    if(!empty || exchange<1){
+        const double t=(1-cos(exchange*tau/2))*.5;
+        const double lift=empty?t:sin(t*tau/2);
+        cairo_translate(c,0,-lift*(flip?17:165));
+        cairo_scale(c,flip?std::max(.005,std::abs(cos(t*tau/2))):1+lift*.04,1+lift*.04);
+        if(flip || lift<.999){
+            cairo_push_group(c);
+            vinyl(c);
+            cairo_pop_group_to_source(c);
+            cairo_paint_with_alpha(c,flip?1:1-lift*lift);
+        }
+    }
     if(brush>=0){
         cairo_rotate(c,tau*brush);
         box(c,47,-6,98,14,4);fill(c,ink);
@@ -452,6 +463,8 @@ void Visual::orbit(double dx,double dy){
 }
 void Visual::scale(double delta){zoom=clamp(zoom*exp(delta*.12),.82,1.85);}
 bool Visual::tick(double dt,bool playing,bool power,bool tubes,double peak){
+    bool moving=exchange<1;
+    exchange=min(1.,exchange+dt/(empty?.42:.76));
     time+=dt;
     double before=arm,oldHeat=heat;
     arm=clamp(arm+(power?1:-1)*dt*2.1,0.,1.);
@@ -460,7 +473,7 @@ bool Visual::tick(double dt,bool playing,bool power,bool tubes,double peak){
     if(playing)angle=fmod(angle+dt*tau*(rpm==2?1.3:rpm==1?.75:5./9),tau);
     heat+=((power && tubes?1.:0.)-heat)*(1-exp(-dt*(power && tubes?1.1:.62)));
     level+=(clamp(sqrt(max(0.,peak)),0.,1.)-level)*(1-exp(-dt*(peak>level?26:6)));
-    return pollArt() || sweeping || disc==7 || playing || before!=arm || oldHeat>.002 || heat>.002 || level>.005;
+    return pollArt() || moving || sweeping || disc==7 || playing || before!=arm || oldHeat>.002 || heat>.002 || level>.005;
 }
 void Visual::draw(C c,View view,double width,double height){
     if(width<=0 || height<=0)return;

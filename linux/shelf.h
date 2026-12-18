@@ -122,9 +122,29 @@ struct Session {
         if(update(current))dirty=false;
     }
     ~Session(){flush();if(pending.valid()){pending.wait();complete();}}
-    void reset(){flush();current=Record{};dirty=false;last=0;song=size_t(-1);}
+    static auto deckFile(){return path().parent_path()/"deck";}
+    template<class V>void restore(V &v,music::Queue &q){
+        gchar *data=nullptr;
+        if(!g_file_get_contents(deckFile().c_str(),&data,nullptr,nullptr))return;
+        std::string saved(data);g_free(data);
+        if(saved=="empty"){v.empty=true;return;}
+        for(auto &r:records())for(int i=0;i<r.sides();++i)
+            if(saved==std::to_string(i)+"\n"+r.title && r.end(i)>r.end(i-1)){
+                select(r,i,v);v.exchange=1;q.mount(r.side(i));return;
+            }
+    }
+    template<class V>void eject(V &v,music::Queue &q){
+        if(current.title.empty() || q.loading())return;
+        q.stop();reset();v.empty=true;v.flip=false;v.exchange=0;
+        g_file_set_contents(deckFile().c_str(),"empty",-1,nullptr);
+    }
+    void reset(){std::remove(deckFile().c_str());flush();current=Record{};dirty=false;last=0;song=size_t(-1);}
     template<class V>void select(Record r,int i,V &v){
+        v.flip=current.title==r.title && side!=i && side/2==i/2;
+        if(current.title!=r.title || side!=i)v.exchange=0;
+        v.empty=false;
         reset();current=std::move(r);side=i;
+        g_file_set_contents(deckFile().c_str(),(std::to_string(i)+"\n"+current.title).c_str(),-1,nullptr);
         v.size=current.size;v.rpm=current.rpm;v.pickup=current.pickup;
         v.wear=std::lround(current.damage[i/2]);
         duration=std::accumulate(current.durations.begin()+current.end(i/2*2-1),
