@@ -638,7 +638,7 @@ class MainActivity : Activity() {
                 4->shelf()
                 5->grooveMenu()
                 else->android.app.AlertDialog.Builder(this).setTitle(t("help"))
-                    .setMessage(listOf("localGuide","guide","info","access").joinToString("\n\n"){t(it)})
+                    .setMessage("Vinyl Tone v${BuildConfig.VERSION_NAME}\n\n" + listOf("localGuide","guide","info","access").joinToString("\n\n"){t(it)})
                     .setPositiveButton("OK",null).show()
             }
         }

@@ -3,14 +3,15 @@ apply plugin: 'com.android.application'
 android {
     sourceSets.main.assets.srcDirs = ['src/main/assets','../../Assets/Chassis','../../Assets/Materials']
     namespace 'app.vinyltone.lab'
+    buildFeatures { buildConfig = true }
     compileSdk = 37
     defaultConfig {
         applicationId = 'app.vinyltone.lab'
         testInstrumentationRunner = 'app.vinyltone.check.AudioCheck'
         minSdk = 29
         targetSdk 36
-        versionCode 12
-        versionName "0.11.0"
+        versionCode 13
+        versionName "0.11.1"
         ndk { abiFilters 'arm64-v8a', 'x86_64' }
     }
     def prebuilt = System.getenv('VINYL_JNI_DIR')
