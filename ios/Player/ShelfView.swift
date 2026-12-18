@@ -41,8 +41,97 @@ struct ShelfView:View {
     @State private var confirmFolder=false
     @State private var regroup:Edition?
     @State private var urls=[URL]()
-    private var rows:[Edition] {
-        shelf.records.filter { search.isEmpty || ($0.album+" "+$0.artist).localizedCaseInsensitiveContains(search) }
+    @AppStorage("shelf.group") private var group = 0
+    @AppStorage("shelf.sort") private var order = 0
+    @AppStorage("shelf.descending") private var descending = false
+    @State private var years = [String:Int]()
+
+    private var labels:[String] {
+        [t("Album","Альбом","Álbum","专辑"),t("Artist","Исполнитель","Artista","艺人"),
+         t("Year","Год","Año","年份"),t("Release type","Тип релиза","Tipo de lanzamiento","发行类型"),
+         t("Plays","Прослушивания","Reproducciones","播放次数"),t("Wear","Износ","Desgaste","磨损"),
+         t("Decade","Десятилетие","Década","年代")]
+    }
+    private var arrangement:some View {
+        Menu {
+            Picker(t("Group by","Группировка","Agrupar por","分组"),selection:$group) {
+                Text(t("None","Без группировки","Sin agrupar","不分组")).tag(0)
+                ForEach([1,2,6,3],id:\.self){Text(labels[$0]).tag($0)}
+            }.pickerStyle(.menu)
+            Picker(t("Sort by","Сортировка","Ordenar por","排序"),selection:$order) {
+                ForEach(0..<6,id:\.self){Text(labels[$0]).tag($0)}
+            }.pickerStyle(.menu)
+            Divider()
+            Toggle(t("Descending","По убыванию","Descendente","降序"),isOn:$descending)
+        } label:{ Label(t("Organize","Упорядочить","Organizar","排列"),systemImage:"arrow.up.arrow.down") }
+    }
+    private struct Entry {
+        let record:Edition
+        let title:String
+        let value:String
+        let year:String
+    }
+    private struct ShelfSection:Identifiable {
+        let id:String
+        let title:String
+        let items:[Entry]
+    }
+    private var groups:[ShelfSection] {
+        var indexed=[String:[Entry]]()
+        for r in shelf.records {
+            let artist=r.artist.trimmingCharacters(in:.whitespacesAndNewlines)
+            let y=r.releaseYear ?? years[r.id.uuidString] ?? 0
+            let year=y>0 ? String(y) : ""
+            let kind=r.layout.kind.rawValue
+            if !search.isEmpty && ![r.album,artist,year,kind].joined(separator:" ").localizedCaseInsensitiveContains(search){continue}
+            let stats=order==4 || order==5 ? shelf.history.summary(r) : nil
+            func field(_ n:Int)->String {
+                switch n {
+                case 1:return artist
+                case 2:return year
+                case 3:return kind
+                case 4:return stats.map{String($0.plays)} ?? ""
+                case 5:return stats.map{String(Int($0.wear*100000))} ?? ""
+                case 6:return y>0 ? "\(y/10*10)–\(y/10*10+9)" : ""
+                default:return r.album
+                }
+            }
+            let title=group==0 ? "" : field(group)
+            let key=title.lowercased()
+            indexed[key,default:[]].append(Entry(record:r,title:title,value:field(order),year:year))
+        }
+        return indexed.keys.sorted { a,b in
+            if a.isEmpty != b.isEmpty {return !a.isEmpty}
+            return a.localizedStandardCompare(b) == .orderedAscending
+        }.map { key in
+            let items=indexed[key]!.sorted { a,b in
+                if a.value.isEmpty != b.value.isEmpty {return !a.value.isEmpty}
+                let cmp=a.value.localizedStandardCompare(b.value)
+                if cmp != .orderedSame {return cmp == (descending ? .orderedDescending : .orderedAscending)}
+                return a.record.album.localizedStandardCompare(b.record.album) == .orderedAscending
+            }
+            let title=key.isEmpty ? t("Unknown","Не указано","Sin datos","未知") : items[0].title
+            return ShelfSection(id:key,title:title,items:items)
+        }
+    }
+    // Legacy albums keep their original files. Index the first track once, off the UI thread.
+    private func indexYears() async {
+        let store=UserDefaults.standard
+        var cache=store.dictionary(forKey:"shelf.years") as? [String:Int] ?? [:]
+        let records=shelf.records
+        let ids=Set(records.map{$0.id.uuidString})
+        cache=cache.filter{ids.contains($0.key)}
+        years=cache
+        for r in records where r.releaseYear==nil && cache[r.id.uuidString]==nil {
+            guard !Task.isCancelled else {return}
+            if let url=r.files.first {
+                let year=await Edition.taggedYear(url)
+                guard !Task.isCancelled else {return}
+                cache[r.id.uuidString]=year ?? 0
+            }
+        }
+        years=cache
+        store.set(cache,forKey:"shelf.years")
     }
     var body: some View {
         NavigationStack {
@@ -58,27 +147,42 @@ struct ShelfView:View {
                         addMenu.buttonStyle(.borderedProminent)
                     }.padding(32)
                 } else {
-                    LazyVGrid(columns:[GridItem(.adaptive(minimum:142,maximum:240),spacing:22)],alignment:.leading,spacing:24) {
-                        ForEach(rows) { record in
-                            NavigationLink {
-                                detail(shelf.records.first(where:{$0.id==record.id}) ?? record)
-                            } label: {
-                                VStack(alignment:.leading,spacing:5) {
-                                    ShelfArt(record:record).padding(.bottom,6)
-                                    Text(record.album).font(.headline)
-                                    Text(record.format).font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
-                                    Text(record.artist.isEmpty ? record.serial : record.artist).font(.caption).foregroundStyle(.secondary)
-                                    ShelfStats(record:record,history:shelf.history,t:t).padding(.top,2)
-                                }.lineLimit(1)
-                            }.buttonStyle(.plain)
+                    LazyVStack(alignment:.leading,spacing:24) {
+                        ForEach(groups) { section in
+                            VStack(alignment:.leading,spacing:12) {
+                                if group != 0 {
+                                    HStack {
+                                        Text(section.title).font(.headline)
+                                        Text(String(section.items.count)).foregroundStyle(.secondary)
+                                    }.accessibilityAddTraits(.isHeader)
+                                }
+                                LazyVGrid(columns:[GridItem(.adaptive(minimum:142,maximum:240),spacing:22)],alignment:.leading,spacing:24) {
+                                    ForEach(section.items,id:\.record.id) { item in
+                                        let record=item.record
+                                        NavigationLink {
+                                            detail(shelf.records.first(where:{$0.id==record.id}) ?? record)
+                                        } label: {
+                                            VStack(alignment:.leading,spacing:5) {
+                                                ShelfArt(record:record).padding(.bottom,6)
+                                                Text(record.album).font(.headline)
+                                                Text((item.year.isEmpty ? "" : item.year+" · ")+record.format).font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+                                                Text(record.artist.isEmpty ? record.serial : record.artist).font(.caption).foregroundStyle(.secondary)
+                                                ShelfStats(record:record,history:shelf.history,t:t).padding(.top,2)
+                                            }.lineLimit(1)
+                                        }.buttonStyle(.plain)
+                                    }
+                                }
+                            }
                         }
                     }.padding(20)
                 }
             }
             .navigationTitle(t.shelf)
             .searchable(text:$search)
+            .task(id:shelf.records.map(\.id)) { await indexYears() }
             .toolbar {
                 ToolbarItem(placement:.cancellationAction){ Button(t("Close","Закрыть","Cerrar","关闭")) { dismiss() } }
+                ToolbarItem(placement:.automatic){ arrangement }
                 ToolbarItem(placement:.automatic) {
                     Button(t.historyTitle,systemImage:"clock.arrow.circlepath") {
                         p.flushListening()

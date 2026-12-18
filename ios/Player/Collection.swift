@@ -20,6 +20,26 @@ struct Edition: Identifiable, Codable {
     let id: UUID
     var album: String
     var artist: String
+    var releaseYear:Int?
+
+    static func year(in text:String) -> Int? {
+        guard let range=text.range(of:#"(?<!\d)(?:18|19|20)\d{2}(?!\d)"#,options:.regularExpression) else {return nil}
+        return Int(text[range])
+    }
+    static func taggedYear(_ url:URL) async -> Int? {
+        let tags=Discography.tags(url)
+        for key in ["year","date","releasedate","recordingdate","creationdate"] {
+            if let y=year(in:tags[key] ?? "") {return y}
+        }
+        for item in (try? await AVURLAsset(url:url).load(.metadata)) ?? [] {
+            let key=String(describing:item.key as? String ?? "").lowercased()
+            if item.commonKey == .commonKeyCreationDate || ["tdrc","tyer","tdrl","©day","date","year"].contains(key) {
+                if let value=try? await item.load(.stringValue),let y=year(in:value){return y}
+                if let value=try? await item.load(.dateValue){return Calendar(identifier:.gregorian).component(.year,from:value)}
+            }
+        }
+        return nil
+    }
     var tracks: [String]
     var durations: [Double]
     var pressing: String
@@ -106,6 +126,7 @@ final class Shelf: ObservableObject {
             record.tracks.append(filename)
             record.durations.append(Double(file.length)/file.fileFormat.sampleRate)
             if index == 0 {
+                record.releaseYear = await Edition.taggedYear(out)
                 let tags = (try? await AVURLAsset(url:out).load(.commonMetadata)) ?? []
                 for tag in tags {
                     if tag.commonKey == .commonKeyArtwork, let data = try? await tag.load(.dataValue),

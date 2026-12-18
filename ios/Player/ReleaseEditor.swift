@@ -7,6 +7,7 @@ struct CatalogueEntry:Identifiable {
     let kind:ReleaseKind
     let inches:Int?
     let discs:[Int]
+    var year:Int?
 }
 
 actor Catalogue {
@@ -42,7 +43,7 @@ actor Catalogue {
             let size=[7,10,12].first{format.hasPrefix(String($0)+"\"")}
             let credit=(r["artist-credit"] as? [[String:Any]])?.first?["name"] as? String ?? ""
             let label=[credit,title,type,r["date"] as? String ?? "",r["country"] as? String ?? "",String(counts.count)+" × "+format].filter{!$0.isEmpty}.joined(separator:" · ")
-            return CatalogueEntry(id:id,name:label,kind:kind,inches:size,discs:counts)
+            return CatalogueEntry(id:id,name:label,kind:kind,inches:size,discs:counts,year:Edition.year(in:r["date"] as? String ?? ""))
         }
     }
 }
@@ -59,6 +60,7 @@ struct ReleaseEditor:View {
     @State private var query=false
     @State private var results=[CatalogueEntry]()
     @State private var status=""
+    @State private var selectedYear:Int?
     init(record:Edition,t:Copy,commit:@escaping(Edition)->Void) {
         self.record=record;self.t=t;self.commit=commit
         _kind=State(initialValue:record.layout.kind)
@@ -101,6 +103,7 @@ struct ReleaseEditor:View {
                     ForEach(results) { result in
                         Button(result.name) {
                             apply(result.kind,size:result.inches,counts:result.discs)
+                            selectedYear=result.year
                             status=result.name
                         }.buttonStyle(.plain).foregroundStyle(.tint).multilineTextAlignment(.leading)
                     }
@@ -111,6 +114,7 @@ struct ReleaseEditor:View {
                 Button(t.cancel){dismiss()}.keyboardShortcut(.cancelAction)
                 Button(t.save) {
                     var copy=record
+                    if let selectedYear {copy.releaseYear=selectedYear}
                     copy.cut=cut; copy.setup.speed=rpm
                     commit(copy); dismiss()
                 }.keyboardShortcut(.defaultAction)
