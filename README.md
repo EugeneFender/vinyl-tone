@@ -2,11 +2,13 @@
 
 [Website](https://eugenefender.github.io/vinyl-tone/) · [Русский](README.ru.md)
 
-[macOS 2.11.1 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.11.1/VinylTone-2.11.1.dmg) · [Android 0.10.0 · APK](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.10.0/VinylTone-Android-0.10.0.apk) · [Linux 0.5.0 · DEB / RPM / AppImage](https://github.com/EugeneFender/vinyl-tone/releases/tag/linux-v0.5.0)
+[macOS 2.12.0 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.12.0/VinylTone-2.12.0.dmg) · [Android 0.11.0 · APK](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.11.0/VinylTone-Android-0.11.0.apk) · [Linux 0.7.0 · DEB / RPM / AppImage](https://github.com/EugeneFender/vinyl-tone/releases/tag/linux-v0.7.0)
 
 ## Record collection
 
 Open a discography folder to group tracks into albums. Vinyl Tone estimates single, EP or LP format, record size and speed from the available metadata and playing time. Long releases span several records. Choose a side without splitting any track. On macOS and iOS you can correct the edition or look it up in MusicBrainz. Search sends the artist, album title and track count only when requested.
+
+Your record stays on the turntable, paused when you return. Going from A to B flips the record. Going from B to C changes discs. Swipe up on the record on a phone or tablet, or press ⌘E on Mac or Ctrl+E on Linux to put it away.
 
 The collection shows track plays and average wear. Each disc gains one percentage point of wear per full play. Cleaning preserves the listening history. Data stays on this device.
 
@@ -20,7 +22,7 @@ On Mac, Android and the iOS test build, the highlighted segment shows the curren
 
 ## Linux · x86-64 preview
 
-[DEB](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.5.0/vinyl-tone_0.5.0_amd64.deb) · [RPM](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.5.0/vinyl-tone-0.5.0-1.x86_64.rpm) · [AppImage](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.5.0/VinylTone-0.5.0-x86_64.AppImage) · [SHA-256](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.5.0/SHA256SUMS) · [Linux README](https://github.com/EugeneFender/vinyl-tone/blob/linux-v0.5.0/linux/README.md)
+[DEB](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.7.0/vinyl-tone_0.7.0_amd64.deb) · [RPM](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.7.0/vinyl-tone-0.7.0-1.x86_64.rpm) · [AppImage](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.7.0/VinylTone-0.7.0-x86_64.AppImage) · [SHA-256](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.7.0/SHA256SUMS) · [Linux README](https://github.com/EugeneFender/vinyl-tone/blob/linux-v0.7.0/linux/README.md)
 
 Choose from five skins and 17 record finishes. In 3D, drag to rotate the camera and scroll to zoom in. When available, album art appears on the record label and sleeve. [Linux room preview, 10 seconds](https://eugenefender.github.io/vinyl-tone/#linux)
 
@@ -30,13 +32,13 @@ The app selects GTK or Qt automatically. Requires glibc 2.36+, PipeWire 0.3.65+,
 
 ## iPhone and iPad · iOS and iPadOS 17+
 
-[Xcode project and setup guide in Russian](https://github.com/EugeneFender/vinyl-tone/tree/feature/ios-player/ios) · 0.6.0 · In development
+[Xcode project and setup guide in Russian](https://github.com/EugeneFender/vinyl-tone/tree/feature/ios-player/ios) · 0.7.0 · In development
 
 Build both targets in Xcode on a Mac using the same signing team. Choose tracks, a folder or an M3U, M3U8 or PLS playlist and control playback from the Lock Screen. System Audio plays a separate layer of vinyl noise. Apple Music controls require permission. Track details and artwork appear only for local music. The bundled AUv3 plug-in processes a stereo track in a compatible host.
 
 ## Android 10+
 
-**[Download APK 0.10.0](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.10.0/VinylTone-Android-0.10.0.apk)** · [Source and checksums](https://github.com/EugeneFender/vinyl-tone/releases/tag/android-v0.10.0) · ARM64 / x86-64
+**[Download APK 0.11.0](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.11.0/VinylTone-Android-0.11.0.apk)** · [Source and checksums](https://github.com/EugeneFender/vinyl-tone/releases/tag/android-v0.11.0) · ARM64 / x86-64
 
 Open individual tracks, folders with subfolders or M3U, M3U8 and PLS playlists. Local music supports all effects and artwork. Compatible external players retain system EQ and vinyl noise. Optional notification access lets the noise follow playback and pause.
 
@@ -72,7 +74,7 @@ brew update
 brew upgrade --cask eugenefender/tap/vinyl-tone
 ```
 
-Alternatively, open the [macOS DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.11.1/VinylTone-2.11.1.dmg) and drag Vinyl Tone to **Applications**. Choose one installation method. The current build uses an ad hoc signature, so macOS may block the first launch.
+Alternatively, open the [macOS DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.12.0/VinylTone-2.12.0.dmg) and drag Vinyl Tone to **Applications**. Choose one installation method. The current build uses an ad hoc signature, so macOS may block the first launch.
 
 1. Choose **System Audio** or a running app under **Source**.
 2. Click **On** and allow macOS to record system audio. Start playback in the selected source.
