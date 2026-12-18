@@ -2,7 +2,7 @@
 
 [Сайт](https://eugenefender.github.io/vinyl-tone/) · [English](README.md)
 
-[macOS 2.12.0 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.12.0/VinylTone-2.12.0.dmg) · [Android 0.11.0 · APK](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.11.0/VinylTone-Android-0.11.0.apk) · [Linux 0.7.0 · DEB / RPM / AppImage](https://github.com/EugeneFender/vinyl-tone/releases/tag/linux-v0.7.0)
+[macOS 2.12.1 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.12.1/VinylTone-2.12.1.dmg) · [Android 0.11.1 · APK](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.11.1/VinylTone-Android-0.11.1.apk) · [Linux 0.7.1 · DEB / RPM / AppImage](https://github.com/EugeneFender/vinyl-tone/releases/tag/linux-v0.7.1)
 
 ## Коллекция
 
@@ -22,7 +22,7 @@
 
 ## Linux · пробная версия x86-64
 
-[DEB](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.7.0/vinyl-tone_0.7.0_amd64.deb) · [RPM](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.7.0/vinyl-tone-0.7.0-1.x86_64.rpm) · [AppImage](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.7.0/VinylTone-0.7.0-x86_64.AppImage) · [SHA-256](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.7.0/SHA256SUMS) · [Linux README](https://github.com/EugeneFender/vinyl-tone/blob/linux-v0.7.0/linux/README.md)
+[DEB](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.7.1/vinyl-tone_0.7.1_amd64.deb) · [RPM](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.7.1/vinyl-tone-0.7.1-1.x86_64.rpm) · [AppImage](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.7.1/VinylTone-0.7.1-x86_64.AppImage) · [SHA-256](https://github.com/EugeneFender/vinyl-tone/releases/download/linux-v0.7.1/SHA256SUMS) · [Linux README](https://github.com/EugeneFender/vinyl-tone/blob/linux-v0.7.1/linux/README.md)
 
 Выберите одно из пяти оформлений и один из 17 вариантов винила. В режиме 3D можно поворачивать камеру и приближать проигрыватель. Если у трека есть обложка, она появится на этикетке и конверте. [Демонстрация комнаты в Linux, 10 секунд](https://eugenefender.github.io/vinyl-tone/#linux)
 
@@ -32,13 +32,13 @@
 
 ## iPhone и iPad · iOS и iPadOS 17+
 
-[Проект Xcode и инструкция по установке](https://github.com/EugeneFender/vinyl-tone/tree/feature/ios-player/ios) · 0.7.0 · В разработке
+[Проект Xcode и инструкция по установке](https://github.com/EugeneFender/vinyl-tone/tree/feature/ios-player/ios) · 0.7.1 · В разработке
 
 Соберите проект на Mac в Xcode. В меню **Открыть музыку** выберите треки, папку или плейлист M3U, M3U8 или PLS. Управляйте воспроизведением с экрана блокировки. В режиме **Системный звук** приложение воспроизводит отдельный виниловый фон. Для Apple Music доступны кнопки управления с разрешения пользователя. Названия и обложки отображаются только для локальных треков. Плагин AUv3 обрабатывает выбранную стереодорожку в совместимом приложении.
 
 ## Android 10+
 
-**[Скачать APK 0.11.0](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.11.0/VinylTone-Android-0.11.0.apk)** · [Исходники и контрольные суммы](https://github.com/EugeneFender/vinyl-tone/releases/tag/android-v0.11.0) · ARM64 / x86-64
+**[Скачать APK 0.11.1](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.11.1/VinylTone-Android-0.11.1.apk)** · [Исходники и контрольные суммы](https://github.com/EugeneFender/vinyl-tone/releases/tag/android-v0.11.1) · ARM64 / x86-64
 
 Откройте отдельные треки, папку с подпапками или плейлист M3U, M3U8 или PLS. Для локальной музыки доступны все эффекты и обложки. Для совместимых сторонних плееров сохранены системный EQ и виниловый шум. Для синхронизации шума с паузой можно разрешить доступ к уведомлениям.
 
@@ -74,7 +74,7 @@ brew update
 brew upgrade --cask eugenefender/tap/vinyl-tone
 ```
 
-Также можно открыть [DMG для macOS](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.12.0/VinylTone-2.12.0.dmg) и перетащить Vinyl Tone в **Программы**. Выберите один способ установки. У текущей сборки локальная подпись, поэтому macOS может заблокировать первый запуск.
+Также можно открыть [DMG для macOS](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.12.1/VinylTone-2.12.1.dmg) и перетащить Vinyl Tone в **Программы**. Выберите один способ установки. У текущей сборки локальная подпись, поэтому macOS может заблокировать первый запуск.
 
 1. В разделе **Источник** выберите **Системный звук** или запущенное приложение.
 2. Нажмите **Вкл** и разрешите запись системного звука в macOS. Запустите воспроизведение в выбранном источнике.
