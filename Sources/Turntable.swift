@@ -107,6 +107,18 @@ struct TurntableView: View {
     var playback: (() -> Double)? = nil
     var placeNeedle: ((Double) -> Void)? = nil
     var sizeRatio: Double = 1
+    var mountedID: UUID? = nil
+    var side = 0
+    var empty = false
+    var eject: () -> Void = {}
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    @State private var previousID: UUID?
+    @State private var previousSide = 0
+    @State private var tilt = 0.0
+    @State private var liftY: CGFloat = 0
+    @State private var visibility = 1.0
+
+    private var deckKey: String { (mountedID?.uuidString ?? "-") + String(side) }
     @GestureState private var drag: CGFloat?
 
     private func surface(_ angle: Double) -> RecordView {
@@ -147,12 +159,13 @@ struct TurntableView: View {
                 }
                 let full: CGFloat = skin == .studio ? 261 : 252
                 let diameter = full * sizeRatio
-                if sizeRatio < 1 {
+                if sizeRatio < 1 || empty || mountedID != nil {
                     Circle().fill(LinearGradient(colors:[Color(white:0.16),Color(white:0.055)],startPoint:.topLeading,endPoint:.bottomTrailing))
                         .overlay(Circle().stroke(.white.opacity(0.2),lineWidth:1))
                         .overlay(Circle().inset(by:6).stroke(.black.opacity(0.45),lineWidth:2))
                         .frame(width:full,height:full).position(x:135,y:145)
                 }
+                ZStack {
                 surface(frame.angle)
                     .frame(width: diameter, height: diameter)
                     .rotationEffect(.degrees(frame.angle))
@@ -165,6 +178,11 @@ struct TurntableView: View {
                 Circle().fill(.clear)
                     .frame(width: diameter, height: diameter)
                     .contentShape(Circle())
+                    .simultaneousGesture(DragGesture(minimumDistance:24).onEnded { v in
+                        if mountedID != nil && v.translation.height < -65 && abs(v.translation.width) < -v.translation.height {
+                            eject()
+                        }
+                    })
                     .onTapGesture { changePressing(record.pressing.next) }
                     .contextMenu {
                         ForEach(Pressing.allCases, id: \.self) { edition in
@@ -176,6 +194,40 @@ struct TurntableView: View {
                         }
                     }
                     .position(x: 135, y: 145)
+                }
+                .frame(width:305,height:286)
+                .rotation3DEffect(.degrees(tilt),axis:(x:0,y:1,z:0),anchor:UnitPoint(x:135.0/305,y:145.0/286),perspective:0.36)
+                .scaleEffect(liftY < 0 ? 1.045 : 1)
+                .offset(y:empty && !reduced ? -165 : liftY)
+                .opacity(empty ? 0 : visibility)
+                .allowsHitTesting(!empty)
+                .animation(.easeInOut(duration:reduced ? 0.12 : 0.42),value:empty)
+                .onAppear { previousID = mountedID; previousSide = side }
+                .task(id:deckKey) {
+                    let old = previousID, n = previousSide
+                    previousID = mountedID; previousSide = side
+                    tilt = 0; visibility = 1; liftY = 0
+                    guard let mountedID, let old, !reduced, old != mountedID || n != side else { return }
+                    let flip = old == mountedID && n/2 == side/2
+                    withAnimation(.easeIn(duration:0.32)) {
+                        tilt = flip ? 90 : -12
+                        liftY = flip ? -18 : -156
+                        visibility = flip ? 1 : 0
+                    }
+                    try? await Task.sleep(for:.milliseconds(325))
+                    guard !Task.isCancelled else { return }
+                    tilt = flip ? -90 : 12
+                    try? await Task.sleep(for:.milliseconds(20))
+                    guard !Task.isCancelled else { return }
+                    withAnimation(.easeOut(duration:0.38)) { tilt = 0; liftY = 0; visibility = 1 }
+                }
+                .background {
+                    if mountedID != nil {
+                        Button("Eject", action:eject)
+                            .keyboardShortcut("e",modifiers:.command)
+                            .frame(width:1,height:1).opacity(0).allowsHitTesting(false)
+                    }
+                }
                 if skin == .chrome {
                     LinearTonearm(swing: swing, lowering: lift, tracking: tracking)
                         .allowsHitTesting(false)

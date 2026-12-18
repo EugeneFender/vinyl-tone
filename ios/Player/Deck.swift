@@ -25,7 +25,7 @@ struct Deck: View {
                           changePressing:{ pressing = $0 },
                           setPower:{ if p.state.playing != $0 { p.toggle() } },
                           playback:p.state.duration > 0 ? position : nil,
-                          placeNeedle:p.state.duration > 0 ? p.cueSide : nil,sizeRatio:p.recordRatio)
+                          placeNeedle:p.state.duration > 0 ? p.cueSide : nil,sizeRatio:p.recordRatio, mountedID:p.systemAudio ? nil : p.edition?.id, side:p.sideIndex, empty:p.emptyDeck, eject:p.ejectRecord)
                 .frame(width:305,height:286)
                 .scaleEffect(geo.size.width/305,anchor:.topLeading)
         }

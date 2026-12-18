@@ -785,6 +785,7 @@ private final class RoomBuilder {
         } else {
             record = drum(deck, vinyl, 1.88, 0.024, -0.46, 1.028, 0)
         }
+        record.isHidden = state.sizeRatio == 0
         record.scale=SCNVector3(Float(state.sizeRatio),1,Float(state.sizeRatio))
         if state.spinning && animate {
             record.runAction(.repeatForever(.rotateBy(x: 0, y: -2 * .pi, z: 0, duration: 1/state.turns)))

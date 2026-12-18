@@ -110,7 +110,7 @@ final class Audio {
         }
     }
 
-    func open(_ url: URL?, request: Int, external: Bool = false) {
+    func open(_ url: URL?, request: Int, autoplay: Bool = true, external: Bool = false) {
         perform { audio in
             audio.heardFrames=0;audio.accounted=0
             audio.request = request
@@ -137,7 +137,7 @@ final class Audio {
             audio.format = AVAudioFormat(standardFormatWithSampleRate: audio.file?.processingFormat.sampleRate ?? 48000, channels: 2)!
             audio.engine.disconnectNodeOutput(audio.node)
             audio.engine.connect(audio.node, to: audio.engine.mainMixerNode, format: audio.format)
-            try audio.start(at: 0)
+            if autoplay { try audio.start(at: 0) } else { audio.report() }
         }
     }
 

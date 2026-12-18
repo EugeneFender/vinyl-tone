@@ -14,6 +14,31 @@ final class Player: ObservableObject {
         }
     }
     @Published var edition: Edition?
+    @Published var emptyDeck = UserDefaults.standard.bool(forKey:"deck.empty") {
+        didSet { UserDefaults.standard.set(emptyDeck,forKey:"deck.empty") }
+    }
+    private var restoringDeck = false
+    private func rememberDeck() {
+        let store = UserDefaults.standard
+        emptyDeck = false
+        guard let edition else { store.removeObject(forKey:"deck.selection"); return }
+        store.set([edition.id.uuidString,String(sideIndex),String(index)],forKey:"deck.selection")
+    }
+    private func restoreDeck() {
+        guard !emptyDeck, let saved = UserDefaults.standard.stringArray(forKey:"deck.selection"),
+              saved.count == 3, let record = shelf.records.first(where:{$0.id.uuidString == saved[0]}),
+              let side = Int(saved[1]), record.sides.contains(side), let track = Int(saved[2]),
+              record.side(side).count > track, track >= 0,
+              FileManager.default.fileExists(atPath:record.files[record.side(side).lowerBound+track].path) else { return }
+        restoringDeck = true
+        defer { restoringDeck = false }
+        play(record,side:side,track:track)
+    }
+    func ejectRecord() {
+        guard edition != nil else { return }
+        clearQueue()
+        emptyDeck = true
+    }
     private var listened=0.0
     private var session=UUID()
     private var sessionStart:Date?
@@ -239,6 +264,7 @@ final class Player: ObservableObject {
             }
         }
         #endif
+        restoreDeck()
     }
 
     deinit { monitor?.invalidate() }
@@ -307,6 +333,7 @@ final class Player: ObservableObject {
         metadata?.cancel()
         audio.close()
         opened = false
+        UserDefaults.standard.removeObject(forKey:"deck.selection")
         systemAudio = true
         setTransport(false)
         #if os(iOS)
@@ -325,7 +352,7 @@ final class Player: ObservableObject {
     private func configure() { audio.configure(settings, eq: eq, bypass: bypass) }
     func seek(_ time: Double) { audio.seek(time) }
     func toggle() {
-        if systemAudio { bypass.toggle(); return }
+        if systemAudio { emptyDeck = false; bypass.toggle(); return }
         if awaitingFlip { flip(); return }
         if !opened { if queue.isEmpty { open(nil) } else { select(index) } }
         else if state.playing { audio.pause() }
@@ -371,6 +398,7 @@ final class Player: ObservableObject {
         if edition != nil {disc=DiscSetup.load()}
         edition = nil
         awaitingFlip = false
+        UserDefaults.standard.removeObject(forKey:"deck.selection")
         queue = []
         libraries.removeAll()
         index = 0
@@ -426,7 +454,12 @@ final class Player: ObservableObject {
         cover = nil
         opened = true
         labelImage = nil
-        audio.open(url, request: request)
+        rememberDeck()
+        audio.open(url, request: request, autoplay: !restoringDeck)
+        if let artworkURL = edition?.artwork, let image = UIImage(contentsOfFile:artworkURL.path) {
+            cover = Image(uiImage:image)
+            labelImage = image.cgImage
+        }
         #if os(iOS)
         artwork = nil
         guard let url else { return }
@@ -605,7 +638,18 @@ extension Player {
             stage = "flip"
             flip()
             try await wait { self.sideIndex==1 && self.index == 0 && self.state.playing }
+            stage = "restore paused side"
+            shelf.records = Shelf().records
+            let snapshot = UserDefaults.standard.object(forKey:"deck.selection")
             clearQueue()
+            UserDefaults.standard.set(snapshot,forKey:"deck.selection")
+            restoreDeck()
+            try await wait { self.sideIndex==1 && self.state.duration>0 && !self.state.playing }
+            guard edition?.id==editionTest.id && index==0 else {throw CocoaError(.fileReadUnknown)}
+            stage = "remove without deleting"
+            ejectRecord()
+            restoreDeck()
+            guard edition==nil && emptyDeck && Shelf().records.contains(where:{$0.id==editionTest.id}) else {throw CocoaError(.fileReadUnknown)}
             shelf.history.flush()
             guard !ListeningHistory().log(editionTest).entries.isEmpty else {throw CocoaError(.fileReadUnknown)}
             stage = "external privacy"

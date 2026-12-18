@@ -130,7 +130,7 @@ struct Studio: View {
         .onChange(of:power,initial:true) { _, value in heat.follow(value) }
         .fullScreenCover(isPresented:$room) {
             ListeningRoom(skin:skin,model:p.settings.tube.model,pressing:pressing,artwork:p.labelImage,
-                          spinning:p.state.playing,glowing:power.enabled,sizeRatio:p.recordRatio,turns:p.disc.turns,meter:p.meter,thermals:heat.thermals,
+                          spinning:p.state.playing,glowing:power.enabled,sizeRatio:p.emptyDeck ? 0 : p.recordRatio,turns:p.disc.turns,meter:p.meter,thermals:heat.thermals,
                           exit:{ room = false }).ignoresSafeArea().statusBarHidden()
                 .accessibilityAction(.escape) { room = false }
         }
@@ -188,7 +188,7 @@ struct Studio: View {
                     if let record=p.edition, record.sides.count>1 {
                         Spacer()
                         Button { withAnimation { p.flip() } } label:{
-                            Label((Cut.letter(p.sideIndex)+" → "+Cut.letter(p.nextSide))+" · "+t("Flip","Перевернуть","Girar","翻面"),systemImage:"arrow.triangle.2.circlepath")
+                            Label((Cut.letter(p.sideIndex)+" → "+Cut.letter(p.nextSide))+" · "+(p.sideIndex/2 == p.nextSide/2 ? t("Flip","Перевернуть","Girar","翻面") : t("Change disc","Сменить диск","Cambiar disco","换碟")),systemImage:"arrow.triangle.2.circlepath")
                         }.buttonStyle(.bordered).background(p.awaitingFlip ? accent.opacity(0.15) : .clear,in:Capsule())
                     }
                 }.font(.subheadline.monospacedDigit()).sensoryFeedback(.impact,trigger:p.sideIndex)

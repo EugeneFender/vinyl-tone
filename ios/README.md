@@ -1,4 +1,6 @@
-# Vinyl Tone · iOS 0.6.0
+# Vinyl Tone · iOS 0.7.0
+
+Последняя пластинка из коллекции остаётся на проигрывателе. После перезапуска она ждёт на паузе. При переходе с A на B пластинка переворачивается, с B на C — сменяется. Чтобы снять пластинку, смахните вверх от её центра. Альбом и история прослушиваний сохранятся.
 
 Проигрыватель и виниловый фон для iPhone и iPad с iOS или iPadOS 17 и новее. Ветка разработки — [feature/ios-player](https://github.com/EugeneFender/vinyl-tone/tree/feature/ios-player). [Сборки и тесты](https://github.com/EugeneFender/vinyl-tone/actions/workflows/ios.yml?query=branch%3Afeature%2Fios-player).
 
