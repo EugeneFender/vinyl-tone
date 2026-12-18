@@ -48,9 +48,17 @@ struct HelpView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 Label {
-                    Text(strings[.helpTitle])
-                        .font(.system(size: 26, design: .serif))
-                        .accessibilityAddTraits(.isHeader)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(strings[.helpTitle])
+                            .font(.system(size: 26, design: .serif))
+                            .accessibilityAddTraits(.isHeader)
+                        if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
+                            Text(verbatim: "v" + version)
+                                .font(.callout.monospacedDigit())
+                                .foregroundStyle(palette.secondary)
+                                .textSelection(.enabled)
+                        }
+                    }
                 } icon: {
                     Image(systemName: "questionmark.circle")
                         .foregroundStyle(palette.accent)
