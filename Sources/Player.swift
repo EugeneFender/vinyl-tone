@@ -129,6 +129,31 @@ final class Player: ObservableObject {
     }
 
     @Published var edition: Edition?
+    @Published var emptyDeck = UserDefaults.standard.bool(forKey:"deck.empty") {
+        didSet { UserDefaults.standard.set(emptyDeck,forKey:"deck.empty") }
+    }
+    private var restoringDeck = false
+    private func rememberDeck() {
+        let store = UserDefaults.standard
+        emptyDeck = false
+        guard let edition else { store.removeObject(forKey:"deck.selection"); return }
+        store.set([edition.id.uuidString,String(sideIndex),String(index)],forKey:"deck.selection")
+    }
+    private func restoreDeck() {
+        guard !emptyDeck, let saved = UserDefaults.standard.stringArray(forKey:"deck.selection"),
+              saved.count == 3, let record = shelf.records.first(where:{$0.id.uuidString == saved[0]}),
+              let side = Int(saved[1]), record.sides.contains(side), let track = Int(saved[2]),
+              record.side(side).count > track, track >= 0,
+              FileManager.default.fileExists(atPath:record.files[record.side(side).lowerBound+track].path) else { return }
+        restoringDeck = true
+        defer { restoringDeck = false }
+        play(record,side:side,track:track)
+    }
+    func ejectRecord() {
+        guard edition != nil else { return }
+        stopFiles()
+        emptyDeck = true
+    }
     @Published var sideIndex = 0
     @Published var awaitingFlip = false
     var sideOffset: Double {
@@ -252,7 +277,8 @@ final class Player: ObservableObject {
         state = enabled ? .active : .off
         resetMeters()
         cover = nil
-        files.open(url,request:fileRequest)
+        rememberDeck()
+        files.open(url,request:fileRequest,autoplay: !restoringDeck)
         metadata?.cancel()
         metadata = Task {
             if let artwork=edition?.artwork, let src=CGImageSourceCreateWithURL(artwork as CFURL,nil) {
@@ -289,6 +315,7 @@ final class Player: ObservableObject {
         if edition != nil {disc=DiscSetup.load()}
         fileRequest += 1
         metadata?.cancel()
+        defaults.removeObject(forKey:"deck.selection")
         edition=nil; awaitingFlip=false
         files.close()
         tracks = []
@@ -380,6 +407,7 @@ final class Player: ObservableObject {
         }
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
+        restoreDeck()
     }
 
     var profile: VinylProfile { VinylProfile(rawValue: settings.profile) ?? .hiFi }
@@ -396,6 +424,7 @@ final class Player: ObservableObject {
     }
 
     func toggle() {
+        emptyDeck = false
         if local {
             enabled.toggle()
             state = enabled ? .active : .off

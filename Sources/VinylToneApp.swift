@@ -115,7 +115,7 @@ private struct StudioView: View {
         GeometryReader { geometry in
             if room.presented {
                 ListeningRoom(skin: skin, model: player.settings.tube.model, pressing: pressing,
-                              artwork: artwork, spinning: rotating, glowing: tubePower.enabled, sizeRatio: sizeRatio, turns: player.disc.turns,
+                              artwork: artwork, spinning: rotating, glowing: tubePower.enabled, sizeRatio: player.emptyDeck ? 0 : sizeRatio, turns: player.disc.turns,
                               playback: stylusPosition, meter: player.meter, thermals: amplifier.thermals, exit: { room.presented = false })
                     .ignoresSafeArea()
                     .onExitCommand { room.presented = false }
@@ -539,7 +539,7 @@ private struct StudioView: View {
                                       if engage != player.playing { player.command(.toggle) }
                                   } else if engage != player.enabled { player.toggle() }
                               }, playback:stylusPosition,
-                              placeNeedle:cue, sizeRatio:sizeRatio)
+                              placeNeedle:cue, sizeRatio:sizeRatio, mountedID:player.edition?.id, side:player.sideIndex, empty:player.emptyDeck, eject:player.ejectRecord)
             }
             .scaleEffect(scale)
             .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
@@ -697,7 +697,7 @@ private struct StudioView: View {
         if player.local {
             Button(DiscSetup.speeds[player.disc.speed]+" RPM · MM / MC") {showDisc=true}
             if let record=player.edition, record.sides.count > 1 {
-                Button(copy("Flip record","Перевернуть пластинку","Girar disco","翻面")) {player.flip()}
+                Button(player.sideIndex/2 == player.nextSide/2 ? copy("Flip record","Перевернуть пластинку","Girar disco","翻面") : copy("Change disc","Сменить диск","Cambiar disco","换碟")) {player.flip()}
             }
         }
         Divider()
@@ -770,7 +770,7 @@ private struct StudioView: View {
                             .background(palette.accent.opacity(0.12), in: Capsule())
                     }
                     .buttonStyle(.plain)
-                    .help(copy("Flip record","Перевернуть пластинку","Girar disco","翻面"))
+                    .help(player.sideIndex/2 == player.nextSide/2 ? copy("Flip record","Перевернуть пластинку","Girar disco","翻面") : copy("Change disc","Сменить диск","Cambiar disco","换碟"))
                 }
                 Button { showQueue = true } label: { Image(systemName:"list.bullet") }
                     .buttonStyle(.plain).help(strings[.playQueue]).accessibilityLabel(strings[.playQueue])
