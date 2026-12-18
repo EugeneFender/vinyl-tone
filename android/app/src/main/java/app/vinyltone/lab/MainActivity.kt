@@ -596,7 +596,7 @@ class MainActivity : Activity() {
             } else {
                 val r=records[i-2]
                 val indices=r.cut.sides.indices.filter{r.cut.sides[it].isNotEmpty()}
-                val sides=indices.map{(it/2+1).toString()+(if(it%2==0)"A" else "B")+" · "+r.tracks[r.cut.sides[it].first()].name}
+                val sides=indices.map{(it/2+1).toString()+" · "+('A'+it)+" · "+r.tracks[r.cut.sides[it].first()].name}
                 choose(r.title,sides+t("history")+t("edTitle")+t("deleteRecord"),-1){ n->
                     if(n==sides.size){
                         val history=getSharedPreferences(r.dir.name,0).getString("history","—")
@@ -608,21 +608,11 @@ class MainActivity : Activity() {
                         if(LocalAudio.queue.any{it.stamp==r.stamp})Toast.makeText(this,t("stopFirst"),Toast.LENGTH_SHORT).show()
                         else android.app.AlertDialog.Builder(this).setTitle(t("deleteRecord")).setMessage(r.title)
                           .setNegativeButton(t("cancel"),null).setPositiveButton("OK"){_,_->
-                            if(r.dir.deleteRecursively())deleteSharedPreferences(r.dir.name)
+                            if(r.dir.deleteRecursively()){ if(mounted?.dir==r.dir)eject();deleteSharedPreferences(r.dir.name) }
                             shelf()
                           }.show()
-                    } else if(Lab.demo || PlaybackService.loading)Toast.makeText(this,t("stopFirst"),Toast.LENGTH_SHORT).show()
-                    else {
-                        val custom=getSharedPreferences(r.dir.name,0)
-                        pressing=custom.getInt("disc",0)
-                        val side=indices[n]
-                        Surface.size=r.cut.size
-                        Lab.groove=GrooveSetup.load(custom).copy(rpm=r.cut.rpm,wear=custom.getFloat("wear."+(side/2),custom.getFloat("wear",0f)))
-
-                        Lab.settings=loadSettings(custom)
-                        rebuild()
-                        startForegroundService(Intent(this,PlaybackService::class.java).setData(android.net.Uri.parse("vinyl-record:"+r.dir.name))
-                            .putExtra("record",r.dir.name).putExtra("side",side))
+                    } else {
+                        mount(r,indices[n])
                     }
                 }
             }
@@ -707,7 +697,7 @@ class MainActivity : Activity() {
             page
         }
         val scene=FrameLayout(this)
-        room=StudioView(this).apply {room=true}
+        room=StudioView(this).apply {room=true;empty=prefs.getBoolean("emptyDeck",false)}
         scene.addView(room)
         scene.addView(button("×"){immersive(false)}.apply {textSize=23f},FrameLayout.LayoutParams(dp(52),dp(52),Gravity.END or Gravity.BOTTOM).apply {setMargins(0,0,dp(18),dp(32))})
         root.addView(scene)
@@ -717,6 +707,9 @@ class MainActivity : Activity() {
         body=sections[0]
         deck=StudioView(this).apply {
             contentDescription=t("disc")
+            empty=prefs.getBoolean("emptyDeck",false)
+            onEject={eject()}
+            hasRecord=mounted!=null
             onDisc={pressing=(pressing+1)%17;style()}
             onArm={if(it!=active) togglePower()}
         }
@@ -747,8 +740,11 @@ class MainActivity : Activity() {
         for(i in -1..1){
             val b=button(listOf("Ι◀","▶","▶Ι")[i+1]){
                 if(LocalAudio.playing) {
-                    if(i==0) LocalAudio.paused=!LocalAudio.paused else LocalAudio.move(i)
+                    if(i==0) LocalAudio.paused=!LocalAudio.paused
+                    else if(LocalAudio.position+i in LocalAudio.queue.indices) LocalAudio.move(i)
+                    else adjacent(i)?.let { mount(mounted!!,it) }
                 }
+                else if(!Lab.demo && mounted!=null) mount(mounted!!,if(i==0) mountedSide else adjacent(i) ?: mountedSide)
                 else if(!Lab.demo) media.command(i)
             }.apply {
                 contentDescription=t(listOf("previousTrack","playPause","nextTrack")[i+1])
@@ -864,6 +860,60 @@ class MainActivity : Activity() {
         showTab(tab)
     }
 
+    private var mounted:Record?=null
+    private var mountedSide=0
+    private var sleeve:android.graphics.Bitmap?=null
+    private var mountRevision=0
+    private fun place(r:Record,side:Int){
+        mounted=r
+        mountedSide=side
+        val custom=getSharedPreferences(r.dir.name,0)
+        pressing=custom.getInt("disc",0)
+        Surface.size=r.cut.size
+        Lab.groove=GrooveSetup.load(custom).copy(rpm=r.cut.rpm,wear=custom.getFloat("wear."+(side/2),custom.getFloat("wear",0f)))
+        Lab.settings=loadSettings(custom)
+        sleeve=android.graphics.BitmapFactory.decodeFile(java.io.File(r.dir,"cover").path)
+        prefs.edit().putString("mounted",r.dir.name).putInt("mountedSide",side).putBoolean("emptyDeck",false).apply()
+    }
+    private fun adjacent(delta:Int):Int? {
+        val r=mounted ?: return null
+        var n=mountedSide+delta
+        while(n in r.cut.sides.indices){
+            if(r.cut.sides[n].isNotEmpty())return n
+            n+=delta
+        }
+        return null
+    }
+    private fun eject(){
+        if(mounted==null || PlaybackService.loading)return
+        mountRevision++
+        if(LocalAudio.playing) Lab.stopDemo=true
+        mounted=null
+        sleeve=null
+        prefs.edit().remove("mounted").putBoolean("emptyDeck",true).apply()
+        deck.exchange(false,true)
+        room.empty=true;room.invalidate()
+    }
+    private fun mount(r:Record,side:Int){
+        if(PlaybackService.loading || (Lab.demo && !LocalAudio.playing)){
+            Toast.makeText(this,t("stopFirst"),Toast.LENGTH_SHORT).show()
+            return
+        }
+        val change=mounted?.dir!=r.dir || mountedSide!=side
+        val flip=mounted?.dir==r.dir && mountedSide/2==side/2
+        val token=++mountRevision
+        if(LocalAudio.playing) Lab.stopDemo=true
+        fun start(){
+            if(token!=mountRevision || isDestroyed)return
+            if(Lab.demo){ main.postDelayed({start()},60); return }
+            place(r,side)
+            rebuild()
+            if(change)deck.exchange(flip,false)
+            startForegroundService(Intent(this,PlaybackService::class.java).setData(android.net.Uri.parse("vinyl-record:"+r.dir.name))
+                .putExtra("record",r.dir.name).putExtra("side",side))
+        }
+        start()
+    }
     private fun rebuild(){
         val text=response.text
         val open=inRoom
@@ -893,6 +943,10 @@ class MainActivity : Activity() {
         skin=prefs.getInt("skin",0)
         pressing=prefs.getInt("disc",0)
         rememberedAmp=prefs.getInt("amp",1)
+        prefs.getString("mounted",null)?.let { id ->
+            val side=prefs.getInt("mountedSide",0)
+            Records.list(this).firstOrNull{it.dir.name==id && !it.cut.sides.getOrNull(side).isNullOrEmpty()}?.let{place(it,side)}
+        }
         layout()
         if(intent.action=="app.vinyltone.SHELF") main.post { shelf() }
         val filter = IntentFilter(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION)
@@ -921,7 +975,13 @@ class MainActivity : Activity() {
         val token = if (noiseWanted) media.tokenFor(sessions[activeId]) else null
         if (visible) surface(if (SurfaceService.muted) null else token)
         val active=if(local) !Lab.settings.bypass && !LocalAudio.paused else applied && (!media.granted || media.playing || !media.connected)
-        val art=if(file) LocalAudio.cover else null
+        if((file && LocalAudio.queue.firstOrNull()?.album=="") || (local && !file && !Lab.stopDemo && !PlaybackService.loading)){
+            if(mounted!=null || deck.empty){
+                mounted=null; sleeve=null; deck.empty=false; room.empty=false; deck.hasRecord=false; deck.invalidate()
+                prefs.edit().remove("mounted").putBoolean("emptyDeck",false).apply()
+            }
+        }
+        val art=if(file) LocalAudio.cover ?: sleeve else sleeve
         if(art!==lastArt || cover.drawable==null) {
             lastArt=art
             if(art==null) cover.setImageResource(R.drawable.record) else cover.setImageBitmap(art)
@@ -939,16 +999,17 @@ class MainActivity : Activity() {
         fun TextView.show(value:String){ if(text.toString()!=value) text=value }
         ampLabel.show(names[rememberedAmp-1].uppercase(Locale.ROOT)+"   ·   "+
             if(Lab.settings.tube==0)t("disable") else "${(Lab.settings.drive*100).roundToInt()}%")
-        trackName.show(when { file->LocalAudio.title;local->t("demo");else->src ?: t("nowPlaying") })
+        trackName.show(when { file->LocalAudio.title;local->t("demo");mounted!=null->mounted!!.title;else->src ?: t("nowPlaying") })
         val total=LocalAudio.queue.size
         val index=LocalAudio.position
         cover.contentDescription=t(if(file) "playQueue" else "media")
-        artist.show(if(file && total>1) t("playQueue")+" · ${index+1} / $total" else if(local) Lab.status else if(!media.granted) t("artHint") else if(src==null) t("waiting") else t(if(applied)"processingOn" else "processingOff"))
-        transport.show(if(if(local) !LocalAudio.paused else media.playing) "Ⅱ" else "▶")
+        artist.show(if(file && total>1) t("playQueue")+" · ${index+1} / $total" else if(local) Lab.status else if(mounted!=null) mounted!!.title+" · "+('A'+mountedSide) else if(!media.granted) t("artHint") else if(src==null) t("waiting") else t(if(applied)"processingOn" else "processingOff"))
+        transport.show(if(if(local) !LocalAudio.paused else mounted==null && media.playing) "Ⅱ" else "▶")
         val controls=transport.parent as LinearLayout
         for(i in 2..4 step 2) controls.getChildAt(i).apply {
-            visibility=if(local && total<2) View.GONE else View.VISIBLE
-            isEnabled=!local || (if(i==2) index>0 else index+1<total)
+            val another=adjacent(i-3)!=null
+            visibility=if(local && total<2 && !another) View.GONE else View.VISIBLE
+            isEnabled=another || (!local && mounted==null) || (file && index+i-3 in LocalAudio.queue.indices)
         }
         transport.isEnabled=!local || file
         live.update(processingOn(),local ||

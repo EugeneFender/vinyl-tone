@@ -281,6 +281,7 @@ class DuskRoom(ctx:Context) {
         dot(211f,h*.5f,2.5f,if(warm>.2)coral else shadow)
         c.restore()
     }
+    var empty=false
     private fun player(x:Float,z:Float,vinyl:Bitmap,art:Bitmap?,picture:Boolean,angle:Float,arm:Float){
         val w=385f
         val d=264f
@@ -338,6 +339,7 @@ class DuskRoom(ctx:Context) {
             c.rotate(3.75f)
             line(0f,117f,0f,120f,steel,1.3f)
         }
+        if(!empty){
         c.scale(Surface.scale,Surface.scale)
         c.save()
         c.rotate(angle)
@@ -373,6 +375,7 @@ class DuskRoom(ctx:Context) {
             label(Surface.speed,0f,16f,7f,ink)
         }
         c.restore()
+        }
         knob(0f,0f,4f)
         c.restore()
         val a=x+326

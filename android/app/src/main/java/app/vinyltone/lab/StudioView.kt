@@ -18,6 +18,18 @@ private fun Context.texture(name:String):Bitmap = assets.open("$name.jpg").use {
 }
 
 class StudioView(context:Context):View(context) {
+    var onEject:()->Unit={}
+    var hasRecord=false
+    var empty=false
+    private var flip=false
+    private var exchangeStart=-1000L
+    fun exchange(turn:Boolean,remove:Boolean){
+        flip=turn
+        empty=remove
+        hasRecord=!remove
+        exchangeStart=SystemClock.uptimeMillis()
+        invalidate()
+    }
     var skin=0
     var disc=0
     var model=1
@@ -125,6 +137,14 @@ class StudioView(context:Context):View(context) {
             rotate(3f)
             drawRect(-.8f,131f,.8f,134f,paint(0xafffffff.toInt()))
         }
+        val t=if(ValueAnimator.areAnimatorsEnabled())((SystemClock.uptimeMillis()-exchangeStart)/(if(empty)420f else 760f)).coerceIn(0f,1f) else 1f
+        if(t<1)postInvalidateOnAnimation()
+        val phase=(1-cos(t*PI))*.5
+        val rise=(if(empty) phase else sin(phase*PI)).toFloat()
+        if(!empty || t<1){
+        saveLayerAlpha(-160f,-330f,160f,160f,if(flip)255 else (255*(1-rise*rise)).toInt())
+        translate(0f,-rise*(if(flip)16f else 168f))
+        scale(if(flip)abs(cos(phase*PI)).toFloat() else 1+rise*.04f,1+rise*.04f)
         save()
         scale(Surface.scale,Surface.scale)
         rotate(angle)
@@ -160,6 +180,8 @@ class StudioView(context:Context):View(context) {
             drawRoundRect(40f,-5f,126f,6f,3f,3f,paint(rgb(0x201c18)))
             drawRoundRect(42f,-6f,124f,1f,3f,3f,paint(rgb(0xd9ad74)))
             restore()
+        }
+        restore()
         }
         knob(0f,0f,4f)
         restore()
@@ -224,6 +246,7 @@ class StudioView(context:Context):View(context) {
     private fun Canvas.scene(){
         if(lastDisc!=disc){ vinyl=record(); lastDisc=disc }
         val renderer=studio ?: DuskRoom(context).also { studio=it }
+        renderer.empty=empty
         renderer.draw(this,skin,model,vinyl!!,art,disc==13,angle,arm,heat,needle,if(ValueAnimator.areAnimatorsEnabled())time else 0L,yaw,tilt,zoom)
     }
     private var dragging=false
@@ -242,7 +265,7 @@ class StudioView(context:Context):View(context) {
             MotionEvent.ACTION_DOWN->{
                 lastX=x;lastY=y
                 dragging=!room && x>(if(active) 210f else 306f) && y in 68f..248f
-                if(dragging || room) parent.requestDisallowInterceptTouchEvent(true)
+                if(dragging || room || (hasRecord && hypot(x-151,y-145)<125)) parent.requestDisallowInterceptTouchEvent(true)
             }
             MotionEvent.ACTION_MOVE->{
                 if(room){
@@ -253,7 +276,8 @@ class StudioView(context:Context):View(context) {
                 } else if(dragging) { arm=((334-x)/99).coerceIn(0f,1f); invalidate() }
             }
             MotionEvent.ACTION_UP->{
-                if(dragging) onArm(arm>.45f)
+                if(!room && !dragging && hasRecord && hypot(lastX-151,lastY-145)<125 && lastY-y>65 && abs(x-lastX)<lastY-y)onEject()
+                else if(dragging) onArm(arm>.45f)
                 else if(!room && hypot(x-151,y-145)<130) performClick()
                 else if(!room && y>230 && x>298) onArm(!active)
                 dragging=false
