@@ -464,8 +464,31 @@ class Studio : public QWidget {
             collection->addAction(t("splitQueue"),this,[this]{library.import(tracks.files(),visual.pickup);})->setEnabled(tracks.active() && !library.pending.valid());
             collection->addAction(t("cleanSurface"),this,[this]{library.clean();visual.wear=0;visual.brush=0;configure();});
             library.flush();
-            for(auto &r:shelf::records()){
-                auto sub=collection->addMenu(QString::fromStdString(r.label()).replace("&","&&"));
+            int group=settings.value("shelfGroup",7).toInt(),order=settings.value("shelfSort",0).toInt();
+            bool reverse=settings.value("shelfReverse",false).toBool();
+            auto choices=[&](const char *key,auto &options,int selected){
+                auto menu=collection->addMenu(t(key));
+                for(int n:options){
+                    auto action=menu->addAction(t(shelf::fields[n]),this,[this,key,n]{settings.setValue(key,n);});
+                    action->setCheckable(true);action->setChecked(n==selected);
+                }
+                return menu;
+            };
+            choices("shelfGroup",shelf::grouping,group);
+            auto sorting=choices("shelfSort",shelf::ordering,order);
+            sorting->addSeparator();
+            auto direction=sorting->addAction(t("shelfReverse"),this,[this,reverse]{settings.setValue("shelfReverse",!reverse);});
+            direction->setCheckable(true);direction->setChecked(reverse);
+            collection->addSeparator();
+            QMenu *section=collection;
+            std::string last;
+            for(auto &entry:shelf::arrange(shelf::records(),group,order,reverse)){
+                auto &r=entry.record;
+                if(group!=7 && (section==collection || last!=entry.groupKey)){
+                    last=entry.groupKey;
+                    section=collection->addMenu(entry.group.empty()?t("shelfUnknown"):QString::fromStdString(entry.group).replace("&","&&"));
+                }
+                auto sub=section->addMenu(QString::fromStdString((entry.year.empty()?"":entry.year+" · ")+r.label()).replace("&","&&"));
                 sub->setIcon(QIcon(QString::fromStdString(r.thumbnail())));
                 for(int i=0;i<r.sides();i++){
                     if(r.end(i)==r.end(i-1))continue;

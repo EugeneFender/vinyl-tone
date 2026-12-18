@@ -28,6 +28,9 @@ inline std::vector<Record> records(){
         out.push_back({*p,std::move(files),value("rpm",2),value("pickup",2),value("wear",100)});
         auto &r=out.back();
         if(auto v=g_key_file_get_string(key.get(),*p,"edition",nullptr)){r.edition=v;g_free(v);}
+        r.indexed=g_key_file_has_key(key.get(),*p,"artist",nullptr);
+        if(auto s=g_key_file_get_string(key.get(),*p,"artist",nullptr)){r.performer=s;g_free(s);}
+        if(auto s=g_key_file_get_string(key.get(),*p,"date",nullptr)){r.date=s;g_free(s);}
         r.plays=value("plays",G_MAXINT);
         int diameter=value("size",12);
         if(diameter==7 || diameter==10)r.size=diameter;
@@ -69,6 +72,10 @@ inline bool update(const Record &r){
         g_key_file_set_integer(key.get(),id,"plays",r.plays);
         g_key_file_set_integer(key.get(),id,"size",r.size);
         g_key_file_set_string(key.get(),id,"edition",r.edition.c_str());
+        if(r.indexed){
+            g_key_file_set_string(key.get(),id,"artist",r.performer.c_str());
+            g_key_file_set_string(key.get(),id,"date",r.date.c_str());
+        }
         g_key_file_set_string(key.get(),id,"history",r.history.c_str());
         g_key_file_set_string(key.get(),id,"kind",r.kind.c_str());
         auto ends=r.ends;auto times=r.durations,damage=r.damage;
@@ -85,6 +92,63 @@ inline constexpr int wearValues[]={0,28,60,100};
 }
 
 namespace shelf {
+inline constexpr const char *fields[]={"shelfAlbum","shelfArtist","shelfYear","shelfType","shelfPlays","shelfWear","shelfDecade","shelfNone"};
+inline constexpr int grouping[]={7,1,2,6,3};
+inline constexpr int ordering[]={0,1,2,3,4,5};
+struct ShelfRow {
+    Record record;
+    std::string group,groupKey,sortKey,albumKey,year;
+};
+inline std::string folded(const std::string &text){
+    auto s=g_utf8_casefold(text.c_str(),-1);
+    std::string result=g_strstrip(s);g_free(s);return result;
+}
+inline std::string yearOf(const std::string &text){
+    static const std::regex year("(^|[^0-9])((18|19|20)[0-9]{2})([^0-9]|$)");
+    std::smatch match;
+    return std::regex_search(text,match,year)?match[2].str():"";
+}
+inline auto arrange(std::vector<Record> records,int group,int order,bool reverse){
+    std::vector<ShelfRow> rows;
+    // Existing indices predate metadata fields. Avoid opening audio on each menu visit.
+    static std::map<music::Path,Tags> cache;
+    for(auto &r:records){
+        if(!r.indexed && !r.files.empty()){
+            auto &tags=cache.try_emplace(r.files.front(),r.files.front()).first->second;
+            r.performer=tags.artist;r.date=tags.date;
+        }
+        auto sep=r.title.find(" — ");
+        if(r.performer.empty() && sep!=std::string::npos)r.performer=r.title.substr(0,sep);
+        auto album=sep==std::string::npos?r.title:r.title.substr(sep+5);
+        auto year=yearOf(r.date);
+        static const std::regex dateField(" · ((18|19|20)[0-9]{2})(-[0-9-]+)? · ");
+        std::smatch match;
+        if(std::regex_search(r.edition,match,dateField))year=match[1].str();
+        auto field=[&](int key)->std::string {
+            switch(key){
+            case 0:return album;
+            case 1:return r.performer;
+            case 2:return year;
+            case 3:return r.kind;
+            case 4:return std::to_string(10000000000LL+r.plays);
+            case 5:return std::to_string(1000+r.wear);
+            case 6:return year.empty()?"":year.substr(0,3)+"0–"+year.substr(0,3)+"9";
+            default:return "";
+            }
+        };
+        auto name=field(group),sort=folded(field(order));
+        rows.push_back({std::move(r),name,folded(name),sort,folded(album),year});
+    }
+    std::stable_sort(rows.begin(),rows.end(),[reverse](const ShelfRow &a,const ShelfRow &b){
+        if(a.groupKey.empty()!=b.groupKey.empty())return !a.groupKey.empty();
+        if(auto cmp=g_utf8_collate(a.groupKey.c_str(),b.groupKey.c_str()))return cmp<0;
+        if(a.sortKey.empty()!=b.sortKey.empty())return !a.sortKey.empty();
+        if(auto cmp=g_utf8_collate(a.sortKey.c_str(),b.sortKey.c_str()))return reverse?cmp>0:cmp<0;
+        return g_utf8_collate(a.albumKey.c_str(),b.albumKey.c_str())<0;
+    });
+    return rows;
+}
+
 struct Session {
     Record current{};
     int side=0;

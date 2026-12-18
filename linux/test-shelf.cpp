@@ -1,6 +1,17 @@
 #include "edition.h"
 #include <cassert>
 int main(){
+    shelf::Record x,y,z;
+    x.indexed=y.indexed=z.indexed=true;
+    x.title="First";x.performer="Artist";x.date="1999-01-12";x.plays=3;
+    y.title="Second";y.performer="ARTIST";y.date="2001";y.plays=11;
+    z.title="1989"; // Album titles alone are not reliable release dates.
+    auto grouped=shelf::arrange({z,x,y},1,2,true);
+    assert(grouped[0].record.title=="Second" && grouped[1].year=="1999" && grouped.back().group.empty());
+    auto byCount=shelf::arrange({x,y,z},7,4,true);
+    assert(byCount[0].record.plays==11);
+    auto decades=shelf::arrange({y,z,x},6,0,false);
+    assert(decades.front().group=="1990–1999" && decades.back().year.empty());
     auto tmp=g_dir_make_tmp("collection-XXXXXX",nullptr);
     assert(tmp);
     g_setenv("XDG_DATA_HOME",tmp,true);

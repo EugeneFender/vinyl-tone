@@ -518,15 +518,36 @@ static void fillShelf(W menu,gpointer){
     gtk_widget_set_sensitive(split,tracks.active() && !library.pending.valid());
     menuEntry(menu,t("cleanSurface"),[]{library.clean();visual.wear=0;visual.brush=0;configure();});
     library.flush();
-    for(auto &r:shelf::records()){
-        W row=menuEntry(menu,"");
+    int group=number("shelfGroup",7,7),order=number("shelfSort",0,5);
+    bool reverse=number("shelfReverse",0,1);
+    auto choices=[&](const char *key,auto &options,int selected){
+        W child=submenu(menu,t(key));
+        for(int n:options){
+            auto label=string(n==selected?"✓  ":"    ")+t(shelf::fields[n]);
+            menuEntry(child,label.c_str(),[key,n]{put(key,std::to_string(n));});
+        }
+        return child;
+    };
+    choices("shelfGroup",shelf::grouping,group);
+    W sorting=choices("shelfSort",shelf::ordering,order);
+    auto direction=string(reverse?"✓  ":"    ")+t("shelfReverse");
+    menuEntry(sorting,direction.c_str(),[reverse]{put("shelfReverse",reverse?"0":"1");});
+    W section=menu;
+    string last;
+    for(auto &entry:shelf::arrange(shelf::records(),group,order,reverse)){
+        auto &r=entry.record;
+        if(group!=7 && (section==menu || last!=entry.groupKey)){
+            last=entry.groupKey;
+            section=submenu(menu,entry.group.empty()?t("shelfUnknown"):entry.group.c_str());
+        }
+        W row=menuEntry(section,"");
         gtk_widget_destroy(gtk_bin_get_child(GTK_BIN(row)));
         W line=gtk_box_new(GTK_ORIENTATION_HORIZONTAL,12);
         if(auto img=gdk_pixbuf_new_from_file_at_scale(r.thumbnail().c_str(),44,44,true,nullptr)){
             gtk_container_add(GTK_CONTAINER(line),gtk_image_new_from_pixbuf(img));
             g_object_unref(img);
         }
-        gtk_container_add(GTK_CONTAINER(line),gtk_label_new(r.label().c_str()));
+        gtk_container_add(GTK_CONTAINER(line),gtk_label_new(((entry.year.empty()?"":entry.year+" · ")+r.label()).c_str()));
         gtk_container_add(GTK_CONTAINER(row),line);
         W sub=gtk_menu_new();
         gtk_menu_item_set_submenu(GTK_MENU_ITEM(row),sub);

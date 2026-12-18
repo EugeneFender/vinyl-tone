@@ -209,3 +209,17 @@
 "edError" = "MusicBrainz no está disponible. Inténtalo más tarde o edita manualmente.";
 "edNone" = "No hay ediciones en vinilo con ese número de pistas.";
 "edInvalid" = "Comprueba la distribución y el total de pistas.";
+
+"shelfGroup" = "Agrupar por";
+"shelfSort" = "Ordenar por";
+"shelfNone" = "Sin agrupar";
+"shelfArtist" = "Artista";
+"shelfAlbum" = "Álbum";
+"shelfYear" = "Año";
+"shelfDecade" = "Década";
+"shelfType" = "Tipo de lanzamiento";
+"shelfPlays" = "Reproducciones";
+"shelfWear" = "Desgaste";
+"shelfReverse" = "Descendente";
+"shelfUnknown" = "Sin datos";
+"shelfArrange" = "Organizar";

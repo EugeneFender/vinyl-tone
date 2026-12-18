@@ -24,7 +24,8 @@ struct Record {
     int size=12,plays=0;
     std::vector<int> ends;
     std::vector<double> durations,damage;
-    std::string history,kind="LP",edition;
+    std::string history,kind="LP",edition,performer,date;
+    bool indexed=false;
     int sides()const{return ends.empty()?std::min<int>(2,files.size()):ends.size();}
     int end(int i)const{return i<0?0:ends.empty()?(i?files.size():(files.size()+1)/2):ends.at(i);}
     music::Files side(int i)const{
@@ -79,7 +80,7 @@ struct Record {
 };
 // libsndfile is also used by paplay. Keep the application usable without it.
 struct Tags {
-    std::string album,artist;
+    std::string album,artist,date;
     double seconds=240;
     int track=0;
     explicit Tags(const music::Path &path){
@@ -92,6 +93,7 @@ struct Tags {
         if(!openFile || !get || !closeFile)return;
         if(auto f=openFile(path.c_str(),0x10,&info)){
             if(auto s=get(f,4);s && g_utf8_validate(s,-1,nullptr))artist=s;
+            if(auto s=get(f,6);s && g_utf8_validate(s,-1,nullptr))date=s;
             if(auto s=get(f,7);s && g_utf8_validate(s,-1,nullptr))album=s;
             if(auto s=get(f,9))track=atoi(s);
             if(info.frames>0 && info.rate>0)seconds=double(info.frames)/info.rate;
@@ -122,7 +124,12 @@ inline std::vector<Record> group(const music::Files &files,int pickup,std::strin
         std::vector<int> stops;
         for(auto &[number,items]:discs){
             if(manual.empty())std::stable_sort(items.begin(),items.end(),[](auto &a,auto &b){return a.tag.track<b.tag.track;});
-            for(auto &item:items){r.files.push_back(item.path);r.durations.push_back(item.tag.seconds);}
+            for(auto &item:items){
+                if(r.performer.empty())r.performer=item.tag.artist;
+                if(r.date.empty())r.date=item.tag.date;
+                r.indexed=true;
+                r.files.push_back(item.path);r.durations.push_back(item.tag.seconds);
+            }
             stops.push_back(r.files.size());
         }
         r.plan(stops);out.push_back(std::move(r));

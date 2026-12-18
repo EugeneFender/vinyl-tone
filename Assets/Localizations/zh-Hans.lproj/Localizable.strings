@@ -209,3 +209,17 @@
 "edError" = "无法连接 MusicBrainz。请稍后重试或手动编辑。";
 "edNone" = "没有曲目数相同的黑胶版本。";
 "edInvalid" = "请检查分面和曲目总数。";
+
+"shelfGroup" = "分组";
+"shelfSort" = "排序";
+"shelfNone" = "不分组";
+"shelfArtist" = "艺人";
+"shelfAlbum" = "专辑";
+"shelfYear" = "年份";
+"shelfDecade" = "年代";
+"shelfType" = "发行类型";
+"shelfPlays" = "播放次数";
+"shelfWear" = "磨损";
+"shelfReverse" = "降序";
+"shelfUnknown" = "未知";
+"shelfArrange" = "排列";

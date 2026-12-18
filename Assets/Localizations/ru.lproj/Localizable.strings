@@ -209,3 +209,17 @@
 "edError" = "MusicBrainz недоступен. Повторите позже или задайте параметры вручную.";
 "edNone" = "Виниловых изданий с таким числом треков не найдено.";
 "edInvalid" = "Проверьте разметку и общее число треков.";
+
+"shelfGroup" = "Группировка";
+"shelfSort" = "Сортировка";
+"shelfNone" = "Без группировки";
+"shelfArtist" = "Исполнитель";
+"shelfAlbum" = "Альбом";
+"shelfYear" = "Год";
+"shelfDecade" = "Десятилетие";
+"shelfType" = "Тип релиза";
+"shelfPlays" = "Прослушивания";
+"shelfWear" = "Износ";
+"shelfReverse" = "По убыванию";
+"shelfUnknown" = "Не указано";
+"shelfArrange" = "Упорядочить";

@@ -209,3 +209,17 @@
 "edError" = "MusicBrainz unavailable. Retry later or edit manually.";
 "edNone" = "No vinyl editions match this track count.";
 "edInvalid" = "Check the side layout and total track count.";
+
+"shelfGroup" = "Group by";
+"shelfSort" = "Sort by";
+"shelfNone" = "None";
+"shelfArtist" = "Artist";
+"shelfAlbum" = "Album";
+"shelfYear" = "Year";
+"shelfDecade" = "Decade";
+"shelfType" = "Release type";
+"shelfPlays" = "Plays";
+"shelfWear" = "Wear";
+"shelfReverse" = "Descending";
+"shelfUnknown" = "Unknown";
+"shelfArrange" = "Organize";
