@@ -1,4 +1,4 @@
-# Vinyl Tone для Linux · 0.7.0
+# Vinyl Tone для Linux · 0.7.1
 
 Последняя пластинка из коллекции остаётся на проигрывателе. После перезапуска она ждёт на паузе. При переходе с A на B пластинка переворачивается, с B на C — сменяется. Нажмите Ctrl+E, чтобы снять пластинку. Альбом и история прослушиваний сохранятся.
 
@@ -25,18 +25,18 @@
 Выберите один формат. Для DEB используйте APT, для RPM на Fedora используйте DNF. Они проверят зависимости и при необходимости предложат их установить.
 
 ```sh
-sudo apt install ./vinyl-tone_0.7.0_amd64.deb
+sudo apt install ./vinyl-tone_0.7.1_amd64.deb
 ```
 
 ```sh
-sudo dnf install ./vinyl-tone-0.7.0-1.x86_64.rpm
+sudo dnf install ./vinyl-tone-0.7.1-1.x86_64.rpm
 ```
 
 Для AppImage дайте файлу право на запуск и откройте его от обычного пользователя.
 
 ```sh
-chmod +x VinylTone-0.7.0-x86_64.AppImage
-./VinylTone-0.7.0-x86_64.AppImage
+chmod +x VinylTone-0.7.1-x86_64.AppImage
+./VinylTone-0.7.1-x86_64.AppImage
 ```
 
 Нужны glibc 2.36+, libstdc++ от GCC 12 или новее, PipeWire 0.3.65+, менеджер сеанса (например, WirePlumber), pipewire-pulse и утилиты pactl и paplay из pulseaudio-utils. Для рисования и обложек используются системные Cairo и GdkPixbuf. AppImage также использует эти библиотеки. При проблемах с FUSE попробуйте параметр `--appimage-extract-and-run`.

@@ -1,4 +1,5 @@
 #pragma once
+constexpr const char helpHeading[] = "Vinyl Tone v" VINYL_VERSION;
 constexpr const char *helpText[]={
     "Choose System audio, a playing app, or local files only. Pick your speakers or headphones and turn processing on. Off restores the previous output for apps moved by Vinyl Tone. Choose a skin and pressing above the deck. In 3D, drag to turn the camera, scroll to zoom and double-click or press Esc to return. Playback controls follow the active MPRIS player.",
     "Выберите системный звук, звучащее приложение или только файлы. Укажите колонки или наушники и нажмите «Вкл». Кнопка «Выкл» вернёт приложения, подключённые Vinyl Tone, на прежние выходы. Над проигрывателем выберите оформление и пластинку. В 3D перетаскивайте мышь для поворота камеры. Колесо меняет масштаб. Двойной щелчок или Esc возвращает к управлению. Кнопки воспроизведения управляют активным плеером MPRIS.",

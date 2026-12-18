@@ -670,7 +670,8 @@ static void build(){
     }),nullptr);
     W help=add(header,gtk_button_new_with_label("?"));
     g_signal_connect(help,"clicked",G_CALLBACK(+[](W,gpointer){
-        W d=gtk_message_dialog_new(GTK_WINDOW(window),GTK_DIALOG_MODAL,GTK_MESSAGE_INFO,GTK_BUTTONS_CLOSE,"%s",helpText[lang]);
+        W d=gtk_message_dialog_new(GTK_WINDOW(window),GTK_DIALOG_MODAL,GTK_MESSAGE_INFO,GTK_BUTTONS_CLOSE,"%s",helpHeading);
+        gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(d),"%s",helpText[lang]);
         gtk_dialog_run(GTK_DIALOG(d));gtk_widget_destroy(d);
     }),nullptr);
     label(header,"processing");power=toggle(header,"power");

@@ -572,7 +572,7 @@ public:
         auto help=new QPushButton("?");
         help->setAccessibleName(t("help"));
         connect(help,&QPushButton::clicked,this,[this]{
-            QMessageBox::information(this,"Vinyl Tone " VINYL_VERSION,QString::fromUtf8(helpText[language]));
+            QMessageBox::information(this,t("help"),QString::fromUtf8(helpHeading)+"\n\n"+QString::fromUtf8(helpText[language]));
         });
         power=new Switch(t("processing"),settings.value("power",false).toBool());
         eq=new Switch(t("equalizer"),settings.value("eq",true).toBool());
