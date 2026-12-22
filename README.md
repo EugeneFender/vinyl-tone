@@ -2,13 +2,13 @@
 
 [Website](https://eugenefender.github.io/vinyl-tone/) · [Русский](README.ru.md)
 
-[macOS 2.13.0 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.13.0/VinylTone-2.13.0.dmg) · [Android 0.12.0 · APK](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.12.0/VinylTone-Android-0.12.0.apk) · [Linux 0.8.0 · DEB / RPM / AppImage](https://github.com/EugeneFender/vinyl-tone/releases/tag/linux-v0.8.0)
+[macOS 2.13.1 · DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.13.1/VinylTone-2.13.1.dmg) · [Android 0.12.1 · APK](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.12.1/VinylTone-Android-0.12.1.apk) · [Linux 0.8.0 · DEB / RPM / AppImage](https://github.com/EugeneFender/vinyl-tone/releases/tag/linux-v0.8.0)
 
 ## Record collection
 
 Open a discography folder to group tracks into albums. Vinyl Tone estimates single, EP or LP format, record size and speed from the available metadata and playing time. Long releases span several records. Choose a side without splitting any track. On macOS and iOS you can correct the edition or look it up in MusicBrainz. Search sends the artist, album title and track count only when requested.
 
-Group records by artist, year, decade or release type. Sort each group by album title, artist, year, release type, plays or wear. Vinyl Tone remembers your choices and places missing values last.
+Group by artist, year, decade or release type to browse virtual folders. Open a folder to see its albums, or choose None to return to the full list. Your files stay in place. Sort each group by album title, artist, year, release type, plays or wear. Vinyl Tone remembers your choices and places missing values last.
 
 Your record stays on the turntable, paused when you return. Going from A to B flips the record. Going from B to C changes discs. Swipe up on the record on a phone or tablet, or press ⌘E on Mac or Ctrl+E on Linux to put it away.
 
@@ -34,13 +34,13 @@ The app selects GTK or Qt automatically. Requires glibc 2.36+, PipeWire 0.3.65+,
 
 ## iPhone and iPad · iOS and iPadOS 17+
 
-[Xcode project and setup guide in Russian](https://github.com/EugeneFender/vinyl-tone/tree/feature/ios-player/ios) · 0.8.0 · In development
+[Xcode project and setup guide in Russian](https://github.com/EugeneFender/vinyl-tone/tree/feature/ios-player/ios) · 0.8.1 · In development
 
 Build both targets in Xcode on a Mac using the same signing team. Choose tracks, a folder or an M3U, M3U8 or PLS playlist and control playback from the Lock Screen. System Audio plays a separate layer of vinyl noise. Apple Music controls require permission. Track details and artwork appear only for local music. The bundled AUv3 plug-in processes a stereo track in a compatible host.
 
 ## Android 10+
 
-**[Download APK 0.12.0](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.12.0/VinylTone-Android-0.12.0.apk)** · [Source and checksums](https://github.com/EugeneFender/vinyl-tone/releases/tag/android-v0.12.0) · ARM64 / x86-64
+**[Download APK 0.12.1](https://github.com/EugeneFender/vinyl-tone/releases/download/android-v0.12.1/VinylTone-Android-0.12.1.apk)** · [Source and checksums](https://github.com/EugeneFender/vinyl-tone/releases/tag/android-v0.12.1) · ARM64 / x86-64
 
 Open individual tracks, folders with subfolders or M3U, M3U8 and PLS playlists. Local music supports all effects and artwork. Compatible external players retain system EQ and vinyl noise. Optional notification access lets the noise follow playback and pause.
 
@@ -76,7 +76,7 @@ brew update
 brew upgrade --cask eugenefender/tap/vinyl-tone
 ```
 
-Alternatively, open the [macOS DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.13.0/VinylTone-2.13.0.dmg) and drag Vinyl Tone to **Applications**. Choose one installation method. The current build uses an ad hoc signature, so macOS may block the first launch.
+Alternatively, open the [macOS DMG](https://github.com/EugeneFender/vinyl-tone/releases/download/v2.13.1/VinylTone-2.13.1.dmg) and drag Vinyl Tone to **Applications**. Choose one installation method. The current build uses an ad hoc signature, so macOS may block the first launch.
 
 1. Choose **System Audio** or a running app under **Source**.
 2. Click **On** and allow macOS to record system audio. Start playback in the selected source.
