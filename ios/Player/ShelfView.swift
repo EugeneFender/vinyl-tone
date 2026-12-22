@@ -52,18 +52,77 @@ struct ShelfView:View {
          t("Plays","Прослушивания","Reproducciones","播放次数"),t("Wear","Износ","Desgaste","磨损"),
          t("Decade","Десятилетие","Década","年代")]
     }
+    private var columns:[GridItem] {
+        [GridItem(.adaptive(minimum:142,maximum:240),spacing:22)]
+    }
+    private func albumGrid(_ items:[Entry])->some View {
+        LazyVGrid(columns:columns,alignment:.leading,spacing:24) {
+            ForEach(items,id:\.record.id) { item in
+                let record=item.record
+                NavigationLink {
+                    detail(shelf.records.first(where:{$0.id==record.id}) ?? record)
+                } label: {
+                    VStack(alignment:.leading,spacing:5) {
+                        ShelfArt(record:record).padding(.bottom,6)
+                        Text(record.album).font(.headline)
+                        Text((item.year.isEmpty ? "" : item.year+" · ")+record.format).font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+                        Text(record.artist.isEmpty ? record.serial : record.artist).font(.caption).foregroundStyle(.secondary)
+                        ShelfStats(record:record,history:shelf.history,t:t).padding(.top,2)
+                    }.lineLimit(1)
+                }.buttonStyle(.plain)
+            }
+        }.padding(20)
+    }
+    private func folderTile(_ section:ShelfSection)->some View {
+        VStack(alignment:.leading,spacing:9) {
+            ZStack(alignment:.bottom) {
+                RoundedRectangle(cornerRadius:12).fill(.secondary.opacity(0.10))
+                    .padding(.top,12)
+                GeometryReader { geo in
+                    let edge=geo.size.height*0.77
+                    ForEach(Array(section.items.prefix(3).enumerated().reversed()),id:\.element.record.id) { n,item in
+                        let center=CGFloat(min(3,section.items.count)-1)/2
+                        let offset=CGFloat(n)-center
+                        ShelfArt(record:item.record)
+                            .frame(width:edge,height:edge)
+                            .rotationEffect(.degrees(Double(offset)*9))
+                            .position(x:geo.size.width/2+edge*offset*0.27,y:geo.size.height*0.51+abs(offset)*4)
+                    }
+                }
+                HStack {
+                    Image(systemName:"folder.fill")
+                    Spacer()
+                    Text(String(section.items.count)).monospacedDigit()
+                }.font(.caption.weight(.semibold)).padding(10)
+                    .background(.regularMaterial,in:RoundedRectangle(cornerRadius:10))
+            }.aspectRatio(1.22,contentMode:.fit)
+            Text(section.title).font(.headline).lineLimit(2)
+        }.contentShape(Rectangle())
+        .accessibilityElement(children:.ignore)
+        .accessibilityLabel(section.title)
+        .accessibilityValue(String(section.items.count))
+    }
+
     private var arrangement:some View {
         Menu {
             Picker(t("Group by","Группировка","Agrupar por","分组"),selection:$group) {
                 Text(t("None","Без группировки","Sin agrupar","不分组")).tag(0)
                 ForEach([1,2,6,3],id:\.self){Text(labels[$0]).tag($0)}
             }.pickerStyle(.menu)
+            sorting
+        } label:{ Label(t("Organize","Упорядочить","Organizar","排列"),systemImage:"arrow.up.arrow.down") }
+    }
+    @ViewBuilder private var sorting:some View {
             Picker(t("Sort by","Сортировка","Ordenar por","排序"),selection:$order) {
                 ForEach(0..<6,id:\.self){Text(labels[$0]).tag($0)}
             }.pickerStyle(.menu)
             Divider()
             Toggle(t("Descending","По убыванию","Descendente","降序"),isOn:$descending)
-        } label:{ Label(t("Organize","Упорядочить","Organizar","排列"),systemImage:"arrow.up.arrow.down") }
+    }
+    private var sortMenu:some View {
+        Menu { sorting } label:{
+            Label(t("Sort by","Сортировка","Ordenar por","排序"),systemImage:"arrow.up.arrow.down")
+        }
     }
     private struct Entry {
         let record:Edition
@@ -147,34 +206,29 @@ struct ShelfView:View {
                         addMenu.buttonStyle(.borderedProminent)
                     }.padding(32)
                 } else {
-                    LazyVStack(alignment:.leading,spacing:24) {
-                        ForEach(groups) { section in
-                            VStack(alignment:.leading,spacing:12) {
-                                if group != 0 {
-                                    HStack {
-                                        Text(section.title).font(.headline)
-                                        Text(String(section.items.count)).foregroundStyle(.secondary)
-                                    }.accessibilityAddTraits(.isHeader)
-                                }
-                                LazyVGrid(columns:[GridItem(.adaptive(minimum:142,maximum:240),spacing:22)],alignment:.leading,spacing:24) {
-                                    ForEach(section.items,id:\.record.id) { item in
-                                        let record=item.record
-                                        NavigationLink {
-                                            detail(shelf.records.first(where:{$0.id==record.id}) ?? record)
-                                        } label: {
-                                            VStack(alignment:.leading,spacing:5) {
-                                                ShelfArt(record:record).padding(.bottom,6)
-                                                Text(record.album).font(.headline)
-                                                Text((item.year.isEmpty ? "" : item.year+" · ")+record.format).font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
-                                                Text(record.artist.isEmpty ? record.serial : record.artist).font(.caption).foregroundStyle(.secondary)
-                                                ShelfStats(record:record,history:shelf.history,t:t).padding(.top,2)
-                                            }.lineLimit(1)
-                                        }.buttonStyle(.plain)
-                                    }
-                                }
+                    let sections=groups
+                    if sections.isEmpty {
+                        ContentUnavailableView.search(text:search)
+                    } else if group==0 {
+                        albumGrid(sections[0].items)
+                    } else {
+                        LazyVGrid(columns:columns,alignment:.leading,spacing:24) {
+                            ForEach(sections) { section in
+                                NavigationLink(value:section.id) {
+                                    folderTile(section)
+                                }.buttonStyle(.plain)
                             }
-                        }
-                    }.padding(20)
+                        }.padding(20)
+                    }
+                }
+            }
+            .navigationDestination(for:String.self) { key in
+                if let section=groups.first(where:{$0.id==key}) {
+                    ScrollView { albumGrid(section.items) }
+                        .navigationTitle(section.title)
+                        .toolbar { ToolbarItem(placement:.primaryAction){ sortMenu } }
+                } else {
+                    ContentUnavailableView.search(text:search)
                 }
             }
             .navigationTitle(t.shelf)
