@@ -124,25 +124,21 @@ data class ShelfEntry(val record:Record,val album:String,val artist:String,val y
             val wear=(0 until count).map{prefs.getFloat("wear."+it,prefs.getFloat("wear",0f))}.average()
             return ShelfEntry(r,r.title.substringAfter(" — "),credit,released,prefs.getInt("plays",0),wear)
         }
-        fun rows(entries:List<ShelfEntry>,group:String,order:String,reverse:Boolean,action:String,
-                 t:(String)->String):Pair<List<String>,Map<Int,Record>> {
-            val rows=mutableListOf(action,t("importShelf"))
-            val records=mutableMapOf<Int,Record>()
-            val sections=entries.groupBy{it.field(group).lowercase()}
-            for(key in sections.keys.sortedWith(compareBy({it.isBlank()},{it}))){
+        fun folders(entries:List<ShelfEntry>,group:String):List<Pair<String,List<ShelfEntry>>> {
+            if(group=="shelfNone")return emptyList()
+            val sections=entries.groupBy{it.field(group).trim().lowercase()}
+            return sections.keys.sortedWith(compareBy({it.isBlank()},{it})).map{ key->
                 val items=sections.getValue(key)
-                if(group!="shelfNone")rows.add(items.first().field(group).ifBlank{t("shelfUnknown")}+"   ·   "+items.size)
-                for(entry in items.sortedWith(ShelfEntry.comparator(order,reverse))){
-                    val r=entry.record
-                    records[rows.size]=r
-                    val count=(r.cut.sides.size+1)/2
-                    val by=listOf(entry.artist,entry.year).filter{it.isNotBlank()}.joinToString(" · ")
-                    val caption=if(by.isEmpty())"" else by+" · "
-                    rows.add(entry.album+"\n"+caption+count+" × "+r.cut.size+"″ "+r.cut.kind+
-                        "\n"+t("plays")+" "+entry.plays+"   ·   "+t("wear")+" "+(entry.wear*100).roundToInt()+"%")
-                }
+                items.first().field(group).trim() to items
             }
-            return rows to records
+        }
+        fun caption(entry:ShelfEntry,t:(String)->String):String {
+            val cut=entry.record.cut
+            val count=(cut.sides.size+1)/2
+            val by=listOf(entry.artist,entry.year).filter{it.isNotBlank()}.joinToString(" · ")
+            val caption=if(by.isEmpty())"" else by+" · "
+            return entry.album+"\n"+caption+count+" × "+cut.size+"″ "+cut.kind+
+                "\n"+t("plays")+" "+entry.plays+"   ·   "+t("wear")+" "+(entry.wear*100).roundToInt()+"%"
         }
         fun comparator(key:String,descending:Boolean)=Comparator<ShelfEntry>{ a,b->
             val n=when(key){

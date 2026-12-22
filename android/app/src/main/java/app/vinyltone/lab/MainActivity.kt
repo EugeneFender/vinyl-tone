@@ -584,44 +584,61 @@ class MainActivity : Activity() {
             }.setOnDismissListener{if(!isDestroyed && !isFinishing)showShelf(entries)}.show()
     }
 
-    private fun showShelf(entries:List<ShelfEntry>){
+    private fun showShelf(entries:List<ShelfEntry>, folder:Pair<String,List<ShelfEntry>>?=null){
         val group=prefs.getString("shelfGroup",null) ?: "shelfNone"
         val order=prefs.getString("shelfSort",null) ?: "shelfAlbum"
         val reverse=prefs.getBoolean("shelfReverse",false)
         val queue=LocalAudio.queue
         val action=if(queue.isEmpty()) t("openMusic") else t("addRecord")
-        val (rows,records)=ShelfEntry.rows(entries,group,order,reverse,action,::t)
+        val folders=if(folder==null)ShelfEntry.folders(entries,group) else emptyList()
+        val albums=if(folders.isEmpty())(folder?.second ?: entries).sortedWith(ShelfEntry.comparator(order,reverse)) else emptyList()
+        val rows=mutableListOf<String>()
+        if(folder==null)rows.addAll(listOf(action,t("importShelf")))
+        val offset=rows.size
+        for((name,items) in folders)rows.add(name.ifBlank{t("shelfUnknown")}+"   ·   "+items.size)
+        for(entry in albums)rows.add(ShelfEntry.caption(entry,::t))
         val adapter=object:ArrayAdapter<String>(this,android.R.layout.simple_list_item_1,rows){
-            override fun areAllItemsEnabled()=false
-            override fun isEnabled(position:Int)=position<2 || records.containsKey(position)
             override fun getView(position:Int,reuse:View?,parent:ViewGroup):View{
                 val label=super.getView(position,reuse,parent) as TextView
                 label.isSingleLine=false
                 label.setPadding(30,20,30,20)
                 label.compoundDrawablePadding=20
-                val header=!isEnabled(position)
-                label.setTypeface(null,if(header) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
-                label.textSize=if(header)14f else 16f
-                val cover=records[position]?.let{java.io.File(it.dir,"cover")}
-                val drawable=if(cover?.isFile==true){
+                val index=position-offset
+                val isFolder=index in folders.indices
+                label.setTypeface(null,if(isFolder) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+                label.textSize=16f
+                val cover=albums.getOrNull(index)?.let{java.io.File(it.record.dir,"cover")}
+                val drawable=if(isFolder)getDrawable(R.drawable.shelf_folder) else if(cover?.isFile==true){
                     val opts=BitmapFactory.Options().apply{inJustDecodeBounds=true}
                     BitmapFactory.decodeFile(cover.path,opts)
                     while(max(opts.outHeight,opts.outWidth)/opts.inSampleSize>256)opts.inSampleSize*=2
                     opts.inJustDecodeBounds=false
                     BitmapFactory.decodeFile(cover.path,opts)?.let{android.graphics.drawable.BitmapDrawable(resources,it)}
                 }else null
-                val edge=(52*resources.displayMetrics.density).toInt()
+                val edge=((if(isFolder)32 else 52)*resources.displayMetrics.density).toInt()
                 drawable?.setBounds(0,0,edge,edge)
                 label.setCompoundDrawables(drawable,null,null,null)
                 return label
             }
         }
-        android.app.AlertDialog.Builder(this).setTitle(t("shelf")).setNeutralButton(t("shelfArrange")){_,_->arrangeShelf(entries)}.setAdapter(adapter){_,i->
-            if(i==1){
+        val dialog=android.app.AlertDialog.Builder(this)
+            .setTitle(folder?.first?.ifBlank{t("shelfUnknown")} ?: t("shelf"))
+        if(folder==null)dialog.setNeutralButton(t("shelfArrange")){_,_->arrangeShelf(entries)}
+        else {
+            dialog.setNegativeButton("‹  "+t("shelf")){_,_->showShelf(entries)}
+            dialog.setOnCancelListener { if(!isFinishing && !isDestroyed)showShelf(entries) }
+        }
+        dialog.setAdapter(adapter){_,i->
+            val index=i-offset
+            if(index in folders.indices){
+                showShelf(entries,folders[index])
+                return@setAdapter
+            }
+            if(folder==null && i==1){
                 startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE),17)
                 return@setAdapter
             }
-            if(i==0){
+            if(folder==null && i==0){
                 if(queue.isEmpty()){openMusic();return@setAdapter}
                 val field=EditText(this).apply{setText(queue.first().name.substringBeforeLast('.'))}
                 android.app.AlertDialog.Builder(this).setTitle(action).setView(field)
@@ -638,7 +655,7 @@ class MainActivity : Activity() {
                     },"VinylImport").start()
                   }.show()
             } else {
-                val r=records[i] ?: return@setAdapter
+                val r=albums.getOrNull(index)?.record ?: return@setAdapter
                 val indices=r.cut.sides.indices.filter{r.cut.sides[it].isNotEmpty()}
                 val sides=indices.map{(it/2+1).toString()+" · "+('A'+it)+" · "+r.tracks[r.cut.sides[it].first()].name}
                 choose(r.title,sides+t("history")+t("edTitle")+t("deleteRecord"),-1){ n->
